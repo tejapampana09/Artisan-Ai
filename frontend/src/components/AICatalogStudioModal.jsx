@@ -753,10 +753,13 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
                 setLanguage={handleLangSelect}
                 craft={craft}
                 setCraft={setCraft}
+                costs={costs}
+                setCosts={setCosts}
                 photo={customImageUrl.startsWith('data:image/jpeg;base64,') ? customImageUrl : ''}
                 offline={isOffline}
                 onBack={() => setInputSubStep('PHOTO')}
                 onNext={() => setInputSubStep('COSTS')}
+                onGenerateDraft={handleGenerateAI}
               />
             )}
 

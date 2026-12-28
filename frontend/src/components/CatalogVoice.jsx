@@ -6,13 +6,14 @@ import { connectToStudio, openVoiceTab, sessionFromStudio, voiceOrigin } from '.
 const primary = 'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white bg-[#933D1E] hover:bg-[#7E3216] disabled:opacity-60';
 const field = 'mt-1 block w-full rounded-xl border border-[#DCCDBD] bg-white p-3 text-sm font-normal text-stone-900 focus:outline-2 focus:outline-[#933D1E]';
 
-export default function CatalogVoice({ language, setLanguage, craft, setCraft, photo, offline,
-  onBack, onNext, port }) {
+export default function CatalogVoice({ language, setLanguage, craft, setCraft, costs, setCosts,
+  photo, offline, onBack, onNext, onGenerateDraft, port }) {
   const [phase, setPhase] = useState('idle');
   const [error, setError] = useState('');
   const [muted, setMuted] = useState(false);
   const [needsPlay, setNeedsPlay] = useState(false);
   const [caption, setCaption] = useState(null);
+  const [autoDraft, setAutoDraft] = useState(false);
   const controls = useRef(null);
   const audio = useRef(null);
   const active = phase === 'live';
@@ -37,6 +38,13 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, p
     };
   }, [needsTab, offline, language]);
 
+  // Run auto-draft after React commits the flushed craft & cost updates.
+  useEffect(() => {
+    if (!autoDraft || phase !== 'idle') return;
+    setAutoDraft(false);
+    onGenerateDraft?.();
+  }, [autoDraft, phase, onGenerateDraft]);
+
   function finish(reason) {
     controls.current = null;
     setPhase('idle');
@@ -49,6 +57,7 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, p
   function start() {
     if (controls.current || blocked) return;
     setError('');
+    setAutoDraft(false);
     if (needsTab) {
       controls.current = openVoiceTab({ language, craft, photo }, (updated, lang) => {
         setLanguage(lang);
@@ -68,8 +77,14 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, p
       onCaption: (source, text) => setCaption({ source, text }),
       onWords: words => setCraft(prev => ({ ...prev, notes: [prev.notes.trim(), words].filter(Boolean).join('\n') })),
       onFacts: patch => setCraft(prev => ({ ...prev, ...patch })),
+      onCosts: setCosts ? patch => setCosts(prev => ({ ...prev, ...patch })) : undefined,
+      onAutoGenerate: onGenerateDraft ? () => setAutoDraft(true) : undefined,
     });
   }
+
+  const totalCost = costs
+    ? (Number(costs.material) || 0) + (Number(costs.labour) || 0) + (Number(costs.packaging) || 0) + (Number(costs.other) || 0)
+    : 0;
 
   const status = phase === 'connecting' ? 'Connecting to Gemini…'
     : phase === 'tab' ? 'Continue in the voice tab'
@@ -99,9 +114,9 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, p
             </p>
           ) : (
             <p className="text-sm leading-relaxed text-[#58483B]">
-              {active ? 'Speak naturally. You can interrupt Gemini at any time.'
+              {active ? 'Answer each question naturally — material, craft details, and costs. Say done when finished!'
                 : phase === 'tab' ? 'Tap Use details there to bring your notes back here.'
-                : 'Describe your craft in your language. Gemini will ask follow-up questions.'}
+                : 'Gemini will ask about your product, materials, and costs in your language, fill them in live, and generate your draft.'}
             </p>
           )}
         </div>
@@ -155,14 +170,52 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, p
               onChange={e => setCraft({ ...craft, materials: e.target.value })} />
           </label>
         </div>
-        <p className="font-normal">{busy ? 'End the conversation to edit your details.' : 'Review or edit your details before continuing.'}</p>
+
+        {costs && setCosts && (
+          <div className="space-y-2 rounded-2xl border border-[#EADFCF] bg-white p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[#2A1E17]">Costs (₹) — auto-filled from voice</span>
+              {totalCost > 0 && (
+                <span className="text-[11px] font-bold text-emerald-700">
+                  Total ₹{totalCost} · Min fair ₹{Math.round(totalCost * 1.20)}
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {[
+                ['material', 'Material', '450'],
+                ['labour', 'Labour', '400'],
+                ['packaging', 'Packaging', '60'],
+                ['other', 'Other', '40'],
+                ['selling_price', 'Selling', '1200'],
+              ].map(([key, label, ph]) => (
+                <label key={key} className="text-[11px] font-semibold text-[#6B5B51]">{label} (₹)
+                  <input type="number" min="0" readOnly={busy} placeholder={ph}
+                    value={costs[key] ?? ''}
+                    onChange={e => setCosts({ ...costs, [key]: e.target.value === '' ? '' : parseFloat(e.target.value) })}
+                    className="mt-1 block w-full rounded-xl border border-[#DCCDBD] bg-[#FAF7F2] px-2.5 py-2 text-xs font-semibold text-stone-900 focus:bg-white focus:outline-2 focus:outline-[#933D1E]" />
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <p className="font-normal">{busy ? 'End the conversation to edit your details.' : 'Review or edit your details before generating your draft.'}</p>
       </div>
       {port && <p className="text-xs text-[#6B5B51]">Only the details above will go back to your original HTTP tab when you tap Use details.</p>}
-      <div className="flex items-center justify-between gap-2 border-t border-[#EADFCF] pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EADFCF] pt-3">
         <button type="button" onClick={onBack} className="text-xs font-bold text-[#6B5B51]">{port ? 'Cancel' : '← Photo'}</button>
-        <button type="button" disabled={busy} onClick={onNext} className={primary}>
-          {port ? 'Use details' : 'Cost & Margin'} <ArrowRight size={16} />
-        </button>
+        <div className="flex items-center gap-2">
+          {onGenerateDraft && (
+            <button type="button" disabled={busy} onClick={onNext}
+              className="rounded-xl border border-[#DCCDBD] bg-white px-3 py-2.5 text-xs font-bold text-[#58483B] disabled:opacity-60">
+              Edit costs
+            </button>
+          )}
+          <button type="button" disabled={busy} onClick={onGenerateDraft || onNext} className={primary}>
+            {port ? 'Use details' : onGenerateDraft ? 'Generate draft' : 'Cost & Margin'} <ArrowRight size={16} />
+          </button>
+        </div>
       </div>
     </section>
   );

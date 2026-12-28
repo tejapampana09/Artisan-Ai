@@ -36,7 +36,9 @@ def test_live_scopes_ticket_to_artisan_interaction(monkeypatch, artisan_headers)
     assert create_url == catalog_live.INTERACTIONS
     assert config["model"] == "gemini-live-1" and config["store"] is False
     assert config["generation_config"]["speech_config"][0]["language"] == "te-IN"
-    assert [t["name"] for t in config["tools"]] == ["update_craft"]
+    assert [t["name"] for t in config["tools"]] == ["update_craft", "finish_interview"]
+    props = config["tools"][0]["parameters"]["properties"]
+    assert {"product_name", "materials", "material_cost", "labour_cost", "packaging_cost", "other_cost", "selling_price"} <= set(props)
     assert grant_url == create_url + "/session-1/auth_tokens"
     lifespan = datetime.fromisoformat(expiry["expire_time"]) - datetime.now(timezone.utc)
     assert 0 < lifespan.total_seconds() <= 60

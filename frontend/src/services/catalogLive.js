@@ -27,8 +27,29 @@ export function catalogFacts(craft, category) {
   };
 }
 
+const COST_FIELD_MAP = {
+  material_cost: 'material',
+  labour_cost: 'labour',
+  packaging_cost: 'packaging',
+  other_cost: 'other',
+  selling_price: 'selling_price',
+};
+
+function parseAmount(value) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value >= 0 ? String(Math.round(value * 100) / 100) : null;
+  }
+  if (typeof value === 'string') {
+    const cleaned = value.replace(/[₹,\s]/g, '');
+    if (!cleaned) return null;
+    const num = Number(cleaned);
+    return Number.isFinite(num) && num >= 0 ? String(Math.round(num * 100) / 100) : null;
+  }
+  return null;
+}
+
 // Gemini emits separate transcripts. Only the artisan's words belong in the draft.
-export function liveEvents({ onWords, onCaption, onFacts, send, fail }) {
+export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, send, fail }) {
   const turns = new Map();
   function finish(id) {
     const turn = turns.get(id);
@@ -54,7 +75,14 @@ export function liveEvents({ onWords, onCaption, onFacts, send, fail }) {
     } else if (type === 'output.interrupted') {
       onCaption('user', '');
     } else if (type === 'function_call' || type === 'output.function_call') {
+      if (event.name === 'finish_interview') {
+        send({ event_type: 'function_result', name: event.name, call_id: event.call_id,
+          is_error: false, result: { generating_draft: true } });
+        onComplete?.();
+        return;
+      }
       const patch = {};
+      const costPatch = {};
       let args = event.arguments ?? event.args;
       if (typeof args === 'string') {
         try { args = JSON.parse(args); } catch { args = null; }
@@ -73,9 +101,18 @@ export function liveEvents({ onWords, onCaption, onFacts, send, fail }) {
             .filter(Boolean);
           if (clean.length > 0) patch.materials = clean.join(', ').slice(0, 500);
         }
+        for (const [toolKey, stateKey] of Object.entries(COST_FIELD_MAP)) {
+          if (Object.hasOwn(args, toolKey)) {
+            const parsed = parseAmount(args[toolKey]);
+            if (parsed !== null) costPatch[stateKey] = parsed;
+          }
+        }
       }
-      const updated = Object.keys(patch).length > 0;
-      if (updated) onFacts(patch);
+      const hasFacts = Object.keys(patch).length > 0;
+      const hasCosts = Object.keys(costPatch).length > 0;
+      const updated = hasFacts || hasCosts;
+      if (hasFacts) onFacts(patch);
+      if (hasCosts) onCosts?.(costPatch);
       send({ event_type: 'function_result', name: event.name, call_id: event.call_id,
         is_error: !updated, result: { updated } });
     } else if (['error', 'interaction.completed', 'interaction.cancelled', 'interaction.requires_reconnection'].includes(type)
@@ -125,12 +162,16 @@ function explainFailure(err) {
 
 // Return controls synchronously so a close during permission or signaling is safe.
 export function startLive({ language, craft, photo, getSession, audio, onReady, onEnd,
-  onWords, onCaption, onFacts, onPlaybackBlocked }) {
+  onWords, onCaption, onFacts, onCosts, onAutoGenerate, onPlaybackBlocked }) {
   let mic, peer, channel, timer;
   const controller = new AbortController();
   const stopped = () => controller.signal.aborted;
   const send = message => channel.send(JSON.stringify(message));
-  const events = liveEvents({ onWords, onCaption, onFacts, send, fail: () => end(explainFailure()) });
+  const events = liveEvents({
+    onWords, onCaption, onFacts, onCosts,
+    onComplete: () => { end(''); onAutoGenerate?.(); },
+    send, fail: () => end(explainFailure()),
+  });
 
   function end(reason = '') {
     if (stopped()) return;

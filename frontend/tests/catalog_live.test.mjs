@@ -4,10 +4,12 @@ import { catalogFacts, emptyCraft, liveEvents, requestSession, startLive } from 
 import { voiceOrigin } from '../src/services/catalogVoiceTab.js';
 
 function callbacks() {
-  const state = { words: [], sent: [], facts: {}, errors: 0 };
+  const state = { words: [], sent: [], facts: {}, costs: {}, completed: 0, errors: 0 };
   const events = liveEvents({
     onWords: w => state.words.push(w), onCaption: () => {},
     onFacts: patch => Object.assign(state.facts, patch),
+    onCosts: patch => Object.assign(state.costs, patch),
+    onComplete: () => state.completed++,
     send: message => state.sent.push(message), fail: () => state.errors++,
   });
   return { ...events, state };
@@ -40,6 +42,7 @@ test('Only name and materials can be changed by Gemini. A tool cannot publish or
     arguments: { product_name: ' Bowl ', materials: [' clay', 'glaze'], price: 10 } });
   receive({ event_type: 'function_call', name: 'publish', call_id: 'two', arguments: { product_name: 'wrong' } });
   assert.deepEqual(state.facts, { name: 'Bowl', materials: 'clay, glaze' });
+  assert.deepEqual(state.costs, {});
   assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['one', false], ['two', true]]);
   receive({ event_type: 'error' });
   assert.equal(state.errors, 1);
@@ -55,6 +58,16 @@ test('update_craft accepts string materials, JSON-string arguments and output.fu
     args: { product_name: 'Basket', materials: ['  ', 'Plastic'] } });
   assert.deepEqual(state.facts, { name: 'Basket', materials: 'Plastic' });
   assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['three', false], ['four', false]]);
+});
+
+test('update_craft fills non-negative rupee costs and finish_interview triggers draft generation', () => {
+  const { receive, state } = callbacks();
+  receive({ event_type: 'function_call', name: 'update_craft', call_id: 'c1',
+    arguments: { material_cost: 450, labour_cost: '₹400', packaging_cost: '60', other_cost: -5, selling_price: '1,200' } });
+  assert.deepEqual(state.costs, { material: '450', labour: '400', packaging: '60', selling_price: '1200' });
+  receive({ event_type: 'function_call', name: 'finish_interview', call_id: 'done1', arguments: {} });
+  assert.equal(state.completed, 1);
+  assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['c1', false], ['done1', false]]);
 });
 
 test('Photo-only drafts stay empty and reviewed facts reach the existing catalog schema', () => {
