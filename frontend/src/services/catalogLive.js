@@ -53,13 +53,25 @@ export function liveEvents({ onWords, onCaption, onFacts, send, fail }) {
       finish(id);
     } else if (type === 'output.interrupted') {
       onCaption('user', '');
-    } else if (type === 'function_call') {
+    } else if (type === 'function_call' || type === 'output.function_call') {
       const patch = {};
-      const args = event.arguments;
-      if (event.name === 'update_craft' && args) {
-        if (typeof args.product_name === 'string') patch.name = args.product_name.trim().slice(0, 255);
-        if (Array.isArray(args.materials) && args.materials.every(x => typeof x === 'string')) {
-          patch.materials = args.materials.map(x => x.trim()).filter(Boolean).join(', ').slice(0, 500);
+      let args = event.arguments ?? event.args;
+      if (typeof args === 'string') {
+        try { args = JSON.parse(args); } catch { args = null; }
+      }
+      if (event.name === 'update_craft' && args && typeof args === 'object') {
+        if (typeof args.product_name === 'string' && args.product_name.trim()) {
+          patch.name = args.product_name.trim().slice(0, 255);
+        }
+        const rawMaterials = typeof args.materials === 'string'
+          ? args.materials.split(',')
+          : Array.isArray(args.materials) ? args.materials : null;
+        if (rawMaterials) {
+          const clean = rawMaterials
+            .filter(x => typeof x === 'string')
+            .map(x => x.trim())
+            .filter(Boolean);
+          if (clean.length > 0) patch.materials = clean.join(', ').slice(0, 500);
         }
       }
       const updated = Object.keys(patch).length > 0;

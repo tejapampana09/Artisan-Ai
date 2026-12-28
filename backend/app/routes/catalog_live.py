@@ -37,7 +37,9 @@ def interaction_config(language: str) -> dict:
             "Ask only about missing details, one short follow-up at a time, based on the last answer. "
             "Find out the product, materials, how it was made and what makes it special. "
             "Do not repeat answered questions or insist on a fixed sequence. Respect corrections and interruptions. "
-            "Call update_craft as soon as the artisan states or corrects a product name or material. "
+            "Whenever the artisan states, adds, or corrects a product name or any material (even in mixed "
+            "language, e.g. 'plastic tho chesa' or 'made of plastic'), immediately call update_craft before "
+            "speaking your reply, keeping any previously stated materials unless corrected. "
             "Never infer those facts from the photo. Never ask for personal, account or payment information. "
             "When there is enough detail, briefly confirm it and invite the artisan to review and continue "
             "to costs. Never set prices, publish or claim anything has been submitted."
@@ -49,14 +51,14 @@ def interaction_config(language: str) -> dict:
         "tools": [{
             "type": "function",
             "name": "update_craft",
-            "description": "Update only facts stated by the artisan in this draft. Omit unchanged fields.",
+            "description": "Update only facts stated by the artisan in this draft. Call this immediately whenever they mention a product name or material. Omit unchanged fields.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "product_name": {"type": "string", "description": "Short product name in the artisan's words."},
                     "materials": {
                         "type": "array", "items": {"type": "string"},
-                        "description": "Complete corrected list of materials explicitly stated by the artisan.",
+                        "description": "Complete corrected list of materials explicitly stated by the artisan (e.g. ['Plastic'], ['Silk', 'Natural dyes']).",
                     },
                 },
             },

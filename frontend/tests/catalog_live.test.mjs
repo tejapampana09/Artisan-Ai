@@ -45,6 +45,18 @@ test('Only name and materials can be changed by Gemini. A tool cannot publish or
   assert.equal(state.errors, 1);
 });
 
+test('update_craft accepts string materials, JSON-string arguments and output.function_call', () => {
+  const { receive, state } = callbacks();
+  receive({ event_type: 'output.function_call', name: 'update_craft', call_id: 'three',
+    arguments: JSON.stringify({ materials: 'Plastic, Recycled bottle' }) });
+  assert.deepEqual(state.facts, { materials: 'Plastic, Recycled bottle' });
+  assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['three', false]]);
+  receive({ event_type: 'function_call', name: 'update_craft', call_id: 'four',
+    args: { product_name: 'Basket', materials: ['  ', 'Plastic'] } });
+  assert.deepEqual(state.facts, { name: 'Basket', materials: 'Plastic' });
+  assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['three', false], ['four', false]]);
+});
+
 test('Photo-only drafts stay empty and reviewed facts reach the existing catalog schema', () => {
   assert.deepEqual(catalogFacts(emptyCraft), { artisan_facts: null, voice_description: '' });
   const { artisan_facts, voice_description } = catalogFacts({ name: 'Cup', materials: ' clay, slip , ', notes: '  Wheel thrown  ' }, 'Pottery');
