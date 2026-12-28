@@ -1,0 +1,206 @@
+import { studioRequest } from '../api/client.js';
+
+export const languages = {
+  te: 'తెలుగు (Telugu)', hi: 'हिन्दी (Hindi)', en: 'English',
+  ta: 'தமிழ் (Tamil)', bn: 'বাংলা (Bengali)',
+};
+
+export const emptyCraft = { name: '', materials: '', notes: '' };
+
+export function requestSession(language) {
+  return studioRequest('/ai/live-session', {
+    method: 'POST', body: JSON.stringify({ language }), retries: 0, timeoutMs: 22000,
+  });
+}
+
+export function catalogFacts(craft, category) {
+  const { name, materials, notes } = craft;
+  const description = notes.trim() || [name.trim(), materials.trim()].filter(Boolean).join('\n');
+  return {
+    voice_description: description,
+    artisan_facts: description ? {
+      product_name: name.trim(),
+      craft_type: category || '',
+      materials: materials.split(',').map(item => item.trim()).filter(Boolean),
+      special_characteristics: notes.trim(),
+    } : null,
+  };
+}
+
+// Gemini emits separate transcripts. Only the artisan's words belong in the draft.
+export function liveEvents({ onWords, onCaption, onFacts, send, fail }) {
+  const turns = new Map();
+  function finish(id) {
+    const turn = turns.get(id);
+    turns.delete(id);
+    const text = (turn?.final || turn?.interim || '').trim();
+    if (turn?.source === 'user' && text) onWords(text);
+  }
+  function receive(event) {
+    const { event_type: type, transcript_id: id } = event;
+    if (type === 'output.transcript.start') {
+      turns.set(id, { source: event.source, final: '', interim: '' });
+    } else if (type === 'output.transcript.delta') {
+      const turn = turns.get(id);
+      if (!turn || !event.text) return;
+      if (event.transcription_type === 'interim') turn.interim = event.text;
+      else {
+        turn.final += event.text;
+        turn.interim = '';
+      }
+      onCaption(turn.source, turn.final + turn.interim);
+    } else if (type === 'output.transcript.stop') {
+      finish(id);
+    } else if (type === 'output.interrupted') {
+      onCaption('user', '');
+    } else if (type === 'function_call') {
+      const patch = {};
+      const args = event.arguments;
+      if (event.name === 'update_craft' && args) {
+        if (typeof args.product_name === 'string') patch.name = args.product_name.trim().slice(0, 255);
+        if (Array.isArray(args.materials) && args.materials.every(x => typeof x === 'string')) {
+          patch.materials = args.materials.map(x => x.trim()).filter(Boolean).join(', ').slice(0, 500);
+        }
+      }
+      const updated = Object.keys(patch).length > 0;
+      if (updated) onFacts(patch);
+      send({ event_type: 'function_result', name: event.name, call_id: event.call_id,
+        is_error: !updated, result: { updated } });
+    } else if (['error', 'interaction.completed', 'interaction.cancelled', 'interaction.requires_reconnection'].includes(type)
+      || (type === 'interaction.status_update' && ['failed', 'cancelled', 'completed'].includes(event.status))) {
+      fail();
+    }
+  }
+  return {
+    receive(frame) {
+      for (const event of frame.events || [frame]) receive(event);
+    },
+    flush() {
+      for (const id of turns.keys()) finish(id);
+    },
+  };
+}
+
+// Send at most one small still image, never start a camera or fetch an arbitrary URL.
+async function craftFrame(photo) {
+  if (!photo?.startsWith('data:image/jpeg;base64,')) return '';
+  const image = new Image();
+  image.src = photo;
+  try {
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 420 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.72, 0.45, 0.25]) {
+      const data = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+      if (data.length < 60000) return data;
+    }
+  } catch { /* An unreadable picture should not block voice. */ }
+  return '';
+}
+
+function explainFailure(err) {
+  if (err?.name === 'NotAllowedError') return 'Allow microphone access in your browser settings and try again.';
+  if (err?.name === 'NotFoundError') return 'No microphone found. Connect a microphone or type below.';
+  if (err?.name === 'NotReadableError') return 'The microphone is busy. Close other calls and try again.';
+  if ([401, 403].includes(err?.status)) return 'Sign in to your artisan account to use voice.';
+  if (err?.status === 429) return 'Too many voice sessions. Try again in a minute.';
+  if (err?.status === 503) return 'Gemini Live is unavailable on this server. You can type below.';
+  return 'The voice connection ended. Your notes are still here. Try again or type below.';
+}
+
+// Return controls synchronously so a close during permission or signaling is safe.
+export function startLive({ language, craft, photo, getSession, audio, onReady, onEnd,
+  onWords, onCaption, onFacts, onPlaybackBlocked }) {
+  let mic, peer, channel, timer;
+  const controller = new AbortController();
+  const stopped = () => controller.signal.aborted;
+  const send = message => channel.send(JSON.stringify(message));
+  const events = liveEvents({ onWords, onCaption, onFacts, send, fail: () => end(explainFailure()) });
+
+  function end(reason = '') {
+    if (stopped()) return;
+    controller.abort();
+    clearTimeout(timer);
+    if (channel?.readyState === 'open') {
+      try { send({ event_type: 'interaction.complete' }); } catch { /* Already closed. */ }
+    }
+    mic?.getTracks().forEach(track => track.stop());
+    channel?.close();
+    peer?.close();
+    audio.pause();
+    audio.srcObject = null;
+    events.flush();
+    onEnd(reason);
+  }
+
+  async function connect() {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    if (stopped()) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    mic = stream;
+    timer = setTimeout(() => end('Voice took too long to connect. Please try again.'), 30000);
+    const track = mic.getAudioTracks()[0];
+    track.onended = () => end('Your microphone disconnected. Reconnect it and try again.');
+    peer = new RTCPeerConnection();
+    peer.addTrack(track, mic);
+    peer.addTransceiver('video', { direction: 'recvonly' });
+    peer.ontrack = event => {
+      if (stopped() || event.track.kind !== 'audio') return;
+      audio.srcObject = new MediaStream([event.track]);
+      audio.play().catch(() => { if (!stopped()) onPlaybackBlocked(); });
+    };
+    peer.onconnectionstatechange = () => {
+      if (['failed', 'closed', 'disconnected'].includes(peer.connectionState)) end(explainFailure());
+    };
+
+    channel = peer.createDataChannel('events');
+    channel.binaryType = 'arraybuffer';
+    channel.onclose = channel.onerror = () => end(explainFailure());
+    channel.onmessage = ({ data }) => {
+      if (stopped()) return;
+      try {
+        events.receive(JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data)));
+      } catch { end(explainFailure()); }
+    };
+
+    const [session, offer, picture] = await Promise.all([getSession(language), peer.createOffer(), craftFrame(photo)]);
+    if (stopped()) return;
+    if (!session?.auth_token?.startsWith('auth_tokens/') || !session.interaction_id) throw new Error('Invalid session');
+    channel.onopen = () => {
+      if (stopped()) return;
+      clearTimeout(timer);
+      try {
+        if (picture) send({ event_type: 'input.video.append', mime_type: 'image/jpeg', data: picture });
+        const context = JSON.stringify({ ...craft, notes: craft.notes.slice(-4000) });
+        send({ event_type: 'input', content: [{ type: 'text', text:
+          'Begin the craft conversation now. Here are the existing draft fields for context only. ' + context }] });
+        onReady();
+      } catch { end(explainFailure()); }
+    };
+
+    await peer.setLocalDescription(offer);
+    const id = encodeURIComponent(session.interaction_id);
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions/' + id + ':webrtc', {
+      method: 'POST', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': session.auth_token },
+      body: JSON.stringify({ offer_sdp: peer.localDescription.sdp }),
+    });
+    if (!response.ok) throw Object.assign(new Error('Voice negotiation failed'), { status: response.status });
+    const { answer_sdp } = await response.json();
+    if (!answer_sdp) throw new Error('Missing answer');
+    if (!stopped()) await peer.setRemoteDescription({ type: 'answer', sdp: answer_sdp });
+  }
+
+  connect().catch(err => end(explainFailure(err)));
+  return {
+    stop: () => end(),
+    mute: muted => mic?.getAudioTracks().forEach(track => { track.enabled = !muted; }),
+  };
+}

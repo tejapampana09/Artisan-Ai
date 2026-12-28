@@ -2,10 +2,13 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { CatalogVoiceTab } from './components/CatalogVoice.jsx'
+
+const voiceTab = window.location.hash.startsWith('#catalog-live/')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    {voiceTab ? <CatalogVoiceTab /> : <App />}
   </StrictMode>,
 )
 

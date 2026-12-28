@@ -9,6 +9,7 @@ Consolidates:
 
 import time
 from decimal import Decimal
+from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -44,6 +45,15 @@ client = TestClient(app)
 # =============================================================================
 # FIXTURES & HELPERS
 # =============================================================================
+
+@pytest.fixture(autouse=True)
+def isolate_ondc_callbacks(monkeypatch):
+    """Never contact staging buyers or record a live verification in unit tests."""
+    monkeypatch.setattr(
+        "backend.app.integrations.ondc.client.ONDCClient.send_on_search_callback",
+        AsyncMock(return_value=False),
+    )
+
 
 @pytest.fixture
 def ondc_test_config():

@@ -23,6 +23,7 @@ from backend.app.routes.products import (
     admin_products_router
 )
 from backend.app.routes.ai_catalog import router as ai_router
+from backend.app.routes.catalog_live import router as catalog_live_router
 from backend.app.routes.events import router as events_router
 from backend.app.routes.intelligence import router as intelligence_router
 from backend.app.routes.pricing import router as pricing_router
@@ -225,6 +226,7 @@ app.include_router(marketplace_products_router)
 app.include_router(studio_products_router)
 app.include_router(admin_products_router)
 app.include_router(ai_router)
+app.include_router(catalog_live_router)
 app.include_router(events_router)
 app.include_router(intelligence_router)
 app.include_router(pricing_router)

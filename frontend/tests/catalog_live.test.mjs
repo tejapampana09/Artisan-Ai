@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { catalogFacts, emptyCraft, liveEvents, requestSession, startLive } from '../src/services/catalogLive.js';
+import { voiceOrigin } from '../src/services/catalogVoiceTab.js';
+
+function callbacks() {
+  const state = { words: [], sent: [], facts: {}, errors: 0 };
+  const events = liveEvents({
+    onWords: w => state.words.push(w), onCaption: () => {},
+    onFacts: patch => Object.assign(state.facts, patch),
+    send: message => state.sent.push(message), fail: () => state.errors++,
+  });
+  return { ...events, state };
+}
+
+test('Live keeps only artisan speech, merges final chunks and preserves the last words at hangup', () => {
+  const { receive, state, flush } = callbacks();
+  receive({ events: [
+    { event_type: 'output.transcript.start', source: 'model', transcript_id: 'a' },
+    { event_type: 'output.transcript.delta', transcript_id: 'a', text: 'Tell me about the piece' },
+    { event_type: 'output.transcript.start', source: 'user', transcript_id: 'b' },
+    { event_type: 'output.interrupted' },
+    { event_type: 'output.transcript.delta', transcript_id: 'b', text: 'పట్టు', transcription_type: 'interim' },
+    { event_type: 'output.transcript.delta', transcript_id: 'b', text: 'పట్టు ', transcription_type: 'final' },
+    { event_type: 'output.transcript.delta', transcript_id: 'b', text: 'చీర', transcription_type: 'final' },
+    { event_type: 'output.transcript.stop', transcript_id: 'a' },
+    { event_type: 'output.transcript.stop', transcript_id: 'b' },
+    { event_type: 'output.transcript.stop', transcript_id: 'b' },
+    { event_type: 'output.transcript.start', source: 'user', transcript_id: 'c' },
+    { event_type: 'output.transcript.delta', transcript_id: 'c', text: 'Hand woven', transcription_type: 'interim' },
+  ] });
+  flush();
+  flush();
+  assert.deepEqual(state.words, ['పట్టు చీర', 'Hand woven']);
+});
+
+test('Only name and materials can be changed by Gemini. A tool cannot publish or set price', () => {
+  const { receive, state } = callbacks();
+  receive({ event_type: 'function_call', name: 'update_craft', call_id: 'one',
+    arguments: { product_name: ' Bowl ', materials: [' clay', 'glaze'], price: 10 } });
+  receive({ event_type: 'function_call', name: 'publish', call_id: 'two', arguments: { product_name: 'wrong' } });
+  assert.deepEqual(state.facts, { name: 'Bowl', materials: 'clay, glaze' });
+  assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['one', false], ['two', true]]);
+  receive({ event_type: 'error' });
+  assert.equal(state.errors, 1);
+});
+
+test('Photo-only drafts stay empty and reviewed facts reach the existing catalog schema', () => {
+  assert.deepEqual(catalogFacts(emptyCraft), { artisan_facts: null, voice_description: '' });
+  const { artisan_facts, voice_description } = catalogFacts({ name: 'Cup', materials: ' clay, slip , ', notes: '  Wheel thrown  ' }, 'Pottery');
+  assert.equal(voice_description, 'Wheel thrown');
+  assert.deepEqual(artisan_facts, { product_name: 'Cup', materials: ['clay', 'slip'], craft_type: 'Pottery', special_characteristics: 'Wheel thrown' });
+});
+
+test('Only an S3 website can open voice on its own bucket HTTPS origin', () => {
+  for (const sep of ['.', '-']) {
+    assert.equal(voiceOrigin('http://crafts.s3-website' + sep + 'ap-south-1.amazonaws.com'),
+      'https://crafts.s3.ap-south-1.amazonaws.com');
+  }
+  for (const host of ['http://foo.test', 'http://a.s3-website.eu-west-1.amazonaws.com.evil.test', 'http://foo.test@a.s3-website.eu-west-1.amazonaws.com']) {
+    assert.equal(voiceOrigin(host), null);
+  }
+});
+
+test('A session request only sends the chosen language and the studio credential', async t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: key => key === 'artisan_ai_studio_token' ? 'studio' : 'other',
+  } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, '/api/ai/live-session');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.get('Authorization'), 'Bearer studio');
+    assert.deepEqual(JSON.parse(options.body), { language: 'te' });
+    return Response.json({ interaction_id: 'id' });
+  });
+  assert.deepEqual(await requestSession('te'), { interaction_id: 'id' });
+});
+
+test('Cancel while waiting for microphone access releases a late stream without opening a session', async t => {
+  let grant, stops = 0, sessions = 0, ended = 0;
+  const mediaDevices = { getUserMedia: () => new Promise(resolve => { grant = resolve; }) };
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: mediaDevices });
+  t.after(() => { delete navigator.mediaDevices; });
+  const live = startLive({
+    audio: { pause() {} }, getSession: () => { sessions++; }, onEnd: () => { ended++; },
+  });
+  live.stop();
+  live.stop();
+  grant({ getTracks: () => [{ stop: () => stops++ }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual([stops, sessions, ended], [1, 0, 1]);
+});
