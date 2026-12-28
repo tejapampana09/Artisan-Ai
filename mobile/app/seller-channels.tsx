@@ -11,6 +11,7 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import {
   Screen,
   Header,
@@ -110,10 +111,7 @@ export default function SellerChannelsScreen() {
       />
 
       {loading && !ondc && products.length === 0 ? (
-        <View style={styles.loadingState}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Checking network status…</Text>
-        </View>
+        <ArtisanLogoLoader fullscreen size={64} />
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {/* ONDC Foundation Truth Card */}

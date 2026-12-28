@@ -14,6 +14,7 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import {
   Screen,
   Header,
@@ -153,7 +154,9 @@ export default function SellerOrders() {
                   : `No orders currently matching the '${filter}' state.`
               }
             />
-          ) : null
+          ) : (
+            <ArtisanLogoLoader fullscreen size={64} />
+          )
         }
         renderItem={({ item }) => {
           const total = Number(

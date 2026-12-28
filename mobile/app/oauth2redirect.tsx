@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { View, ActivityIndicator, Text, StyleSheet, StatusBar } from "react-native";
+import { View, Text, StyleSheet, StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -8,6 +8,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "../src/api";
 import { saveSession, getSession } from "../src/storage";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 
 export default function OAuth2RedirectScreen() {
   const params = useLocalSearchParams<{ code?: string; error?: string }>();
@@ -104,24 +105,25 @@ export default function OAuth2RedirectScreen() {
 
   const hasError = Boolean(params.error);
 
+  if (!hasError) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
+        <ArtisanLogoLoader size={68} />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
       <View style={styles.card}>
-        <View style={[styles.iconBadge, hasError && styles.iconBadgeError]}>
-          {hasError ? (
-            <Ionicons name="alert-circle-outline" size={28} color={theme.colors.danger} />
-          ) : (
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-          )}
+        <View style={[styles.iconBadge, styles.iconBadgeError]}>
+          <Ionicons name="alert-circle-outline" size={28} color={theme.colors.danger} />
         </View>
-        <Text style={styles.title}>
-          {hasError ? "Sign-In Cancelled" : "Completing Sign-In…"}
-        </Text>
+        <Text style={styles.title}>Sign-In Cancelled</Text>
         <Text style={styles.subtitle}>
-          {hasError
-            ? "Returning you to the Artisan AI Marketplace."
-            : "Connecting you safely to Artisan AI Marketplace"}
+          Returning you to the Artisan AI Marketplace.
         </Text>
       </View>
     </SafeAreaView>

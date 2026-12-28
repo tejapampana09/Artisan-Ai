@@ -22,7 +22,7 @@ import {
   Input,
   PrimaryButton,
   OutlineButton,
-  LoadingSkeleton
+  ArtisanLogoLoader
 } from "../src/components";
 
 export default function ProductEditor() {
@@ -226,9 +226,7 @@ export default function ProductEditor() {
       />
 
       {loading ? (
-        <View style={{ padding: 20 }}>
-          <LoadingSkeleton />
-        </View>
+        <ArtisanLogoLoader fullscreen size={64} />
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {/* Image Picker Box */}

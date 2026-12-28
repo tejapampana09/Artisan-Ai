@@ -205,11 +205,11 @@ const NavTab: React.FC<{
           <Ionicons
             name={isActive ? item.activeIcon : item.icon}
             size={20}
-            color={isActive ? theme.colors.primary : theme.colors.inkMuted}
+            color={isActive ? theme.colors.white : theme.colors.inkMuted}
           />
           {typeof item.badge === "number" && item.badge > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
+            <View style={[styles.badge, isActive && styles.badgeActive]}>
+              <Text style={[styles.badgeText, isActive && styles.badgeTextActive]}>
                 {item.badge > 99 ? "99+" : item.badge}
               </Text>
             </View>
@@ -226,9 +226,6 @@ const NavTab: React.FC<{
         >
           {item.label}
         </Text>
-
-        {/* Active indicator dot */}
-        {isActive && <View style={styles.dot} />}
       </Animated.View>
     </Pressable>
   );
@@ -245,9 +242,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.98)",
-    borderRadius: 32,
+    borderRadius: 34,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: "#EFE6DC",
     paddingVertical: 6,
     paddingHorizontal: 6,
     ...theme.shadows.lg,
@@ -259,14 +256,15 @@ const styles = StyleSheet.create({
   tabInner: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 7,
+    paddingVertical: 8,
     paddingHorizontal: 4,
-    borderRadius: 22,
+    borderRadius: 28,
     width: "100%",
-    minHeight: 50,
+    minHeight: 54,
   },
   tabInnerActive: {
-    backgroundColor: theme.colors.primaryLight,
+    backgroundColor: theme.colors.primary,
+    ...theme.shadows.sm,
   },
   iconWrap: {
     position: "relative",
@@ -283,20 +281,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   labelActive: {
-    color: theme.colors.primary,
-    fontWeight: theme.typography.weights.extrabold,
-  },
-  dot: {
-    width: 14,
-    height: 2.5,
-    borderRadius: 2,
-    backgroundColor: theme.colors.primary,
-    marginTop: 3,
+    color: theme.colors.white,
+    fontWeight: theme.typography.weights.bold,
   },
   badge: {
     position: "absolute",
     top: -4,
-    right: -6,
+    right: -7,
     backgroundColor: theme.colors.primary,
     borderRadius: 10,
     borderWidth: 1.5,
@@ -307,10 +298,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  badgeActive: {
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.primary,
+  },
   badgeText: {
     color: theme.colors.white,
     fontSize: 9,
     fontWeight: theme.typography.weights.extrabold,
+  },
+  badgeTextActive: {
+    color: theme.colors.ink,
   },
 });
 

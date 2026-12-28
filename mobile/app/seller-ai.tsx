@@ -27,6 +27,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { api, BASE_URL } from "../src/api";
 import { imageAssetToApiSource } from "../src/media";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import {
   Screen,
   Header,
@@ -1078,7 +1079,7 @@ export default function SellerAICatalogStudio() {
         {/* ========================================================================= */}
         {step === "PROCESSING" && (
           <View style={styles.processingCard}>
-            <ActivityIndicator size="large" color={theme.accent} style={{ marginBottom: 20 }} />
+            <ArtisanLogoLoader size={66} style={{ marginBottom: 16 }} />
             <Text style={styles.processingTitle}>Crafting Your AI Master Catalogue</Text>
             <Text style={styles.processingSub}>Multimodal Gemini AI is analyzing craft lineage, materials, and fair market pricing.</Text>
 

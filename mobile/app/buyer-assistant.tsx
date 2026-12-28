@@ -498,12 +498,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 14,
-    backgroundColor: "#FCF9F8",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0EDED"
+    paddingBottom: 12,
+    backgroundColor: theme.colors.bg
   },
   topBarLeft: {
     flexDirection: "row",

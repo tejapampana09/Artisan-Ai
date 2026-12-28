@@ -18,6 +18,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import { useI18n } from "../src/i18n";
 import { addToCart } from "../src/cart";
 
@@ -208,7 +209,7 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
 
       {/* Search Header */}
       <View style={styles.header}>
@@ -316,10 +317,7 @@ export default function SearchScreen() {
           </View>
         </ScrollView>
       ) : loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={theme.accent} />
-          <Text style={styles.centerText}>Searching authentic crafts...</Text>
-        </View>
+        <ArtisanLogoLoader fullscreen size={64} />
       ) : filteredProducts.length === 0 ? (
         <View style={styles.emptyBox}>
           <View style={styles.emptyIconCircle}>
@@ -364,67 +362,70 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 10,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1"
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    backgroundColor: theme.colors.bg,
+    gap: 10
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 6
+    ...theme.shadows.xs
   },
   searchBarBox: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F6F0E8",
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    height: 44,
-    borderWidth: 1.5,
-    borderColor: "#E8DDD2"
+    backgroundColor: theme.colors.cream,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    height: 48,
+    borderWidth: 1,
+    borderColor: theme.colors.border
   },
   searchBarBoxListening: {
-    borderColor: theme.accent,
-    backgroundColor: "#FFF8F5"
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: "#1C1917",
+    color: theme.colors.ink,
     paddingVertical: 0
   },
   voiceMicInner: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EFE7DD",
-    marginLeft: 2
+    backgroundColor: theme.colors.primaryLight,
+    marginLeft: 4
   },
   voiceMicInnerActive: {
-    backgroundColor: theme.accent
+    backgroundColor: theme.colors.primary
   },
 
   // ── Voice error strip ───────────────────────────────────────────────
   voiceErrorStrip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FDECEB",
+    backgroundColor: theme.colors.dangerLight,
     paddingHorizontal: 16,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#F5C2C0"
+    borderBottomColor: theme.colors.dangerBorder
   },
   voiceErrorText: {
     fontSize: 12,
-    color: "#C62828",
+    color: theme.colors.danger,
     fontWeight: "600"
   },
 
@@ -432,13 +433,14 @@ const styles = StyleSheet.create({
   voicePromptCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 16,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    padding: 15,
+    marginBottom: 18,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
-    gap: 12
+    borderColor: theme.colors.borderLight,
+    gap: 12,
+    ...theme.shadows.sm
   },
   voicePromptIcon: {
     width: 44,

@@ -19,6 +19,7 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import { useRoleGuard } from "../src/authGuard";
 import { BottomNavigation, useAutoHideNav } from "../src/components";
 
@@ -182,10 +183,7 @@ export default function BuyerOrders() {
       </View>
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Retrieving your orders…</Text>
-        </View>
+        <ArtisanLogoLoader fullscreen size={64} />
       ) : (
         <FlatList
           data={filteredOrders}
@@ -497,25 +495,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderLight
+    backgroundColor: theme.colors.bg
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.cream,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    ...theme.shadows.xs
   },
   cartIconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.cream,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    ...theme.shadows.xs
   },
   headerTitle: {
     fontSize: 17,

@@ -19,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import { api } from "../src/api";
 import { useI18n } from "../src/i18n";
 import { addToCart } from "../src/cart";
@@ -589,10 +590,7 @@ export default function CraftMapScreen() {
 
         {/* Loading Overlay */}
         {loading && (
-          <View style={styles.mapLoadingOverlay}>
-            <ActivityIndicator size="large" color="#9F3C16" />
-            <Text style={styles.mapLoadingText}>Loading Interactive Heritage Map...</Text>
-          </View>
+          <ArtisanLogoLoader overlay size={66} backgroundColor="rgba(252,249,248,0.92)" />
         )}
 
         {/* 2. Floating Top Header & Search Bar */}

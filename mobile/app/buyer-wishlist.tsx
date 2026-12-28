@@ -12,6 +12,7 @@ import {
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import {
   Screen,
   Header,
@@ -68,10 +69,7 @@ export default function BuyerWishlistScreen() {
       />
 
       {loading && items.length === 0 ? (
-        <View style={styles.loadingState}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Loading your saved crafts…</Text>
-        </View>
+        <ArtisanLogoLoader fullscreen size={64} />
       ) : (
         <FlatList
           data={items}

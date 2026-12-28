@@ -15,6 +15,7 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import {
   Screen,
   Header,
@@ -110,7 +111,9 @@ export default function SellerEnquiries() {
               title="No Inquiries Yet"
               description="When prospective patrons ask questions about your handcrafted items or custom orders, they will appear here."
             />
-          ) : null
+          ) : (
+            <ArtisanLogoLoader fullscreen size={64} />
+          )
         }
         renderItem={({ item }) => {
           const hasReplied = Boolean(item.artisan_reply);

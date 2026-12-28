@@ -23,7 +23,7 @@ import {
   Chip,
   EmptyState,
   ErrorState,
-  LoadingSkeleton,
+  ArtisanLogoLoader,
   Modal,
   PriceCard,
   PrimaryButton
@@ -216,10 +216,7 @@ export default function SellerProducts() {
 
       {/* Product List */}
       {loading && !refreshing ? (
-        <View style={styles.loadingBox}>
-          <LoadingSkeleton />
-          <LoadingSkeleton />
-        </View>
+        <ArtisanLogoLoader fullscreen size={64} />
       ) : errorMessage ? (
         <ErrorState message={errorMessage} onRetry={loadProducts} />
       ) : (
@@ -340,11 +337,8 @@ export default function SellerProducts() {
           title={`Pricing: ${pricingProduct.title}`}
         >
           {loadingRec ? (
-            <View style={{ paddingVertical: 32, alignItems: "center" }}>
-              <LoadingSkeleton />
-              <Text style={{ marginTop: 12, color: theme.colors.inkMuted }}>
-                Analyzing craft cost floor & live demand telemetry…
-              </Text>
+            <View style={{ paddingVertical: 36, alignItems: "center" }}>
+              <ArtisanLogoLoader size={52} />
             </View>
           ) : pricingRec ? (
             <PriceCard

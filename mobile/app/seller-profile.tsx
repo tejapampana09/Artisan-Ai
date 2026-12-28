@@ -878,21 +878,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1"
+    paddingTop: 10,
+    paddingBottom: 12,
+    backgroundColor: theme.colors.bg
   },
   backBtn: {
-    padding: 6
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+    ...theme.shadows.xs
   },
   topBarTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#1C1917"
+    fontSize: 20,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.3
   },
   notifBtn: {
-    padding: 6
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
+    ...theme.shadows.xs
   },
   scrollContent: {
     paddingHorizontal: 16,

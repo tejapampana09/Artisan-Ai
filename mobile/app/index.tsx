@@ -1,12 +1,11 @@
 import React, { useEffect, useRef } from "react";
 import {
-  View,
   Text,
   StyleSheet,
-  Image,
   Animated,
+  Easing,
   StatusBar,
-  Pressable
+  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -14,75 +13,105 @@ import { getSession } from "../src/storage";
 import { theme } from "../src/theme";
 
 export default function Index() {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.92)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.9)).current;
+  const nameOpacity = useRef(new Animated.Value(0)).current;
+  const nameTranslateY = useRef(new Animated.Value(10)).current;
+  const screenOpacity = useRef(new Animated.Value(1)).current;
+  const navigatingRef = useRef(false);
+
+  const proceedToApp = async () => {
+    if (navigatingRef.current) return;
+    navigatingRef.current = true;
+
+    let target = "/buyer";
+    try {
+      const session = await getSession();
+      if (session.token && session.domain === "STUDIO") {
+        target = "/seller";
+      }
+    } catch {
+      // default to buyer
+    }
+
+    Animated.timing(screenOpacity, {
+      toValue: 0,
+      duration: 240,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start(() => {
+      router.replace(target as any);
+    });
+  };
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 700,
-        useNativeDriver: true,
-      }),
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 6,
-        tension: 40,
-        useNativeDriver: true,
-      })
+    Animated.sequence([
+      Animated.parallel([
+        Animated.timing(logoOpacity, {
+          toValue: 1,
+          duration: 560,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(logoScale, {
+          toValue: 1,
+          friction: 7,
+          tension: 42,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.parallel([
+        Animated.timing(nameOpacity, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(nameTranslateY, {
+          toValue: 0,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
     ]).start();
 
-    const timer = setTimeout(async () => {
-      proceedToApp();
-    }, 1400);
+    const timer = setTimeout(() => {
+      void proceedToApp();
+    }, 1450);
 
     return () => clearTimeout(timer);
   }, []);
 
-  const proceedToApp = async () => {
-    try {
-      const session = await getSession();
-      if (session.token && session.domain === "STUDIO") {
-        router.replace("/seller");
-        return;
-      }
-    } catch {
-      // ignore
-    }
-    router.replace("/buyer");
-  };
-
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
-      <Pressable style={styles.container} onPress={proceedToApp}>
-        <Animated.View
-          style={[
-            styles.splashBox,
-            {
-              opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }]
-            }
-          ]}
-        >
-          <View style={styles.logoContainer}>
-            <Image
-              source={require("../assets/clean-logo-mark.png")}
-              style={styles.logo}
-              resizeMode="contain"
-            />
-          </View>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
+      <Animated.View style={[styles.flex, { opacity: screenOpacity }]}>
+        <Pressable style={styles.container} onPress={() => void proceedToApp()}>
+          <Animated.Image
+            source={require("../assets/clean-logo-mark.png")}
+            style={[
+              styles.logo,
+              {
+                opacity: logoOpacity,
+                transform: [{ scale: logoScale }],
+              },
+            ]}
+            resizeMode="contain"
+          />
 
-          <View style={styles.textContainer}>
+          <Animated.View
+            style={{
+              opacity: nameOpacity,
+              transform: [{ translateY: nameTranslateY }],
+            }}
+          >
             <Text style={styles.brandTitle}>
               Artisan <Text style={styles.accentAi}>AI</Text>
             </Text>
-            <Text style={styles.brandTagline}>
-              RURAL CRAFT COMMERCE & INTELLIGENCE
-            </Text>
-          </View>
-        </Animated.View>
-      </Pressable>
+          </Animated.View>
+        </Pressable>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -90,56 +119,30 @@ export default function Index() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: theme.colors.background
+    backgroundColor: theme.colors.bg,
+  },
+  flex: {
+    flex: 1,
   },
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.bg,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 24
-  },
-  splashBox: {
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  logoContainer: {
-    width: 112,
-    height: 112,
-    borderRadius: 32,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 16,
-    marginBottom: 22,
-    ...theme.shadows.md
+    paddingHorizontal: 32,
   },
   logo: {
-    width: "100%",
-    height: "100%"
-  },
-  textContainer: {
-    alignItems: "center",
-    justifyContent: "center"
+    width: 96,
+    height: 96,
+    marginBottom: 16,
   },
   brandTitle: {
-    fontSize: 34,
-    fontWeight: "800",
+    fontSize: 30,
+    fontWeight: "700",
     color: theme.colors.ink,
     letterSpacing: -0.6,
-    marginBottom: 8
   },
   accentAi: {
-    color: theme.colors.primary
+    color: theme.colors.primary,
   },
-  brandTagline: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: theme.colors.inkMuted,
-    letterSpacing: 2,
-    textTransform: "uppercase",
-    textAlign: "center"
-  }
 });

@@ -9,10 +9,10 @@ import {
   Alert,
   TextInput,
   StatusBar,
-  Platform,
   Modal,
   ActivityIndicator,
-  Image
+  Image,
+  ImageBackground,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
@@ -21,17 +21,23 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import { theme } from "../src/theme";
-import { getSession, clearSession, getUserProfilePhoto, setUserProfilePhoto } from "../src/storage";
+import {
+  getSession,
+  clearSession,
+  getUserProfilePhoto,
+  setUserProfilePhoto,
+} from "../src/storage";
 import { AppLanguage, useI18n } from "../src/i18n";
 import { AppUpdateModal } from "../src/components";
 import {
   checkForAppUpdate,
   AppUpdateInfo,
-  CURRENT_APP_VERSION
+  CURRENT_APP_VERSION,
 } from "../src/services/appUpdater";
 
 const SETTINGS_ADDR_KEY = "artisan_saved_delivery_address";
 const SETTINGS_NOTIFS_KEY = "artisan_notifications_settings";
+const HERO_MOTIF = require("../assets/seller-hero-motif.jpg");
 
 export default function SettingsScreen() {
   const { language, setLanguage, t } = useI18n();
@@ -58,22 +64,28 @@ export default function SettingsScreen() {
   const [showPhotoModal, setShowPhotoModal] = useState<boolean>(false);
 
   const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
-  const [manualUpdateInfo, setManualUpdateInfo] = useState<AppUpdateInfo | null>(null);
-  const [showManualUpdateModal, setShowManualUpdateModal] = useState<boolean>(false);
+  const [manualUpdateInfo, setManualUpdateInfo] = useState<AppUpdateInfo | null>(
+    null
+  );
+  const [showManualUpdateModal, setShowManualUpdateModal] =
+    useState<boolean>(false);
 
   const handlePickFromGallery = async () => {
     setShowPhotoModal(false);
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("Permission Required", "Please allow gallery access to select your profile picture.");
+        Alert.alert(
+          "Permission Required",
+          "Please allow gallery access to select your profile picture."
+        );
         return;
       }
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.85
+        quality: 0.85,
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const uri = res.assets[0].uri;
@@ -90,13 +102,16 @@ export default function SettingsScreen() {
     try {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("Permission Required", "Please allow camera access to take a profile picture.");
+        Alert.alert(
+          "Permission Required",
+          "Please allow camera access to take a profile picture."
+        );
         return;
       }
       const res = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.85
+        quality: 0.85,
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const uri = res.assets[0].uri;
@@ -123,7 +138,11 @@ export default function SettingsScreen() {
       setShowManualUpdateModal(true);
     } else {
       Alert.alert(
-        language === "te" ? "తాజా వెర్షన్!" : language === "hi" ? "नवीनतम संस्करण!" : "Up to Date!",
+        language === "te"
+          ? "తాజా వెర్షన్!"
+          : language === "hi"
+          ? "नवीनतम संस्करण!"
+          : "Up to Date!",
         language === "te"
           ? "మీరు Artisan AI తాజా వెర్షన్‌ను ఉపయోగిస్తున్నారు."
           : language === "hi"
@@ -147,7 +166,10 @@ export default function SettingsScreen() {
       const savedPhoto = await getUserProfilePhoto();
       if (savedPhoto) {
         setProfilePhoto(savedPhoto);
-      } else if (sess?.user?.avatar_url) {
+      } else if (
+        sess?.user?.avatar_url &&
+        !String(sess.user.avatar_url).includes(".svg")
+      ) {
         setProfilePhoto(sess.user.avatar_url);
       }
 
@@ -192,13 +214,18 @@ export default function SettingsScreen() {
       let lng: number | null = null;
 
       if (status === "granted") {
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const loc = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
         lat = loc.coords.latitude;
         lng = loc.coords.longitude;
       }
 
       if (lat === null || lng === null) {
-        Alert.alert("Permission Required", "Please allow location access to auto-fill address.");
+        Alert.alert(
+          "Permission Required",
+          "Please allow location access to auto-fill address."
+        );
         setDetectingGps(false);
         return;
       }
@@ -210,7 +237,10 @@ export default function SettingsScreen() {
       let detPincode = "";
 
       try {
-        const rev = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
+        const rev = await Location.reverseGeocodeAsync({
+          latitude: lat,
+          longitude: lng,
+        });
         if (rev && rev.length > 0) {
           const item = rev[0];
           detStreet = [item.name, item.street].filter(Boolean).join(", ");
@@ -219,54 +249,67 @@ export default function SettingsScreen() {
           detState = item.region || "";
           detPincode = item.postalCode || "";
         }
-      } catch (_) {}
+      } catch {}
 
       if (!detPincode || (!detDistrict && !detCity)) {
         try {
           const osmRes = await fetch(
             `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-            { headers: { "Accept-Language": "en", "User-Agent": "ArtisanAI-Mobile/1.0" } }
+            {
+              headers: {
+                "Accept-Language": "en",
+                "User-Agent": "ArtisanAI-Mobile/1.0",
+              },
+            }
           );
           if (osmRes.ok) {
             const data = await osmRes.json();
             const addr = data.address || {};
-            if (!detStreet) detStreet = [addr.road || addr.pedestrian || addr.suburb, addr.neighbourhood].filter(Boolean).join(", ");
-            if (!detCity) detCity = addr.city || addr.town || addr.village || "";
-            if (!detDistrict) detDistrict = addr.state_district || addr.county || detCity || "";
+            if (!detStreet)
+              detStreet = [
+                addr.road || addr.pedestrian || addr.suburb,
+                addr.neighbourhood,
+              ]
+                .filter(Boolean)
+                .join(", ");
+            if (!detCity)
+              detCity = addr.city || addr.town || addr.village || "";
+            if (!detDistrict)
+              detDistrict = addr.state_district || addr.county || detCity || "";
             if (!detState) detState = addr.state || "";
             if (!detPincode) detPincode = addr.postcode || "";
           }
-        } catch (_) {}
+        } catch {}
       }
 
-      const cleanPin = detPincode ? detPincode.replace(/\D/g, "").slice(0, 6) : "";
-      const cityDistrict = detCity && detDistrict && detCity !== detDistrict ? `${detCity}, ${detDistrict}` : (detCity || detDistrict);
-      const fullAddress = [detStreet, cityDistrict, detState, cleanPin].filter(Boolean).join(", ");
+      const cleanPin = detPincode
+        ? detPincode.replace(/\D/g, "").slice(0, 6)
+        : "";
+      const cityDistrict =
+        detCity && detDistrict && detCity !== detDistrict
+          ? `${detCity}, ${detDistrict}`
+          : detCity || detDistrict;
+      const fullAddress = [detStreet, cityDistrict, detState, cleanPin]
+        .filter(Boolean)
+        .join(", ");
 
-      if (fullAddress) {
-        setTempAddress(fullAddress);
-      }
-      setDetectingGps(false);
-    } catch (_) {
+      if (fullAddress) setTempAddress(fullAddress);
+    } finally {
       setDetectingGps(false);
     }
   };
 
-  const toggleNotif = async (key: "order" | "promo" | "aiTips", val: boolean) => {
-    let nextOrder = orderNotifs;
-    let nextPromo = promoNotifs;
-    let nextAi = aiTipsNotifs;
+  const toggleNotif = async (
+    key: "order" | "promo" | "aiTips",
+    val: boolean
+  ) => {
+    const nextOrder = key === "order" ? val : orderNotifs;
+    const nextPromo = key === "promo" ? val : promoNotifs;
+    const nextAi = key === "aiTips" ? val : aiTipsNotifs;
 
-    if (key === "order") {
-      setOrderNotifs(val);
-      nextOrder = val;
-    } else if (key === "promo") {
-      setPromoNotifs(val);
-      nextPromo = val;
-    } else if (key === "aiTips") {
-      setAiTipsNotifs(val);
-      nextAi = val;
-    }
+    if (key === "order") setOrderNotifs(val);
+    if (key === "promo") setPromoNotifs(val);
+    if (key === "aiTips") setAiTipsNotifs(val);
 
     await AsyncStorage.setItem(
       SETTINGS_NOTIFS_KEY,
@@ -276,524 +319,539 @@ export default function SettingsScreen() {
 
   const isLoggedIn = Boolean(
     session.token &&
-    session.token !== "guest_buyer_token" &&
-    session.user
+      session.token !== "guest_buyer_token" &&
+      session.user
   );
   const user = session.user;
   const isSeller = session.domain === "STUDIO";
+  const displayName = isLoggedIn
+    ? user?.full_name ||
+      user?.name ||
+      (isSeller ? "Master Artisan" : "Verified Buyer")
+    : "Welcome to Artisan AI";
   const userInitials = isLoggedIn
-    ? (user?.full_name || user?.name || (isSeller ? "Artisan" : "Buyer"))
+    ? displayName
         .split(" ")
+        .filter(Boolean)
         .map((w: string) => w[0])
         .join("")
         .slice(0, 2)
         .toUpperCase()
-    : "?";
+    : "A";
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
 
-      {/* Top App Bar */}
-      <View style={styles.topBar}>
+      {/* Editorial Floating Header */}
+      <View style={styles.topHeader}>
         <Pressable
           onPress={() => {
             if (router.canGoBack()) router.back();
-            else router.replace("/buyer");
+            else router.replace(isSeller ? "/seller" : "/buyer");
           }}
-          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-          hitSlop={10}
+          style={({ pressed }) => [styles.circleBtn, pressed && { opacity: 0.78 }]}
+          hitSlop={8}
+          accessibilityLabel="Back"
         >
-          <Ionicons name="arrow-back" size={21} color={theme.colors.ink} />
+          <Ionicons name="arrow-back" size={20} color={theme.colors.ink} />
         </Pressable>
-        <Text style={styles.topBarTitle}>
-          {language === "te" ? "ప్రొఫైల్ & ఖాతా" : "Profile"}
+
+        <Text style={styles.headerTitle}>
+          {language === "te" ? "సెట్టింగ్స్" : "Settings"}
         </Text>
+
         <Pressable
-          onPress={() => router.push("/buyer-cart")}
-          style={({ pressed }) => [styles.cartIconBtn, pressed && { opacity: 0.7 }]}
-          hitSlop={10}
+          onPress={() => router.push(isSeller ? "/seller-profile" : "/buyer-cart")}
+          style={({ pressed }) => [styles.circleBtn, pressed && { opacity: 0.78 }]}
+          hitSlop={8}
+          accessibilityLabel={isSeller ? "Studio profile" : "Bag"}
         >
-          <Ionicons name="bag-outline" size={21} color={theme.colors.ink} />
+          <Ionicons
+            name={isSeller ? "storefront-outline" : "bag-outline"}
+            size={20}
+            color={theme.colors.ink}
+          />
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-
-        {/* 1. Profile Header Card */}
-        <View style={styles.profileHeaderCard}>
-          <View style={styles.profileTopRow}>
-            <Pressable
-              style={styles.avatarWrapper}
-              onPress={() => setShowPhotoModal(true)}
-              hitSlop={8}
-              accessibilityLabel="Change profile picture"
-            >
-              {profilePhoto ? (
-                <Image source={{ uri: profilePhoto }} style={styles.avatarImage} />
-              ) : (
-                <View style={styles.defaultAvatarContainer}>
-                  <Ionicons name="person" size={30} color={theme.colors.primary} />
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Terracotta Motif Hero Profile Card */}
+        <View style={styles.heroOuter}>
+          <ImageBackground
+            source={HERO_MOTIF}
+            style={styles.heroCard}
+            imageStyle={styles.heroCardRadius}
+            resizeMode="cover"
+          >
+            <View style={styles.heroProfileRow}>
+              <Pressable
+                style={styles.avatarWrap}
+                onPress={() => setShowPhotoModal(true)}
+                hitSlop={6}
+                accessibilityLabel="Change profile picture"
+              >
+                {profilePhoto ? (
+                  <Image
+                    source={{ uri: profilePhoto }}
+                    style={styles.avatarImg}
+                  />
+                ) : (
+                  <View style={styles.avatarFallback}>
+                    <Text style={styles.avatarInitials}>{userInitials}</Text>
+                  </View>
+                )}
+                <View style={styles.cameraBadge}>
+                  <Ionicons name="camera" size={12} color={theme.colors.primary} />
                 </View>
-              )}
-              <View style={styles.avatarCameraBadge}>
-                <Ionicons name="camera" size={12} color="#FFFFFF" />
-              </View>
-            </Pressable>
-            <View style={styles.profileDetailsCol}>
-              <Text style={styles.profileUserName} numberOfLines={1}>
-                {isLoggedIn
-                  ? user?.full_name || user?.name || (isSeller ? "Master Artisan" : "Verified Customer")
-                  : "Welcome to Artisan AI"}
-              </Text>
-              <Text style={styles.profileUserContact} numberOfLines={1}>
-                {isLoggedIn
-                  ? user?.email || user?.phone || "Active Member"
-                  : "Sign in for the best handcrafted shopping"}
-              </Text>
+              </Pressable>
 
-              {isLoggedIn ? (
-                <View style={styles.badgeRow}>
-                  <View style={[styles.rolePill, isSeller ? styles.rolePillSeller : styles.rolePillBuyer]}>
-                    <Text style={[styles.rolePillText, isSeller ? styles.rolePillTextSeller : styles.rolePillTextBuyer]}>
-                      {isSeller ? "Verified Artisan Studio" : "Verified Buyer"}
+              <View style={styles.heroMetaCol}>
+                <Text style={styles.heroName} numberOfLines={1}>
+                  {displayName}
+                </Text>
+                <Text style={styles.heroSub} numberOfLines={1}>
+                  {isLoggedIn
+                    ? user?.email || user?.phone || "Active Member"
+                    : "Sign in to sync orders, saved crafts & bag"}
+                </Text>
+                {isLoggedIn && (
+                  <View style={styles.heroRoleBadge}>
+                    <Ionicons
+                      name={isSeller ? "sparkles" : "shield-checkmark"}
+                      size={11}
+                      color={theme.colors.white}
+                    />
+                    <Text style={styles.heroRoleText}>
+                      {isSeller ? "VERIFIED STUDIO" : "VERIFIED BUYER"}
                     </Text>
                   </View>
-                </View>
-              ) : null}
+                )}
+              </View>
             </View>
-          </View>
 
-          {!isLoggedIn && (
+            {!isLoggedIn && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.heroSignInBtn,
+                  pressed && { opacity: 0.92 },
+                ]}
+                onPress={() => router.push("/login")}
+              >
+                <Text style={styles.heroSignInText}>Sign In / Create Account</Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={15}
+                  color={theme.colors.primary}
+                />
+              </Pressable>
+            )}
+          </ImageBackground>
+        </View>
+
+        {/* 4 Floating Quick Action Tiles */}
+        <View style={styles.quickRow}>
+          {[
+            {
+              icon: "cube-outline" as const,
+              label: "Orders",
+              bg: theme.colors.primaryLight,
+              color: theme.colors.primary,
+              onPress: () =>
+                router.push(isSeller ? "/seller-orders" : "/buyer-orders"),
+            },
+            {
+              icon: "heart-outline" as const,
+              label: "Wishlist",
+              bg: theme.colors.accentLight,
+              color: theme.colors.accentDark,
+              onPress: () => router.push("/buyer-wishlist"),
+            },
+            {
+              icon: "pricetag-outline" as const,
+              label: "Coupons",
+              bg: theme.colors.warningLight,
+              color: theme.colors.warning,
+              onPress: () => setShowCouponsModal(true),
+            },
+            {
+              icon: "headset-outline" as const,
+              label: "Help",
+              bg: theme.colors.successLight,
+              color: theme.colors.success,
+              onPress: () => setShowHelpModal(true),
+            },
+          ].map((tile) => (
             <Pressable
-              style={({ pressed }) => [styles.loginBannerBtn, pressed && { opacity: 0.9 }]}
-              onPress={() => router.push("/login")}
+              key={tile.label}
+              style={({ pressed }) => [
+                styles.quickCard,
+                pressed && { opacity: 0.86, transform: [{ scale: 0.97 }] },
+              ]}
+              onPress={tile.onPress}
             >
-              <Text style={styles.loginBannerBtnText}>LOG IN / SIGN UP</Text>
+              <View style={[styles.quickIcon, { backgroundColor: tile.bg }]}>
+                <Ionicons name={tile.icon} size={20} color={tile.color} />
+              </View>
+              <Text style={styles.quickLabel} numberOfLines={1}>
+                {tile.label}
+              </Text>
             </Pressable>
-          )}
+          ))}
         </View>
 
-        {/* 2. Quick Actions Grid */}
-        <View style={styles.quickGridCard}>
-          <Pressable
-            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
-            onPress={() => {
-              if (isSeller) router.push("/seller-orders");
-              else router.push("/buyer-orders");
-            }}
-          >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.primaryLight }]}>
-              <Ionicons name="cube-outline" size={22} color={theme.colors.primary} />
-            </View>
-            <Text style={styles.quickGridLabel}>Orders</Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
-            onPress={() => router.push("/buyer-wishlist")}
-          >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.accentLight }]}>
-              <Ionicons name="heart-outline" size={22} color={theme.colors.accentDark} />
-            </View>
-            <Text style={styles.quickGridLabel}>Wishlist</Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
-            onPress={() => setShowCouponsModal(true)}
-          >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.warningLight }]}>
-              <Ionicons name="pricetag-outline" size={22} color={theme.colors.warning} />
-            </View>
-            <Text style={styles.quickGridLabel}>Coupons</Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
-            onPress={() => setShowHelpModal(true)}
-          >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.successLight }]}>
-              <Ionicons name="headset-outline" size={22} color={theme.colors.success} />
-            </View>
-            <Text style={styles.quickGridLabel}>Help Center</Text>
-          </Pressable>
-        </View>
-
-        {/* 3. Artisan Studio Section (If Seller) */}
+        {/* Seller Studio Tools Group */}
         {isSeller && (
-          <View style={styles.sectionGroup}>
-            <Text style={styles.sectionTitle}>ARTISAN STUDIO TOOLS</Text>
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>ARTISAN STUDIO</Text>
             <View style={styles.groupCard}>
-              <Pressable
-                style={styles.menuItem}
+              <MenuRow
+                icon="grid-outline"
+                iconBg={theme.colors.accentLight}
+                iconColor={theme.colors.accentDark}
+                title="Craft Catalog & Stock"
+                desc="Manage listings, prices & inventory"
                 onPress={() => router.push("/seller-products")}
-              >
-                <View style={[styles.menuItemIconCircle, { backgroundColor: "#FFF6E5" }]}>
-                  <Ionicons name="grid-outline" size={18} color="#835500" />
-                </View>
-                <View style={styles.menuItemTextCol}>
-                  <Text style={styles.menuItemTitle}>Craft Catalog & Stock</Text>
-                  <Text style={styles.menuItemDesc}>Add crafts, manage prices, and stock inventory</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
-              </Pressable>
-
-              <View style={styles.menuSeparator} />
-
-              <Pressable
-                style={styles.menuItem}
+              />
+              <View style={styles.divider} />
+              <MenuRow
+                icon="bicycle-outline"
+                iconBg={theme.colors.primaryLight}
+                iconColor={theme.colors.primary}
+                title="Orders & Dispatch"
+                desc="Packing list & ONDC fulfillment"
                 onPress={() => router.push("/seller-orders")}
-              >
-                <View style={[styles.menuItemIconCircle, { backgroundColor: "#FBF0EA" }]}>
-                  <Ionicons name="bicycle-outline" size={18} color="#9F3C16" />
-                </View>
-                <View style={styles.menuItemTextCol}>
-                  <Text style={styles.menuItemTitle}>Customer Orders & Dispatch</Text>
-                  <Text style={styles.menuItemDesc}>View packing list and update ONDC dispatch</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
-              </Pressable>
-
-              <View style={styles.menuSeparator} />
-
-              <Pressable
-                style={styles.menuItem}
+              />
+              <View style={styles.divider} />
+              <MenuRow
+                icon="trending-up-outline"
+                iconBg={theme.colors.successLight}
+                iconColor={theme.colors.success}
+                title="Market Intelligence"
+                desc="Demand trends & pricing insights"
                 onPress={() => router.push("/seller-business")}
-              >
-                <View style={[styles.menuItemIconCircle, { backgroundColor: "#ECFDF5" }]}>
-                  <Ionicons name="trending-up-outline" size={18} color="#15803D" />
-                </View>
-                <View style={styles.menuItemTextCol}>
-                  <Text style={styles.menuItemTitle}>Artisan Market Intelligence</Text>
-                  <Text style={styles.menuItemDesc}>Customer demand, pricing advice & trend forecast</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
-              </Pressable>
+              />
             </View>
           </View>
         )}
 
-        {/* 4. Account Settings */}
-        <View style={styles.sectionGroup}>
-          <Text style={styles.sectionTitle}>ACCOUNT SETTINGS</Text>
+        {/* Preferences Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>PREFERENCES</Text>
           <View style={styles.groupCard}>
-
-            {/* Saved Delivery Address */}
-            <Pressable
-              style={styles.menuItem}
-              onPress={() => setEditingAddress(!editingAddress)}
-            >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
-                <Ionicons name="location-outline" size={18} color="#9F3C16" />
+            {/* Inline Language Pills */}
+            <View style={styles.langBlock}>
+              <View style={styles.menuRowInner}>
+                <View style={[styles.rowIcon, { backgroundColor: theme.colors.primaryLight }]}>
+                  <Ionicons name="language-outline" size={18} color={theme.colors.primary} />
+                </View>
+                <View style={styles.rowTextCol}>
+                  <Text style={styles.rowTitle}>{t("appLanguage")}</Text>
+                  <Text style={styles.rowDesc}>{t("selectInterfaceLanguage")}</Text>
+                </View>
               </View>
-              <View style={styles.menuItemTextCol}>
-                <Text style={styles.menuItemTitle}>{t("savedDeliveryAddress")}</Text>
-                <Text style={styles.menuItemDesc} numberOfLines={1}>
-                  {savedAddress ? savedAddress : "Add your home or studio delivery address"}
+              <View style={styles.langPillsRow}>
+                {[
+                  { label: "English", code: "en" as AppLanguage },
+                  { label: "తెలుగు", code: "te" as AppLanguage },
+                  { label: "हिन्दी", code: "hi" as AppLanguage },
+                  { label: "தமிழ்", code: "ta" as AppLanguage },
+                  { label: "বাংলা", code: "bn" as AppLanguage },
+                ].map((item) => {
+                  const active = language === item.code;
+                  return (
+                    <Pressable
+                      key={item.code}
+                      onPress={() => handleSelectLanguage(item.code)}
+                      style={[
+                        styles.langChip,
+                        active && styles.langChipActive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.langChipText,
+                          active && styles.langChipTextActive,
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.divider} />
+
+            {/* Delivery Address Row */}
+            <Pressable
+              style={styles.menuRow}
+              onPress={() => setEditingAddress((v) => !v)}
+            >
+              <View style={[styles.rowIcon, { backgroundColor: theme.colors.cream }]}>
+                <Ionicons name="location-outline" size={18} color={theme.colors.primary} />
+              </View>
+              <View style={styles.rowTextCol}>
+                <Text style={styles.rowTitle}>{t("savedDeliveryAddress")}</Text>
+                <Text style={styles.rowDesc} numberOfLines={1}>
+                  {savedAddress || "Add your home or studio address"}
                 </Text>
               </View>
-              <Text style={styles.editLinkText}>{editingAddress ? "Cancel" : (savedAddress ? "Edit" : "Add")}</Text>
+              <Text style={styles.editLink}>
+                {editingAddress ? "Close" : savedAddress ? "Edit" : "Add"}
+              </Text>
             </Pressable>
 
-            {/* Inline Address Edit Form */}
             {editingAddress && (
-              <View style={styles.inlineAddressBox}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: "#5C4B40" }}>Delivery Location</Text>
+              <View style={styles.addressEditor}>
+                <View style={styles.addressEditorTop}>
+                  <Text style={styles.addressEditorLabel}>Delivery Location</Text>
                   <Pressable
                     onPress={handleDetectSettingsGps}
                     disabled={detectingGps}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      backgroundColor: "#F6F0E8",
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                      borderRadius: 6,
-                      borderWidth: 1,
-                      borderColor: "#E8DDD2"
-                    }}
+                    style={styles.gpsBtn}
                   >
                     {detectingGps ? (
-                      <ActivityIndicator size="small" color="#9F3C16" style={{ marginRight: 4 }} />
+                      <ActivityIndicator
+                        size="small"
+                        color={theme.colors.primary}
+                        style={{ marginRight: 5 }}
+                      />
                     ) : (
-                      <Ionicons name="locate" size={13} color="#9F3C16" style={{ marginRight: 4 }} />
+                      <Ionicons
+                        name="locate"
+                        size={13}
+                        color={theme.colors.primary}
+                        style={{ marginRight: 5 }}
+                      />
                     )}
-                    <Text style={{ fontSize: 11, fontWeight: "700", color: "#9F3C16" }}>
-                      {detectingGps ? "Detecting GPS..." : "Auto-Fill GPS"}
+                    <Text style={styles.gpsBtnText}>
+                      {detectingGps ? "Detecting..." : "Use GPS"}
                     </Text>
                   </Pressable>
                 </View>
+
                 <TextInput
-                  style={styles.addressTextInput}
+                  style={styles.addressInput}
                   value={tempAddress}
                   onChangeText={setTempAddress}
-                  placeholder="Flat / House No, Street, Landmark, City, PIN code"
-                  placeholderTextColor="#8F7E70"
+                  placeholder="House No, Street, Landmark, City, PIN"
+                  placeholderTextColor={theme.colors.inkSubtle}
                   multiline
                 />
-                <Pressable onPress={handleSaveAddress} style={styles.saveAddressButton}>
-                  <Text style={styles.saveAddressButtonText}>SAVE ADDRESS</Text>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.saveAddrBtn,
+                    pressed && { opacity: 0.9 },
+                  ]}
+                  onPress={handleSaveAddress}
+                >
+                  <Text style={styles.saveAddrBtnText}>Save Address</Text>
                 </Pressable>
               </View>
             )}
 
-            <View style={styles.menuSeparator} />
+            <View style={styles.divider} />
 
-            {/* Language Selector */}
-            <View style={styles.menuItemNoNav}>
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FBF0EA" }]}>
-                <Ionicons name="language-outline" size={18} color="#9F3C16" />
-              </View>
-              <View style={styles.menuItemTextCol}>
-                <Text style={styles.menuItemTitle}>{t("appLanguage")}</Text>
-                <Text style={styles.menuItemDesc}>{t("selectInterfaceLanguage")}</Text>
-                <View style={styles.langPillsRow}>
-                  {[
-                    { label: "English", code: "en" as AppLanguage },
-                    { label: "తెలుగు", code: "te" as AppLanguage },
-                    { label: "हिन्दी", code: "hi" as AppLanguage },
-                    { label: "தமிழ்", code: "ta" as AppLanguage },
-                    { label: "বাংলা", code: "bn" as AppLanguage }
-                  ].map((item) => {
-                    const active = language === item.code;
-                    return (
-                      <Pressable
-                        key={item.code}
-                        onPress={() => handleSelectLanguage(item.code)}
-                        style={[styles.langChip, active && styles.langChipActive]}
-                      >
-                        <Text style={[styles.langChipText, active && styles.langChipTextActive]}>
-                          {item.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.menuSeparator} />
-
-            {/* Heritage Craft Map of India */}
-            <Pressable
-              style={styles.menuItem}
+            <MenuRow
+              icon="map-outline"
+              iconBg={theme.colors.accentLight}
+              iconColor={theme.colors.accentDark}
+              title="Heritage Craft Map"
+              desc="Explore GI craft clusters across India"
               onPress={() => router.push("/craft-map" as any)}
-            >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FFF6E5" }]}>
-                <Ionicons name="map-outline" size={18} color="#835500" />
-              </View>
-              <View style={styles.menuItemTextCol}>
-                <Text style={styles.menuItemTitle}>Heritage Craft Map of India</Text>
-                <Text style={styles.menuItemDesc}>Explore GI craft clusters, artisan studio pins & directions</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
-            </Pressable>
-
-            <View style={styles.menuSeparator} />
-
-            {/* Direct AI Craft Assistant */}
-            <Pressable
-              style={styles.menuItem}
+            />
+            <View style={styles.divider} />
+            <MenuRow
+              icon="sparkles-outline"
+              iconBg={theme.colors.primaryLight}
+              iconColor={theme.colors.primary}
+              title="Gemini AI Craft Guide"
+              desc="Ask in voice or text about Indian crafts"
               onPress={() => router.push("/buyer-assistant")}
-            >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FBF0EA" }]}>
-                <Ionicons name="sparkles" size={18} color="#9F3C16" />
-              </View>
-              <View style={styles.menuItemTextCol}>
-                <Text style={styles.menuItemTitle}>Gemini AI Craft Assistant</Text>
-                <Text style={styles.menuItemDesc}>Voice & text heritage art recommendation</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
-            </Pressable>
+            />
           </View>
         </View>
 
-        {/* 5. Notifications & Alerts */}
-        <View style={styles.sectionGroup}>
-          <Text style={styles.sectionTitle}>ALERTS & NOTIFICATIONS</Text>
+        {/* Notifications Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
           <View style={styles.groupCard}>
-            <View style={styles.switchRow}>
-              <View style={styles.switchTextCol}>
-                <Text style={styles.switchTitle}>Order Status Alerts</Text>
-                <Text style={styles.switchDesc}>Get updates when artisan packs & ships craft</Text>
-              </View>
-              <Switch
-                value={orderNotifs}
-                onValueChange={(v) => toggleNotif("order", v)}
-                trackColor={{ false: "#E8DDD2", true: theme.accent }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-
-            <View style={styles.menuSeparator} />
-
-            <View style={styles.switchRow}>
-              <View style={styles.switchTextCol}>
-                <Text style={styles.switchTitle}>Heritage Craft Specials</Text>
-                <Text style={styles.switchDesc}>New handcrafted artisan craft arrivals and discounts</Text>
-              </View>
-              <Switch
-                value={promoNotifs}
-                onValueChange={(v) => toggleNotif("promo", v)}
-                trackColor={{ false: "#E8DDD2", true: theme.accent }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-
-            <View style={styles.menuSeparator} />
-
-            <View style={styles.switchRow}>
-              <View style={styles.switchTextCol}>
-                <Text style={styles.switchTitle}>AI Heritage Advice</Text>
-                <Text style={styles.switchDesc}>Care guides & historical stories for your collection</Text>
-              </View>
-              <Switch
-                value={aiTipsNotifs}
-                onValueChange={(v) => toggleNotif("aiTips", v)}
-                trackColor={{ false: "#E8DDD2", true: theme.accent }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
+            <SwitchRow
+              title="Order Status Alerts"
+              desc="Updates when artisan packs & ships"
+              value={orderNotifs}
+              onValueChange={(v) => toggleNotif("order", v)}
+            />
+            <View style={styles.divider} />
+            <SwitchRow
+              title="Heritage Drops & Offers"
+              desc="New arrivals and seasonal discounts"
+              value={promoNotifs}
+              onValueChange={(v) => toggleNotif("promo", v)}
+            />
+            <View style={styles.divider} />
+            <SwitchRow
+              title="AI Care & Craft Tips"
+              desc="Stories & preservation advice"
+              value={aiTipsNotifs}
+              onValueChange={(v) => toggleNotif("aiTips", v)}
+            />
           </View>
         </View>
 
-        {/* 6. Legal & Support */}
-        <View style={styles.sectionGroup}>
-          <Text style={styles.sectionTitle}>HELP & LEGAL</Text>
+        {/* Support & Legal */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>SUPPORT & LEGAL</Text>
           <View style={styles.groupCard}>
-            <Pressable style={styles.menuItem} onPress={() => setShowHelpModal(true)}>
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
-                <Ionicons name="help-circle-outline" size={18} color="#5C4B40" />
-              </View>
-              <View style={styles.menuItemTextCol}>
-                <Text style={styles.menuItemTitle}>FAQs & Customer Care</Text>
-                <Text style={styles.menuItemDesc}>Frequently asked questions & 24x7 support</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
-            </Pressable>
-
-            <View style={styles.menuSeparator} />
-
-            <Pressable
-              style={styles.menuItem}
+            <MenuRow
+              icon="help-circle-outline"
+              iconBg={theme.colors.cream}
+              iconColor={theme.colors.inkMuted}
+              title="FAQs & Customer Care"
+              desc="24x7 order & artisan support"
+              onPress={() => setShowHelpModal(true)}
+            />
+            <View style={styles.divider} />
+            <MenuRow
+              icon="document-text-outline"
+              iconBg={theme.colors.cream}
+              iconColor={theme.colors.inkMuted}
+              title="Terms of Use"
+              desc="Fair trade & ONDC buyer protection"
               onPress={() =>
                 Alert.alert(
                   "Terms of Use",
                   "Artisan AI connects verified Indian craftspeople directly with buyers through fair-trade principles and ONDC standards."
                 )
               }
-            >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
-                <Ionicons name="document-text-outline" size={18} color="#5C4B40" />
-              </View>
-              <View style={styles.menuItemTextCol}>
-                <Text style={styles.menuItemTitle}>Terms of Use</Text>
-                <Text style={styles.menuItemDesc}>Fair trade, buyer protection & artisan policy</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
-            </Pressable>
-
-            <View style={styles.menuSeparator} />
-
-            <Pressable
-              style={styles.menuItem}
+            />
+            <View style={styles.divider} />
+            <MenuRow
+              icon="shield-checkmark-outline"
+              iconBg={theme.colors.cream}
+              iconColor={theme.colors.inkMuted}
+              title="Privacy Policy"
+              desc="How your data is secured"
               onPress={() =>
                 Alert.alert(
                   "Privacy Policy",
-                  "We prioritize your privacy. Your personal information and addresses are encrypted and never shared with third parties without consent."
+                  "We prioritize your privacy. Your personal information and addresses are encrypted and never shared without consent."
                 )
               }
+            />
+            <View style={styles.divider} />
+            <Pressable
+              style={styles.menuRow}
+              onPress={handleManualCheckUpdate}
+              disabled={checkingUpdate}
             >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
-                <Ionicons name="shield-checkmark-outline" size={18} color="#5C4B40" />
+              <View style={[styles.rowIcon, { backgroundColor: theme.colors.accentLight }]}>
+                <Ionicons name="cloud-download-outline" size={18} color={theme.colors.accentDark} />
               </View>
-              <View style={styles.menuItemTextCol}>
-                <Text style={styles.menuItemTitle}>Privacy Policy</Text>
-                <Text style={styles.menuItemDesc}>Data security & privacy compliance</Text>
+              <View style={styles.rowTextCol}>
+                <Text style={styles.rowTitle}>
+                  {language === "te"
+                    ? "అప్‌డేట్‌లు పరిశీలించండి"
+                    : "App Updates"}
+                </Text>
+                <Text style={styles.rowDesc}>
+                  Version {CURRENT_APP_VERSION}
+                </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
+              {checkingUpdate ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : (
+                <View style={styles.checkPill}>
+                  <Text style={styles.checkPillText}>Check</Text>
+                </View>
+              )}
             </Pressable>
           </View>
         </View>
 
-        {/* 7. Myntra-style Bottom Action: LOG OUT or LOG IN */}
+        {/* Bottom Auth CTA */}
         {isLoggedIn ? (
-          <Pressable style={styles.myntraLogoutBtn} onPress={() => setShowSignOutModal(true)}>
-            <Text style={styles.myntraLogoutBtnText}>LOG OUT</Text>
+          <Pressable
+            style={({ pressed }) => [
+              styles.logoutBtn,
+              pressed && { opacity: 0.85 },
+            ]}
+            onPress={() => setShowSignOutModal(true)}
+          >
+            <Ionicons
+              name="log-out-outline"
+              size={18}
+              color={theme.colors.danger}
+            />
+            <Text style={styles.logoutBtnText}>Sign Out</Text>
           </Pressable>
         ) : (
-          <Pressable style={styles.myntraLoginBtn} onPress={() => router.push("/login")}>
-            <Text style={styles.myntraLoginBtnText}>LOG IN / SIGN UP</Text>
+          <Pressable
+            style={({ pressed }) => [
+              styles.loginBtn,
+              pressed && { opacity: 0.9 },
+            ]}
+            onPress={() => router.push("/login")}
+          >
+            <Text style={styles.loginBtnText}>Sign In / Create Account</Text>
           </Pressable>
         )}
 
-        {/* Brand App Version Footer */}
-        <View style={styles.footerWrap}>
-          <Pressable
-            style={styles.checkUpdateBtn}
-            onPress={handleManualCheckUpdate}
-            disabled={checkingUpdate}
-          >
-            {checkingUpdate ? (
-              <ActivityIndicator size="small" color="#835500" />
-            ) : (
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Ionicons name="sparkles" size={14} color="#835500" style={{ marginRight: 6 }} />
-                <Text style={styles.checkUpdateBtnText}>
-                  {language === "te"
-                    ? "అప్‌డేట్‌లు పరిశీలించండి"
-                    : language === "hi"
-                    ? "अपडेट जांचें"
-                    : "Check for App Updates"}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-          <Text style={styles.footerVersion}>App Version {CURRENT_APP_VERSION} (Build 1)</Text>
-          <View style={styles.footerTaglineRow}>
-            <Text style={styles.footerTagline}>Made with </Text>
-            <Ionicons name="heart" size={11} color={theme.colors.primary} />
-            <Text style={styles.footerTagline}> for Indian Heritage Artisans • ONDC Network</Text>
-          </View>
+        <View style={styles.footer}>
+          <Image
+            source={require("../assets/clean-logo-mark.png")}
+            style={styles.footerLogo}
+            resizeMode="contain"
+          />
+          <Text style={styles.footerText}>
+            Artisan AI • v{CURRENT_APP_VERSION} • Direct Fair Trade
+          </Text>
         </View>
       </ScrollView>
 
-      {/* Modern Signout Confirmation Modal */}
+      {/* Sign Out Modal */}
       <Modal
         visible={showSignOutModal}
         transparent
         animationType="fade"
         onRequestClose={() => setShowSignOutModal(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setShowSignOutModal(false)}>
-          <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setShowSignOutModal(false)}
+        >
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.sheetHandle} />
             <View style={styles.signOutBadge}>
-              <Ionicons name="log-out-outline" size={26} color="#C62828" />
+              <Ionicons
+                name="log-out-outline"
+                size={26}
+                color={theme.colors.danger}
+              />
             </View>
-            <Text style={styles.sheetTitle}>Sign Out from Artisan AI?</Text>
+            <Text style={styles.sheetTitle}>Sign out of Artisan AI?</Text>
             <Text style={styles.sheetSub}>
-              Are you sure you want to sign out? You will need to log in again to manage your orders, bag, and artisan enquiries.
+              You'll need to sign in again to view orders, bag, and artisan
+              enquiries.
             </Text>
 
             {isLoggedIn && (
               <View style={styles.accountChip}>
-                <View style={styles.accountChipAvatar}>
-                  <Text style={styles.accountChipAvatarText}>{userInitials}</Text>
+                <View style={styles.accountAvatar}>
+                  <Text style={styles.accountAvatarText}>{userInitials}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.accountChipName} numberOfLines={1}>
-                    {user?.full_name || user?.name || "Artisan Member"}
+                  <Text style={styles.accountName} numberOfLines={1}>
+                    {displayName}
                   </Text>
-                  <Text style={styles.accountChipEmail} numberOfLines={1}>
+                  <Text style={styles.accountEmail} numberOfLines={1}>
                     {user?.email || "Logged in"}
-                  </Text>
-                </View>
-                <View style={styles.accountChipRole}>
-                  <Text style={styles.accountChipRoleText}>
-                    {isSeller ? "Artisan" : "Buyer"}
                   </Text>
                 </View>
               </View>
@@ -801,13 +859,13 @@ export default function SettingsScreen() {
 
             <View style={styles.sheetActions}>
               <Pressable
-                style={styles.cancelModalBtn}
+                style={styles.cancelBtn}
                 onPress={() => setShowSignOutModal(false)}
               >
-                <Text style={styles.cancelModalText}>Cancel</Text>
+                <Text style={styles.cancelBtnText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={styles.confirmSignOutBtn}
+                style={styles.confirmBtn}
                 onPress={async () => {
                   setShowSignOutModal(false);
                   await clearSession();
@@ -815,7 +873,7 @@ export default function SettingsScreen() {
                   router.replace("/buyer");
                 }}
               >
-                <Text style={styles.confirmSignOutText}>Log Out</Text>
+                <Text style={styles.confirmBtnText}>Sign Out</Text>
               </Pressable>
             </View>
           </Pressable>
@@ -829,80 +887,114 @@ export default function SettingsScreen() {
         animationType="slide"
         onRequestClose={() => setShowCouponsModal(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setShowCouponsModal(false)}>
-          <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setShowCouponsModal(false)}
+        >
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Artisan Heritage Offers</Text>
-            <Text style={styles.sheetSub}>Enjoy exclusive promotions on authentic handcrafted crafts.</Text>
+            <Text style={styles.sheetTitle}>Heritage Offers</Text>
+            <Text style={styles.sheetSub}>
+              Apply at checkout on authentic handcrafted creations.
+            </Text>
 
             <View style={styles.couponCard}>
-              <View style={styles.couponBadge}>
-                <Text style={styles.couponBadgeText}>FLAT 15% OFF</Text>
+              <View style={styles.couponTag}>
+                <Text style={styles.couponTagText}>FLAT 15% OFF</Text>
               </View>
               <Text style={styles.couponCode}>HERITAGE15</Text>
-              <Text style={styles.couponDesc}>Valid on Kalamkari paintings and Kondapalli wooden toys above ₹1,000</Text>
+              <Text style={styles.couponDesc}>
+                Valid on Kalamkari paintings & Kondapalli wooden toys above
+                ₹1,000
+              </Text>
             </View>
 
             <View style={styles.couponCard}>
-              <View style={[styles.couponBadge, { backgroundColor: "#15803D" }]}>
-                <Text style={styles.couponBadgeText}>FREE SHIPPING</Text>
+              <View
+                style={[
+                  styles.couponTag,
+                  { backgroundColor: theme.colors.success },
+                ]}
+              >
+                <Text style={styles.couponTagText}>FREE SHIPPING</Text>
               </View>
               <Text style={styles.couponCode}>ONDCFREESHIP</Text>
-              <Text style={styles.couponDesc}>Zero delivery fee on all direct-artisan dispatched orders nationwide</Text>
+              <Text style={styles.couponDesc}>
+                Zero delivery fee on direct artisan dispatched orders nationwide
+              </Text>
             </View>
 
-            <Pressable style={styles.closeModalBtn} onPress={() => setShowCouponsModal(false)}>
-              <Text style={styles.closeModalBtnText}>Done</Text>
+            <Pressable
+              style={styles.sheetCloseBtn}
+              onPress={() => setShowCouponsModal(false)}
+            >
+              <Text style={styles.sheetCloseBtnText}>Done</Text>
             </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
 
-      {/* Help Center Modal */}
+      {/* Help Modal */}
       <Modal
         visible={showHelpModal}
         transparent
         animationType="slide"
         onRequestClose={() => setShowHelpModal(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setShowHelpModal(false)}>
-          <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setShowHelpModal(false)}
+        >
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>24x7 Customer & Artisan Support</Text>
-            <Text style={styles.sheetSub}>We are here to help you with orders, returns, and artisan connections.</Text>
+            <Text style={styles.sheetTitle}>24×7 Support</Text>
+            <Text style={styles.sheetSub}>
+              Questions about orders, returns, or artisan studios?
+            </Text>
 
-            <View style={styles.helpRow}>
-              <Ionicons name="mail-outline" size={20} color={theme.accent} />
-              <View style={{ marginLeft: 12, flex: 1 }}>
-                <Text style={styles.helpRowTitle}>Email Support</Text>
-                <Text style={styles.helpRowSub}>support@artisanai.in</Text>
+            {[
+              {
+                icon: "mail-outline" as const,
+                title: "Email Support",
+                sub: "support@artisanai.in",
+              },
+              {
+                icon: "call-outline" as const,
+                title: "Toll-Free Helpline",
+                sub: "1800-ARTISAN (9 AM – 8 PM IST)",
+              },
+              {
+                icon: "chatbubbles-outline" as const,
+                title: "Direct Artisan Enquiry",
+                sub: "Message craftspeople from any product page",
+              },
+            ].map((h) => (
+              <View key={h.title} style={styles.helpRow}>
+                <View style={styles.helpIcon}>
+                  <Ionicons
+                    name={h.icon}
+                    size={19}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.helpTitle}>{h.title}</Text>
+                  <Text style={styles.helpSub}>{h.sub}</Text>
+                </View>
               </View>
-            </View>
+            ))}
 
-            <View style={styles.helpRow}>
-              <Ionicons name="call-outline" size={20} color={theme.accent} />
-              <View style={{ marginLeft: 12, flex: 1 }}>
-                <Text style={styles.helpRowTitle}>Toll-Free Helpline</Text>
-                <Text style={styles.helpRowSub}>1800-ARTISAN (9 AM - 8 PM IST)</Text>
-              </View>
-            </View>
-
-            <View style={styles.helpRow}>
-              <Ionicons name="chatbubbles-outline" size={20} color={theme.accent} />
-              <View style={{ marginLeft: 12, flex: 1 }}>
-                <Text style={styles.helpRowTitle}>Direct Artisan Enquiry</Text>
-                <Text style={styles.helpRowSub}>Contact artisan directly on any product page</Text>
-              </View>
-            </View>
-
-            <Pressable style={styles.closeModalBtn} onPress={() => setShowHelpModal(false)}>
-              <Text style={styles.closeModalBtnText}>Close</Text>
+            <Pressable
+              style={styles.sheetCloseBtn}
+              onPress={() => setShowHelpModal(false)}
+            >
+              <Text style={styles.sheetCloseBtnText}>Close</Text>
             </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
 
-      {/* Profile Photo Picker Bottom Sheet Modal */}
+      {/* Profile Photo Picker Modal */}
       <Modal
         visible={showPhotoModal}
         transparent
@@ -913,51 +1005,54 @@ export default function SettingsScreen() {
           style={styles.modalBackdrop}
           onPress={() => setShowPhotoModal(false)}
         >
-          <Pressable style={styles.photoSheetContent} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.photoSheetHandle} />
-            <Text style={styles.photoSheetTitle}>Profile Photo</Text>
-            <Text style={styles.photoSheetSubtitle}>Personalize your Artisan AI profile picture</Text>
+          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Profile Photo</Text>
+            <Text style={styles.sheetSub}>
+              Choose how you'd like to update your photo.
+            </Text>
 
-            <Pressable style={styles.photoOptionBtn} onPress={handleTakePhoto}>
-              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#F6F0E8" }]}>
-                <Ionicons name="camera" size={20} color="#9F3C16" />
+            <Pressable style={styles.photoOption} onPress={handleTakePhoto}>
+              <View style={[styles.rowIcon, { backgroundColor: theme.colors.primaryLight }]}>
+                <Ionicons name="camera" size={19} color={theme.colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.photoOptionTitle}>Take Photo</Text>
-                <Text style={styles.photoOptionDesc}>Capture a new photo with camera</Text>
+                <Text style={styles.rowTitle}>Take Photo</Text>
+                <Text style={styles.rowDesc}>Capture with your camera</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
+              <Ionicons name="chevron-forward" size={17} color={theme.colors.inkLight} />
             </Pressable>
 
-            <Pressable style={styles.photoOptionBtn} onPress={handlePickFromGallery}>
-              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#ECFDF5" }]}>
-                <Ionicons name="images" size={20} color="#15803D" />
+            <Pressable style={styles.photoOption} onPress={handlePickFromGallery}>
+              <View style={[styles.rowIcon, { backgroundColor: theme.colors.successLight }]}>
+                <Ionicons name="images" size={19} color={theme.colors.success} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.photoOptionTitle}>Choose from Gallery</Text>
-                <Text style={styles.photoOptionDesc}>Select from device photo album</Text>
+                <Text style={styles.rowTitle}>Choose from Gallery</Text>
+                <Text style={styles.rowDesc}>Pick from your photo library</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
+              <Ionicons name="chevron-forward" size={17} color={theme.colors.inkLight} />
             </Pressable>
 
             {profilePhoto && (
-              <Pressable style={styles.photoOptionBtn} onPress={handleRemovePhoto}>
-                <View style={[styles.photoOptionIconCircle, { backgroundColor: "#FDECEB" }]}>
-                  <Ionicons name="trash-outline" size={20} color="#C62828" />
+              <Pressable style={styles.photoOption} onPress={handleRemovePhoto}>
+                <View style={[styles.rowIcon, { backgroundColor: theme.colors.dangerLight }]}>
+                  <Ionicons name="trash-outline" size={19} color={theme.colors.danger} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.photoOptionTitle, { color: "#C62828" }]}>Remove Photo</Text>
-                  <Text style={styles.photoOptionDesc}>Use clean default silhouette avatar</Text>
+                  <Text style={[styles.rowTitle, { color: theme.colors.danger }]}>
+                    Remove Photo
+                  </Text>
+                  <Text style={styles.rowDesc}>Use your initials instead</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
               </Pressable>
             )}
 
             <Pressable
-              style={styles.cancelPhotoBtn}
+              style={styles.cancelFullBtn}
               onPress={() => setShowPhotoModal(false)}
             >
-              <Text style={styles.cancelPhotoBtnText}>Cancel</Text>
+              <Text style={styles.cancelBtnText}>Cancel</Text>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -972,684 +1067,645 @@ export default function SettingsScreen() {
   );
 }
 
+function MenuRow({
+  icon,
+  iconBg,
+  iconColor,
+  title,
+  desc,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  iconBg: string;
+  iconColor: string;
+  title: string;
+  desc: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.menuRow, pressed && { opacity: 0.72 }]}
+      onPress={onPress}
+    >
+      <View style={[styles.rowIcon, { backgroundColor: iconBg }]}>
+        <Ionicons name={icon} size={18} color={iconColor} />
+      </View>
+      <View style={styles.rowTextCol}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        <Text style={styles.rowDesc} numberOfLines={1}>
+          {desc}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={theme.colors.inkLight} />
+    </Pressable>
+  );
+}
+
+function SwitchRow({
+  title,
+  desc,
+  value,
+  onValueChange,
+}: {
+  title: string;
+  desc: string;
+  value: boolean;
+  onValueChange: (val: boolean) => void;
+}) {
+  return (
+    <View style={styles.switchRow}>
+      <View style={styles.rowTextCol}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        <Text style={styles.rowDesc}>{desc}</Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+        thumbColor={theme.colors.white}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FCF9F8"
+    backgroundColor: theme.colors.bg,
   },
-  topBar: {
+  topHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1"
+    paddingTop: 8,
+    paddingBottom: 12,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  topBarTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: theme.ink,
-    letterSpacing: -0.2
-  },
-  cartIconBtn: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  scrollContent: {
-    paddingBottom: 40
-  },
-
-  /* Profile Header Card */
-  profileHeaderCard: {
-    backgroundColor: "#FFFFFF",
-    marginHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 12,
-    borderRadius: 20,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+  circleBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "#F2EAE1",
-    elevation: 1,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.02,
-    shadowRadius: 4
-  },
-  profileTopRow: {
-    flexDirection: "row",
-    alignItems: "center"
-  },
-  avatarWrapper: {
-    position: "relative",
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    marginRight: 14
-  },
-  avatarImage: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: "#F5EBE1",
-    borderWidth: 2,
-    borderColor: "#E8DED1"
-  },
-  defaultAvatarContainer: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: "#F5EBE1",
+    borderColor: theme.colors.borderLight,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#E8DED1"
+    ...theme.shadows.xs,
   },
-  avatarCameraBadge: {
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.3,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 42,
+  },
+  heroOuter: {
+    borderRadius: 24,
+    marginBottom: 16,
+    ...theme.shadows.md,
+  },
+  heroCard: {
+    borderRadius: 24,
+    overflow: "hidden",
+    padding: 20,
+    backgroundColor: theme.colors.primaryDark,
+  },
+  heroCardRadius: {
+    borderRadius: 24,
+  },
+  heroProfileRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  avatarWrap: {
+    position: "relative",
+  },
+  avatarImg: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2.5,
+    borderColor: "rgba(255,255,255,0.85)",
+  },
+  avatarFallback: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: "rgba(255,255,255,0.22)",
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarInitials: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: theme.colors.white,
+  },
+  cameraBadge: {
     position: "absolute",
+    bottom: 0,
     right: -2,
-    bottom: -2,
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: theme.accent,
+    backgroundColor: theme.colors.white,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-    elevation: 3,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.15,
-    shadowRadius: 3
+    ...theme.shadows.xs,
   },
-  avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: theme.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-    elevation: 2,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.08,
-    shadowRadius: 4
-  },
-  avatarInitial: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#FFFFFF"
-  },
-  photoSheetContent: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: Platform.OS === "ios" ? 36 : 24,
-    width: "100%",
-    elevation: 8,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.15,
-    shadowRadius: 10
-  },
-  photoSheetHandle: {
-    width: 40,
-    height: 4,
-    backgroundColor: "#D6C8B8",
-    borderRadius: 2,
-    alignSelf: "center",
-    marginBottom: 14
-  },
-  photoSheetTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.ink,
-    textAlign: "center"
-  },
-  photoSheetSubtitle: {
-    fontSize: 13,
-    color: "#6E5D52",
-    textAlign: "center",
-    marginBottom: 16,
-    marginTop: 2
-  },
-  photoOptionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: "#FCF9F8",
-    marginBottom: 8
-  },
-  photoOptionIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12
-  },
-  photoOptionTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#1C1917"
-  },
-  photoOptionDesc: {
-    fontSize: 12,
-    color: "#6E5D52",
-    marginTop: 1
-  },
-  cancelPhotoBtn: {
-    marginTop: 8,
-    paddingVertical: 13,
-    borderRadius: 12,
-    backgroundColor: "#F6F0E8",
-    alignItems: "center"
-  },
-  cancelPhotoBtnText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#4A3C32"
-  },
-  profileDetailsCol: {
-    flex: 1
-  },
-  profileUserName: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: theme.ink,
-    marginBottom: 2
-  },
-  profileUserContact: {
-    fontSize: 13,
-    color: theme.muted,
-    marginBottom: 6
-  },
-  badgeRow: {
-    flexDirection: "row"
-  },
-  rolePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6
-  },
-  rolePillSeller: {
-    backgroundColor: "#FFF6E5"
-  },
-  rolePillBuyer: {
-    backgroundColor: "#ECFDF5"
-  },
-  rolePillText: {
-    fontSize: 11,
-    fontWeight: "700"
-  },
-  rolePillTextSeller: {
-    color: "#835500"
-  },
-  rolePillTextBuyer: {
-    color: "#15803D"
-  },
-  loginBannerBtn: {
-    backgroundColor: theme.accent,
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-    marginTop: 12
-  },
-  loginBannerBtnText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 0.8
-  },
-
-  /* Quick 4 Grid */
-  quickGridCard: {
-    flexDirection: "row",
-    backgroundColor: "#FFFFFF",
-    marginHorizontal: 16,
-    borderRadius: 16,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: "#F2EAE1",
-    marginBottom: 12,
-    elevation: 1,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.02,
-    shadowRadius: 4
-  },
-  quickGridItem: {
+  heroMetaCol: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center"
+    gap: 3,
   },
-  quickGridIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  heroName: {
+    fontSize: 19,
+    fontWeight: "800",
+    color: theme.colors.white,
+    letterSpacing: -0.3,
+  },
+  heroSub: {
+    fontSize: 12.5,
+    color: "rgba(255,246,238,0.88)",
+    fontWeight: "500",
+  },
+  heroRoleBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: theme.radius.full,
+    marginTop: 5,
+  },
+  heroRoleText: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: theme.colors.white,
+    letterSpacing: 0.5,
+  },
+  heroSignInBtn: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 6
+    gap: 8,
+    backgroundColor: theme.colors.white,
+    borderRadius: 14,
+    minHeight: 46,
+    marginTop: 16,
   },
-  quickGridLabel: {
-    fontSize: 12,
+  heroSignInText: {
+    fontSize: 13.5,
+    fontWeight: "800",
+    color: theme.colors.primary,
+  },
+  quickRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 9,
+    marginBottom: 20,
+  },
+  quickCard: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    gap: 7,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.sm,
+  },
+  quickIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickLabel: {
+    fontSize: 11.5,
     fontWeight: "700",
-    color: theme.ink
+    color: theme.colors.ink,
   },
-
-  /* Section Groups */
-  sectionGroup: {
-    marginBottom: 14
+  section: {
+    marginBottom: 18,
   },
-  sectionTitle: {
+  sectionLabel: {
     fontSize: 11,
     fontWeight: "800",
-    color: theme.muted,
-    letterSpacing: 1,
-    paddingHorizontal: 20,
-    marginBottom: 6
+    color: theme.colors.inkMuted,
+    letterSpacing: 0.9,
+    marginLeft: 6,
+    marginBottom: 8,
   },
   groupCard: {
-    backgroundColor: "#FFFFFF",
-    marginHorizontal: 16,
+    backgroundColor: theme.colors.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#F2EAE1",
-    paddingHorizontal: 16,
-    elevation: 1,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.02,
-    shadowRadius: 4
+    borderColor: theme.colors.borderLight,
+    overflow: "hidden",
+    ...theme.shadows.sm,
   },
-  menuItem: {
+  menuRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 13
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 12,
+    minHeight: 60,
   },
-  menuItemNoNav: {
+  menuRowInner: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    paddingVertical: 13
+    alignItems: "center",
+    gap: 12,
   },
-  menuItemIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+  rowIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 14
   },
-  menuItemTextCol: {
+  rowTextCol: {
     flex: 1,
-    paddingRight: 8
   },
-  menuItemTitle: {
-    fontSize: 14,
+  rowTitle: {
+    fontSize: 14.5,
     fontWeight: "700",
-    color: theme.ink
+    color: theme.colors.ink,
   },
-  menuItemDesc: {
+  rowDesc: {
     fontSize: 12,
-    color: theme.muted,
-    marginTop: 2
+    color: theme.colors.inkMuted,
+    marginTop: 1,
   },
-  menuSeparator: {
+  divider: {
     height: 1,
-    backgroundColor: "#F2EAE1",
-    marginLeft: 50
+    backgroundColor: theme.colors.borderLight,
+    marginHorizontal: 14,
   },
-  editLinkText: {
-    fontSize: 13,
+  editLink: {
+    fontSize: 12.5,
     fontWeight: "700",
-    color: theme.accent
+    color: theme.colors.primary,
   },
-
-  /* Inline address edit */
-  inlineAddressBox: {
-    backgroundColor: "#FCF9F8",
-    borderRadius: 10,
-    padding: 10,
-    marginVertical: 8,
-    borderWidth: 1,
-    borderColor: "#F2EAE1"
+  langBlock: {
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 12,
   },
-  addressTextInput: {
-    fontSize: 13,
-    color: theme.ink,
-    minHeight: 56,
-    textAlignVertical: "top"
-  },
-  saveAddressButton: {
-    backgroundColor: theme.accent,
-    borderRadius: 8,
-    paddingVertical: 9,
-    alignItems: "center",
-    marginTop: 8
-  },
-  saveAddressButtonText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0.6
-  },
-
-  /* Language pills */
   langPillsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: 8
   },
   langChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: "#FCF9F8",
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.cream,
     borderWidth: 1,
-    borderColor: "#F2EAE1"
+    borderColor: theme.colors.border,
   },
   langChipActive: {
-    backgroundColor: theme.accent,
-    borderColor: theme.accent
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
   },
   langChipText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: theme.ink
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: theme.colors.ink,
   },
   langChipTextActive: {
-    color: "#FFFFFF"
+    color: theme.colors.white,
+    fontWeight: "700",
   },
-
-  /* Switches */
-  switchRow: {
+  addressEditor: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    gap: 10,
+  },
+  addressEditorTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 12
   },
-  switchTextCol: {
-    flex: 1,
-    paddingRight: 12
-  },
-  switchTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: theme.ink
-  },
-  switchDesc: {
+  addressEditorLabel: {
     fontSize: 12,
-    color: theme.muted,
-    marginTop: 2
+    fontWeight: "700",
+    color: theme.colors.inkMuted,
   },
-
-  /* Logout Button */
-  myntraLogoutBtn: {
-    backgroundColor: "#FFFFFF",
-    marginHorizontal: 16,
-    marginTop: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#F5C2C0",
-    elevation: 1,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.02,
-    shadowRadius: 3
-  },
-  myntraLogoutBtnText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#C62828",
-    letterSpacing: 1
-  },
-  myntraLoginBtn: {
-    backgroundColor: theme.accent,
-    marginHorizontal: 16,
-    marginTop: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 12
-  },
-  myntraLoginBtnText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    letterSpacing: 1
-  },
-
-  /* Footer */
-  footerWrap: {
-    alignItems: "center",
-    marginTop: 24,
-    marginBottom: 20
-  },
-  checkUpdateBtn: {
+  gpsBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF6E5",
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 20,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: "#F5D89B"
+    backgroundColor: theme.colors.primaryLight,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: theme.radius.full,
   },
-  checkUpdateBtnText: {
+  gpsBtnText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: theme.colors.primary,
+  },
+  addressInput: {
+    backgroundColor: theme.colors.cream,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 13.5,
+    color: theme.colors.ink,
+    minHeight: 72,
+    textAlignVertical: "top",
+  },
+  saveAddrBtn: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 14,
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  saveAddrBtnText: {
+    color: theme.colors.white,
+    fontSize: 13.5,
+    fontWeight: "700",
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 12,
+  },
+  checkPill: {
+    backgroundColor: theme.colors.accentLight,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: theme.radius.full,
+  },
+  checkPillText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#835500"
+    color: theme.colors.accentDark,
   },
-  footerVersion: {
-    fontSize: 11,
-    color: "#7D6D62",
-    fontWeight: "600",
-    marginBottom: 4
-  },
-  footerTaglineRow: {
+  logoutBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    flexWrap: "wrap"
+    gap: 8,
+    minHeight: 50,
+    borderRadius: 16,
+    backgroundColor: theme.colors.dangerLight,
+    borderWidth: 1,
+    borderColor: theme.colors.dangerBorder,
+    marginTop: 4,
   },
-  footerTagline: {
-    fontSize: 11,
-    color: "#7D6D62"
+  logoutBtnText: {
+    fontSize: 14.5,
+    fontWeight: "800",
+    color: theme.colors.danger,
   },
-
-  /* Modals */
+  loginBtn: {
+    minHeight: 50,
+    borderRadius: 16,
+    backgroundColor: theme.colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+    ...theme.shadows.sm,
+  },
+  loginBtnText: {
+    fontSize: 14.5,
+    fontWeight: "800",
+    color: theme.colors.white,
+  },
+  footer: {
+    alignItems: "center",
+    paddingTop: 24,
+    gap: 8,
+  },
+  footerLogo: {
+    width: 28,
+    height: 28,
+    opacity: 0.75,
+  },
+  footerText: {
+    fontSize: 11.5,
+    color: theme.colors.inkMuted,
+    fontWeight: "500",
+  },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "flex-end"
+    backgroundColor: "rgba(28, 25, 23, 0.48)",
+    justifyContent: "flex-end",
   },
-  modalSheet: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
+  sheet: {
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 22,
     paddingTop: 12,
-    paddingBottom: Platform.OS === "ios" ? 36 : 24
+    paddingBottom: 32,
   },
   sheetHandle: {
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#CBBBAE",
+    backgroundColor: theme.colors.border,
     alignSelf: "center",
-    marginBottom: 16
+    marginBottom: 16,
   },
   signOutBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "#FDECEB",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: theme.colors.dangerLight,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",
-    marginBottom: 12
+    marginBottom: 12,
   },
   sheetTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "800",
-    color: "#1C1917",
+    color: theme.colors.ink,
     textAlign: "center",
-    marginBottom: 6
+    marginBottom: 6,
   },
   sheetSub: {
     fontSize: 13,
-    color: "#6E5D52",
+    color: theme.colors.inkMuted,
     textAlign: "center",
-    lineHeight: 18,
-    marginBottom: 16
+    lineHeight: 19,
+    marginBottom: 18,
   },
   accountChip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF7F2",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E8DDD2",
+    gap: 12,
+    backgroundColor: theme.colors.cream,
+    borderRadius: 16,
     padding: 12,
-    marginBottom: 18
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
   },
-  accountChipAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.accent,
+  accountAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 10
   },
-  accountChipAvatarText: {
-    color: "#FFFFFF",
+  accountAvatarText: {
+    fontSize: 14,
     fontWeight: "800",
-    fontSize: 14
+    color: theme.colors.white,
   },
-  accountChipName: {
-    fontSize: 13,
+  accountName: {
+    fontSize: 14,
     fontWeight: "700",
-    color: "#1C1917"
+    color: theme.colors.ink,
   },
-  accountChipEmail: {
-    fontSize: 11,
-    color: "#6E5D52"
-  },
-  accountChipRole: {
-    backgroundColor: "#F6F0E8",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6
-  },
-  accountChipRoleText: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#5C4B40"
+  accountEmail: {
+    fontSize: 12,
+    color: theme.colors.inkMuted,
   },
   sheetActions: {
     flexDirection: "row",
-    gap: 12
+    gap: 10,
   },
-  cancelModalBtn: {
+  cancelBtn: {
     flex: 1,
-    paddingVertical: 13,
-    borderRadius: 10,
-    backgroundColor: "#F6F0E8",
-    alignItems: "center"
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: theme.colors.cream,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  cancelModalText: {
+  cancelFullBtn: {
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: theme.colors.cream,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 8,
+  },
+  cancelBtnText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#5C4B40"
+    color: theme.colors.ink,
   },
-  confirmSignOutBtn: {
+  confirmBtn: {
     flex: 1,
-    paddingVertical: 13,
-    borderRadius: 10,
-    backgroundColor: "#C62828",
-    alignItems: "center"
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: theme.colors.danger,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  confirmSignOutText: {
+  confirmBtnText: {
     fontSize: 14,
-    fontWeight: "800",
-    color: "#FFFFFF"
+    fontWeight: "700",
+    color: theme.colors.white,
   },
-
-  /* Coupons & Help */
   couponCard: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: theme.colors.cream,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: theme.colors.border,
     borderStyle: "dashed",
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12
   },
-  couponBadge: {
+  couponTag: {
     alignSelf: "flex-start",
-    backgroundColor: theme.accent,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    marginBottom: 6
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: theme.radius.full,
+    marginBottom: 6,
   },
-  couponBadgeText: {
+  couponTagText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#FFFFFF"
+    color: theme.colors.white,
   },
   couponCode: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "800",
-    color: "#1C1917",
-    marginBottom: 2
+    color: theme.colors.ink,
+    letterSpacing: 1,
   },
   couponDesc: {
-    fontSize: 12,
-    color: "#6E5D52"
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
+    marginTop: 4,
+    lineHeight: 17,
   },
   helpRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F6F0E8"
+    gap: 12,
+    backgroundColor: theme.colors.cream,
+    borderRadius: 14,
+    padding: 13,
+    marginBottom: 10,
   },
-  helpRowTitle: {
+  helpIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: theme.colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  helpTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#1C1917"
+    color: theme.colors.ink,
   },
-  helpRowSub: {
-    fontSize: 12,
-    color: "#6E5D52",
-    marginTop: 1
+  helpSub: {
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
+    marginTop: 1,
   },
-  closeModalBtn: {
-    backgroundColor: theme.accent,
-    borderRadius: 10,
-    paddingVertical: 13,
+  sheetCloseBtn: {
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
-    marginTop: 14
+    justifyContent: "center",
+    marginTop: 8,
   },
-  closeModalBtnText: {
-    color: "#FFFFFF",
+  sheetCloseBtnText: {
     fontSize: 14,
-    fontWeight: "800"
-  }
+    fontWeight: "800",
+    color: theme.colors.white,
+  },
+  photoOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    backgroundColor: theme.colors.cream,
+    marginBottom: 10,
+  },
 });

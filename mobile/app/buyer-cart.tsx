@@ -20,6 +20,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import { getCart, updateQuantity, removeFromCart, clearCart, syncCartWithLatestStock, CartItem } from "../src/cart";
 import { api } from "../src/api";
 import { getSession } from "../src/storage";
@@ -243,16 +244,12 @@ export default function BuyerCart() {
   };
 
   if (loading) {
-    return (
-      <View style={styles.loadingBox}>
-        <ActivityIndicator size="large" color={theme.accent} />
-      </View>
-    );
+    return <ArtisanLogoLoader fullscreen size={68} />;
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.surface} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -700,25 +697,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
-    paddingBottom: 16,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: theme.border
+    paddingBottom: 14,
+    backgroundColor: theme.colors.bg
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FAF7F2",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    ...theme.shadows.xs
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: 20,
     fontWeight: "800",
-    color: theme.ink
+    color: theme.colors.ink,
+    letterSpacing: -0.3
   },
   clearText: {
     fontSize: 13,

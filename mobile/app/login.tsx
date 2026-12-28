@@ -10,13 +10,12 @@ import {
   Platform,
   ScrollView,
   Image,
+  ImageBackground,
   StatusBar,
-  Modal
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AntDesign, Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { saveSession } from "../src/storage";
@@ -24,19 +23,22 @@ import { theme } from "../src/theme";
 
 WebBrowser.maybeCompleteAuthSession();
 
-const ANDROID_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ||
-  process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
-  "";
+const LOGIN_HERO = require("../assets/login-hero-craft.jpg");
+
 const WEB_CLIENT_ID =
   process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ||
   process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
   "";
 
+let cachedNativeAuth:
+  | { GoogleSignin: any; statusCodes: any }
+  | null
+  | undefined = undefined;
 
-let cachedNativeAuth: { GoogleSignin: any; statusCodes: any } | null | undefined = undefined;
-
-function getNativeGoogleSignin(): { GoogleSignin: any; statusCodes: any } | null {
+function getNativeGoogleSignin(): {
+  GoogleSignin: any;
+  statusCodes: any;
+} | null {
   if (cachedNativeAuth !== undefined) {
     return cachedNativeAuth;
   }
@@ -102,7 +104,9 @@ export default function Login() {
       router.replace("/seller");
     } catch (err: any) {
       setErrorMessage(
-        err?.detail || err?.message || "Sign-in failed. Please check your credentials."
+        err?.detail ||
+          err?.message ||
+          "Sign-in failed. Please check your credentials."
       );
     } finally {
       setBusy(false);
@@ -113,11 +117,11 @@ export default function Login() {
     setErrorMessage("");
     const nativeAuth = getNativeGoogleSignin();
     if (nativeAuth) {
-      // --- 1. NATIVE GOOGLE PLAY SERVICES (Standalone APK) ---
       setGoogleBusy(true);
       try {
-        await nativeAuth.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-        // Force account chooser prompt by signing out any cached Google session
+        await nativeAuth.GoogleSignin.hasPlayServices({
+          showPlayServicesUpdateDialog: true,
+        });
         await nativeAuth.GoogleSignin.signOut().catch(() => {});
         const result = await nativeAuth.GoogleSignin.signIn();
 
@@ -161,14 +165,18 @@ export default function Login() {
     await saveSession("guest_buyer_token", "MARKETPLACE", {
       name: "Guest Explorer",
       email: "guest@artisanai.in",
-      role: "BUYER"
+      role: "BUYER",
     });
     router.replace("/buyer");
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+    <View style={styles.root}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor="transparent"
+        translucent
+      />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -177,565 +185,524 @@ export default function Login() {
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          bounces={false}
         >
-          {/* Top Nav */}
-          <View style={styles.topNav}>
-            <Pressable
-              style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else if (params.redirect) {
-                  router.replace(params.redirect as any);
-                } else {
-                  router.replace("/buyer");
-                }
-              }}
-              hitSlop={10}
-              accessibilityLabel="Close sign in"
-            >
-              <Ionicons name="close" size={20} color={theme.colors.ink} />
-            </Pressable>
-            <View style={styles.brandRow}>
-              <Image
-                source={require("../assets/clean-logo-mark.png")}
-                style={styles.logo}
-                resizeMode="contain"
-              />
-              <Text style={styles.brandName}>ARTISAN AI</Text>
-            </View>
-            <View style={{ width: 40 }} />
-          </View>
+          {/* Full-Bleed Editorial Workshop Hero */}
+          <ImageBackground
+            source={LOGIN_HERO}
+            style={styles.heroImg}
+            resizeMode="cover"
+          >
+            <View style={styles.heroOverlay}>
+              <SafeAreaView edges={["top"]} style={styles.heroTopBar}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.closeCircleBtn,
+                    pressed && { opacity: 0.78 },
+                  ]}
+                  onPress={() => {
+                    if (router.canGoBack()) {
+                      router.back();
+                    } else if (params.redirect) {
+                      router.replace(params.redirect as any);
+                    } else {
+                      router.replace("/buyer");
+                    }
+                  }}
+                  hitSlop={10}
+                  accessibilityLabel="Close sign in"
+                >
+                  <Ionicons name="close" size={20} color="#FFFFFF" />
+                </Pressable>
+              </SafeAreaView>
 
-          {/* Role Switcher Tabs */}
-          <View style={styles.tabContainer}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.tab,
-                !isSeller && styles.tabActive,
-                pressed && { opacity: 0.85 }
-              ]}
-              onPress={() => {
-                setActiveRole("buyer");
-                setErrorMessage("");
-              }}
-            >
-              <Ionicons
-                name="bag-handle-outline"
-                size={16}
-                color={!isSeller ? theme.colors.primary : theme.colors.inkMuted}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.tabText, !isSeller && styles.tabTextActive]}>
-                Customer Sign In
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.tab,
-                isSeller && styles.tabActive,
-                pressed && { opacity: 0.85 }
-              ]}
-              onPress={() => {
-                setActiveRole("seller");
-                setErrorMessage("");
-              }}
-            >
-              <Ionicons
-                name="storefront-outline"
-                size={16}
-                color={isSeller ? theme.colors.primary : theme.colors.inkMuted}
-                style={{ marginRight: 6 }}
-              />
-              <Text style={[styles.tabText, isSeller && styles.tabTextActive]}>
-                Artisan Studio
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Header */}
-          <View style={styles.headerCard}>
-            <View style={styles.headerBadge}>
-              <Ionicons
-                name={isSeller ? "color-palette-outline" : "bag-check-outline"}
-                size={13}
-                color={theme.colors.primary}
-                style={{ marginRight: 5 }}
-              />
-              <Text style={styles.headerBadgeText}>
-                {isSeller ? "SELLER STUDIO PORTAL" : "CUSTOMER SIGN IN"}
-              </Text>
-            </View>
-            <Text style={styles.headerTitle}>
-              {isSeller ? "Seller Studio Login" : "Welcome to Artisan AI"}
-            </Text>
-            <Text style={styles.headerSub}>
-              {isSeller
-                ? "Official access portal for verified master artisans, heritage craft clusters, and weaver cooperatives."
-                : "Shop authentic Indian handicrafts directly from master artisans with zero middleman markups."}
-            </Text>
-          </View>
-
-          {/* Error Banner */}
-          {errorMessage ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={18} color={theme.colors.danger} style={{ marginRight: 8 }} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
-            </View>
-          ) : null}
-
-          {/* Customer View */}
-          {!isSeller ? (
-            <View style={styles.card}>
-              <Pressable
-                style={({ pressed }) => [styles.googleBtn, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
-                onPress={handleGoogleLogin}
-                disabled={googleBusy}
-              >
-                {googleBusy ? (
-                  <View style={styles.rowCenter}>
-                    <ActivityIndicator color="#EA4335" size="small" style={{ marginRight: 10 }} />
-                    <Text style={styles.googleBtnText}>Signing in with Google…</Text>
-                  </View>
-                ) : (
-                  <View style={styles.rowCenter}>
-                    <AntDesign name="google" size={20} color="#EA4335" style={{ marginRight: 10 }} />
-                    <Text style={styles.googleBtnText}>
-                      Continue with Google
-                    </Text>
-                  </View>
-                )}
-              </Pressable>
-              <Text style={styles.googleHelper}>
-                1-Click Instant Sign In • No password required
-              </Text>
-
-              {/* Mobile OTP Coming Soon */}
-              <View style={styles.otpBox}>
-                <View style={styles.otpIconBox}>
-                  <Ionicons name="phone-portrait-outline" size={18} color={theme.colors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.otpHeaderRow}>
-                    <Text style={styles.otpTitle}>Mobile OTP Sign-In</Text>
-                    <View style={styles.comingSoonTag}>
-                      <Text style={styles.comingSoonText}>Coming Soon</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.otpDesc}>
-                    Direct phone number + OTP login is arriving soon. In the meantime, please sign in with 1-click Google or explore directly.
-                  </Text>
-                </View>
-              </View>
-
-              {/* Direct Guest Explore */}
-              <Pressable
-                style={({ pressed }) => [styles.guestBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
-                onPress={handleGuestExplore}
-              >
-                <Ionicons name="sparkles" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
-                <Text style={styles.guestBtnText}>Explore Marketplace Directly</Text>
-              </Pressable>
-
-              {/* Customer Account Perks */}
-              <View style={styles.perksBox}>
-                <Text style={styles.perksTitle}>CUSTOMER ACCOUNT PERKS</Text>
-                <View style={styles.perkRow}>
-                  <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} style={{ marginRight: 8 }} />
-                  <Text style={styles.perkText}>Real-time tracking of handloom & craft orders</Text>
-                </View>
-                <View style={styles.perkRow}>
-                  <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} style={{ marginRight: 8 }} />
-                  <Text style={styles.perkText}>Direct WhatsApp & voice enquiries to verified artisans</Text>
-                </View>
-                <View style={styles.perkRow}>
-                  <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} style={{ marginRight: 8 }} />
-                  <Text style={styles.perkText}>Secure UPI, Card & Cash on Delivery checkout</Text>
-                </View>
-              </View>
-
-              <Pressable
-                onPress={() => {
-                  setActiveRole("seller");
-                  setErrorMessage("");
-                }}
-                style={({ pressed }) => [styles.switchLink, pressed && { opacity: 0.7 }]}
-              >
-                <Text style={styles.switchLinkText}>
-                  Are you an artisan seller? <Text style={{ color: theme.colors.primary, fontWeight: "800" }}>Switch to Artisan Studio</Text>
+              <View style={styles.heroBrandBox}>
+                <Image
+                  source={require("../assets/clean-logo-mark.png")}
+                  style={styles.heroLogo}
+                  resizeMode="contain"
+                />
+                <Text style={styles.heroWordmark}>Artisan AI</Text>
+                <Text style={styles.heroCaption}>
+                  {isSeller
+                    ? "Your craft, voiced & listed worldwide"
+                    : "Handcrafted directly from master artisans"}
                 </Text>
-              </Pressable>
+              </View>
             </View>
-          ) : (
-            /* Artisan Studio View */
-            <View style={styles.card}>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Artisan Email or Phone</Text>
-                <View style={styles.inputWrapper}>
-                  <Ionicons name="mail-outline" size={18} color={theme.colors.inkMuted} style={{ marginRight: 10 }} />
-                  <TextInput
-                    style={styles.inputField}
-                    placeholder="artisan@domain.in or phone"
-                    placeholderTextColor={theme.colors.inkLight}
-                    value={email}
-                    onChangeText={setEmail}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                  />
-                </View>
-              </View>
+          </ImageBackground>
 
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Password</Text>
-                <View style={styles.inputWrapper}>
-                  <Ionicons name="lock-closed-outline" size={18} color={theme.colors.inkMuted} style={{ marginRight: 10 }} />
-                  <TextInput
-                    style={styles.inputField}
-                    placeholder="Enter your password"
-                    placeholderTextColor={theme.colors.inkLight}
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry={!showPassword}
-                  />
-                  <Pressable onPress={() => setShowPassword(!showPassword)} hitSlop={8}>
-                    <Ionicons
-                      name={showPassword ? "eye-off-outline" : "eye-outline"}
-                      size={19}
-                      color={theme.colors.inkMuted}
-                    />
-                  </Pressable>
-                </View>
-              </View>
-
+          {/* Elevated Rounded-Top Form Sheet */}
+          <View style={styles.sheet}>
+            {/* Segmented Pill Switcher */}
+            <View style={styles.switcher}>
               <Pressable
-                style={({ pressed }) => [
-                  styles.submitBtn,
-                  busy && { opacity: 0.7 },
-                  pressed && !busy && { opacity: 0.9, transform: [{ scale: 0.99 }] }
-                ]}
-                onPress={handleSellerAuth}
-                disabled={busy}
-              >
-                {busy ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={styles.submitBtnText}>Enter Artisan Studio</Text>
-                )}
-              </Pressable>
-
-              <Pressable
+                style={[styles.switchTab, !isSeller && styles.switchTabActive]}
                 onPress={() => {
                   setActiveRole("buyer");
                   setErrorMessage("");
                 }}
-                style={({ pressed }) => [styles.switchLink, pressed && { opacity: 0.7 }]}
               >
-                <Text style={styles.switchLinkText}>
-                  Shopping as a customer? <Text style={{ color: theme.colors.primary, fontWeight: "800" }}>Switch to Customer Login</Text>
+                <Ionicons
+                  name="bag-handle-outline"
+                  size={16}
+                  color={!isSeller ? theme.colors.white : theme.colors.inkMuted}
+                />
+                <Text
+                  style={[
+                    styles.switchText,
+                    !isSeller && styles.switchTextActive,
+                  ]}
+                >
+                  Customer
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[styles.switchTab, isSeller && styles.switchTabActive]}
+                onPress={() => {
+                  setActiveRole("seller");
+                  setErrorMessage("");
+                }}
+              >
+                <Ionicons
+                  name="storefront-outline"
+                  size={16}
+                  color={isSeller ? theme.colors.white : theme.colors.inkMuted}
+                />
+                <Text
+                  style={[
+                    styles.switchText,
+                    isSeller && styles.switchTextActive,
+                  ]}
+                >
+                  Artisan Studio
                 </Text>
               </Pressable>
             </View>
-          )}
+
+            <Text style={styles.heading}>
+              {isSeller ? "Welcome back, Artisan" : "Sign in to explore"}
+            </Text>
+            <Text style={styles.subheading}>
+              {isSeller
+                ? "Manage crafts, orders, and Gemini Live voice listings."
+                : "Shop authentic GI-tagged crafts with direct artisan pricing."}
+            </Text>
+
+            {errorMessage ? (
+              <View style={styles.errorBox}>
+                <Ionicons
+                  name="alert-circle"
+                  size={18}
+                  color={theme.colors.danger}
+                />
+                <Text style={styles.errorText}>{errorMessage}</Text>
+              </View>
+            ) : null}
+
+            {!isSeller ? (
+              <View style={styles.formBlock}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.googleBtn,
+                    pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                  ]}
+                  onPress={handleGoogleLogin}
+                  disabled={googleBusy}
+                >
+                  {googleBusy ? (
+                    <ActivityIndicator color="#EA4335" size="small" />
+                  ) : (
+                    <AntDesign name="google" size={20} color="#EA4335" />
+                  )}
+                  <Text style={styles.googleBtnText}>
+                    {googleBusy ? "Signing in…" : "Continue with Google"}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.primaryBtn,
+                    pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] },
+                  ]}
+                  onPress={handleGuestExplore}
+                >
+                  <Ionicons
+                    name="compass-outline"
+                    size={18}
+                    color={theme.colors.white}
+                  />
+                  <Text style={styles.primaryBtnText}>
+                    Explore as Guest
+                  </Text>
+                </Pressable>
+
+                <View style={styles.otpNotice}>
+                  <Ionicons
+                    name="phone-portrait-outline"
+                    size={17}
+                    color={theme.colors.primary}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.otpTitle}>
+                      Mobile OTP Sign-In · Coming Soon
+                    </Text>
+                    <Text style={styles.otpDesc}>
+                      Use 1-click Google sign-in or browse directly right now.
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.perksCard}>
+                  {[
+                    "Real-time handloom & craft order tracking",
+                    "Direct enquiries with verified master artisans",
+                    "Secure UPI, Card & Cash on Delivery",
+                  ].map((perk) => (
+                    <View key={perk} style={styles.perkRow}>
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={16}
+                        color={theme.colors.success}
+                      />
+                      <Text style={styles.perkText}>{perk}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <View style={styles.formBlock}>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Email or Phone</Text>
+                  <View style={styles.inputBox}>
+                    <Ionicons
+                      name="mail-outline"
+                      size={18}
+                      color={theme.colors.inkMuted}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="artisan@domain.in or phone"
+                      placeholderTextColor={theme.colors.inkSubtle}
+                      value={email}
+                      onChangeText={setEmail}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Password</Text>
+                  <View style={styles.inputBox}>
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={18}
+                      color={theme.colors.inkMuted}
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter your password"
+                      placeholderTextColor={theme.colors.inkSubtle}
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                    />
+                    <Pressable
+                      onPress={() => setShowPassword((v) => !v)}
+                      hitSlop={8}
+                    >
+                      <Ionicons
+                        name={showPassword ? "eye-off-outline" : "eye-outline"}
+                        size={19}
+                        color={theme.colors.inkMuted}
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.primaryBtn,
+                    busy && { opacity: 0.72 },
+                    pressed && !busy && { opacity: 0.92 },
+                  ]}
+                  onPress={handleSellerAuth}
+                  disabled={busy}
+                >
+                  {busy ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <>
+                      <Text style={styles.primaryBtnText}>
+                        Enter Artisan Studio
+                      </Text>
+                      <Ionicons
+                        name="arrow-forward"
+                        size={18}
+                        color={theme.colors.white}
+                      />
+                    </>
+                  )}
+                </Pressable>
+              </View>
+            )}
+
+            <Pressable
+              style={styles.switchBottom}
+              onPress={() => {
+                setActiveRole(isSeller ? "buyer" : "seller");
+                setErrorMessage("");
+              }}
+            >
+              <Text style={styles.switchBottomText}>
+                {isSeller ? "Shopping as a customer? " : "Are you an artisan seller? "}
+                <Text style={styles.switchBottomLink}>
+                  {isSeller ? "Customer Sign In" : "Artisan Studio"}
+                </Text>
+              </Text>
+            </Pressable>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  root: {
     flex: 1,
-    backgroundColor: theme.colors.background
+    backgroundColor: theme.colors.bg,
   },
   scroll: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 40
+    flexGrow: 1,
+    backgroundColor: theme.colors.bg,
   },
-  topNav: {
-    flexDirection: "row",
-    alignItems: "center",
+  heroImg: {
+    width: "100%",
+    height: 292,
+  },
+  heroOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(38, 18, 9, 0.52)",
     justifyContent: "space-between",
-    marginBottom: 20
+    paddingHorizontal: 20,
+    paddingBottom: 44,
   },
-  backBtn: {
+  heroTopBar: {
+    paddingTop: 8,
+  },
+  closeCircleBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.28)",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    ...theme.shadows.xs
   },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center"
+  heroBrandBox: {
+    alignItems: "center",
   },
-  logo: {
-    width: 28,
-    height: 28,
-    marginRight: 8
+  heroLogo: {
+    width: 56,
+    height: 56,
+    marginBottom: 8,
   },
-  brandName: {
-    fontSize: 14,
+  heroWordmark: {
+    fontSize: 28,
     fontWeight: "800",
-    letterSpacing: 2,
-    color: theme.colors.primary
+    color: theme.colors.white,
+    letterSpacing: -0.5,
   },
-  tabContainer: {
+  heroCaption: {
+    fontSize: 13,
+    color: "rgba(255, 246, 238, 0.9)",
+    marginTop: 4,
+    fontWeight: "500",
+    textAlign: "center",
+  },
+  sheet: {
+    flex: 1,
+    marginTop: -26,
+    backgroundColor: theme.colors.bg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 36,
+  },
+  switcher: {
     flexDirection: "row",
     backgroundColor: theme.colors.surfaceMuted,
-    padding: 4,
     borderRadius: 16,
+    padding: 4,
     marginBottom: 22,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight
   },
-  tab: {
+  switchTab: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 7,
     minHeight: 44,
-    paddingVertical: 10,
-    borderRadius: 12
+    borderRadius: 13,
   },
-  tabActive: {
-    backgroundColor: theme.colors.surface,
-    ...theme.shadows.sm
+  switchTabActive: {
+    backgroundColor: theme.colors.primary,
+    ...theme.shadows.xs,
   },
-  tabText: {
-    fontSize: 13,
+  switchText: {
+    fontSize: 13.5,
     fontWeight: "700",
-    color: theme.colors.inkMuted
+    color: theme.colors.inkMuted,
   },
-  tabTextActive: {
-    color: theme.colors.ink
+  switchTextActive: {
+    color: theme.colors.white,
   },
-  headerCard: {
-    marginBottom: 20
-  },
-  headerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: theme.radius.full,
-    marginBottom: 10
-  },
-  headerBadgeText: {
-    fontSize: 10.5,
-    fontWeight: "800",
-    color: theme.colors.primary,
-    letterSpacing: 0.9
-  },
-  headerTitle: {
-    fontSize: 26,
+  heading: {
+    fontSize: 23,
     fontWeight: "800",
     color: theme.colors.ink,
     letterSpacing: -0.4,
-    marginBottom: 6
   },
-  headerSub: {
+  subheading: {
     fontSize: 13.5,
     color: theme.colors.inkMuted,
-    lineHeight: 20
+    lineHeight: 20,
+    marginTop: 5,
+    marginBottom: 20,
   },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
     backgroundColor: theme.colors.dangerLight,
-    padding: 13,
-    borderRadius: 14,
-    marginBottom: 16,
     borderWidth: 1,
-    borderColor: theme.colors.dangerMuted
+    borderColor: theme.colors.dangerBorder,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
   },
   errorText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 12.5,
+    fontWeight: "600",
     color: theme.colors.danger,
-    fontWeight: "600"
   },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xxl,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    ...theme.shadows.md
+  formBlock: {
+    gap: 14,
   },
   googleBtn: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: 14,
-    minHeight: 50,
-    paddingVertical: 14,
-    borderWidth: 1.5,
-    borderColor: theme.colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-    ...theme.shadows.xs
-  },
-  rowCenter: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    gap: 10,
+    minHeight: 52,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    ...theme.shadows.sm,
   },
   googleBtnText: {
     fontSize: 15,
     fontWeight: "700",
-    color: theme.colors.ink
+    color: theme.colors.ink,
   },
-  googleHelper: {
-    textAlign: "center",
-    fontSize: 11.5,
-    color: theme.colors.inkMuted,
-    marginTop: 8,
-    marginBottom: 16
-  },
-  otpBox: {
+  primaryBtn: {
     flexDirection: "row",
-    backgroundColor: theme.colors.cream,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    marginBottom: 16
-  },
-  otpIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: theme.colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 10
-  },
-  otpHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     gap: 8,
-    marginBottom: 4
+    minHeight: 52,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 16,
+    ...theme.shadows.sm,
+  },
+  primaryBtnText: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: theme.colors.white,
+  },
+  otpNotice: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    backgroundColor: theme.colors.primaryLight,
+    borderRadius: 16,
+    padding: 14,
+    marginTop: 4,
   },
   otpTitle: {
     fontSize: 13,
-    fontWeight: "800",
-    color: theme.colors.ink
-  },
-  comingSoonTag: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.radius.full
-  },
-  comingSoonText: {
-    fontSize: 10.5,
     fontWeight: "700",
-    color: theme.colors.primary
+    color: theme.colors.primaryDark,
   },
   otpDesc: {
     fontSize: 12,
     color: theme.colors.inkMuted,
-    lineHeight: 17
+    marginTop: 2,
+    lineHeight: 17,
   },
-  guestBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: 14,
-    minHeight: 50,
-    paddingVertical: 14,
-    marginBottom: 18,
-    ...theme.shadows.sm
-  },
-  guestBtnText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800"
-  },
-  perksBox: {
-    backgroundColor: theme.colors.cream,
-    borderRadius: 16,
-    padding: 14,
+  perksCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    padding: 16,
+    gap: 10,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
-    marginBottom: 14
-  },
-  perksTitle: {
-    fontSize: 10.5,
-    fontWeight: "800",
-    letterSpacing: 0.9,
-    color: theme.colors.inkMuted,
-    marginBottom: 10
+    ...theme.shadows.xs,
   },
   perkRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8
+    gap: 9,
   },
   perkText: {
-    fontSize: 12.5,
-    color: theme.colors.ink,
     flex: 1,
-    lineHeight: 18
-  },
-  switchLink: {
-    alignItems: "center",
-    paddingVertical: 10,
-    minHeight: 44,
-    justifyContent: "center"
-  },
-  switchLinkText: {
     fontSize: 12.5,
     color: theme.colors.inkMuted,
-    textAlign: "center"
+    fontWeight: "500",
   },
-  inputGroup: {
-    marginBottom: 14
+  fieldGroup: {
+    gap: 6,
   },
-  inputLabel: {
+  fieldLabel: {
     fontSize: 13,
     fontWeight: "700",
     color: theme.colors.ink,
-    marginBottom: 6
+    marginLeft: 2,
   },
-  inputWrapper: {
+  inputBox: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
     backgroundColor: theme.colors.cream,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    minHeight: 50,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: theme.colors.border
+    borderColor: theme.colors.border,
+    paddingHorizontal: 14,
+    minHeight: 52,
   },
-  inputField: {
+  input: {
     flex: 1,
-    paddingVertical: 12,
     fontSize: 14.5,
-    color: theme.colors.ink
+    color: theme.colors.ink,
   },
-  submitBtn: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: 14,
-    minHeight: 50,
-    paddingVertical: 14,
+  switchBottom: {
+    marginTop: 24,
     alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-    marginBottom: 12,
-    ...theme.shadows.sm
+    paddingVertical: 8,
   },
-  submitBtnText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800"
-  }
+  switchBottomText: {
+    fontSize: 13,
+    color: theme.colors.inkMuted,
+  },
+  switchBottomLink: {
+    color: theme.colors.primary,
+    fontWeight: "800",
+  },
 });

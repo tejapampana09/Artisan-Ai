@@ -15,7 +15,8 @@ import {
   Header,
   Card,
   EmptyState,
-  ErrorState
+  ErrorState,
+  ArtisanLogoLoader
 } from "../src/components";
 import {
   NotificationItem,
@@ -162,10 +163,7 @@ export default function NotificationsScreen() {
       </View>
 
       {loading && notifications.length === 0 ? (
-        <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Loading notifications…</Text>
-        </View>
+        <ArtisanLogoLoader fullscreen size={64} />
       ) : loadError && notifications.length === 0 ? (
         <ErrorState
           message={loadError}

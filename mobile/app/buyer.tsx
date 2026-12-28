@@ -1,36 +1,33 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View,
   Text,
   StyleSheet,
   FlatList,
   Image,
+  ImageBackground,
   Pressable,
-  TextInput,
-  ActivityIndicator,
-  Modal,
   ScrollView,
   StatusBar,
-  Platform,
-  Share
+  Share,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
-import { Ionicons, AntDesign, Feather } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, BASE_URL } from "../src/api";
 import { theme } from "../src/theme";
-import { clearSession, getSession, getUserProfilePhoto } from "../src/storage";
+import { getSession, getUserProfilePhoto } from "../src/storage";
 import { addToCart, getCartCount, subscribeCart } from "../src/cart";
 import { getWishlist, subscribeWishlist, toggleWishlist } from "../src/wishlist";
 import { addRecentlyViewed } from "../src/recentlyViewed";
-import { 
-  BottomNavigation, 
+import {
+  BottomNavigation,
   useAutoHideNav,
-  LanguageSelectorModal, 
+  LanguageSelectorModal,
   DeliveryAddressModal,
   RecentlyViewedCarousel,
-  ProductCardSkeleton
+  ArtisanLogoLoader,
 } from "../src/components";
 import { subscribeNotifications } from "../src/notifications";
 import { useI18n } from "../src/i18n";
@@ -38,23 +35,27 @@ import { useRoleGuard } from "../src/authGuard";
 import { getActiveDeliveryAddress } from "../src/address";
 
 const CACHE_KEY = "artisan_cached_marketplace_products";
+const HERO_BANNER = require("../assets/buyer-hero-banner.jpg");
 const FALLBACK_CATEGORIES = [
   "All Crafts",
   "Handicraft",
   "Apparel & Sarees",
-  "Electronics Accessories",
   "Jewellery & Metalware",
-  "Home & Living"
+  "Home & Living",
 ];
 
 function getLocalizedProductTitle(item: any, lang: string): string {
   if (lang !== "en" && item?.translations) {
     try {
-      const trans = typeof item.translations === "string" ? JSON.parse(item.translations) : item.translations;
+      const trans =
+        typeof item.translations === "string"
+          ? JSON.parse(item.translations)
+          : item.translations;
       if (trans && trans[lang] && trans[lang].title) {
         const title = trans[lang].title;
         const desc = trans[lang].description || "";
-        const hasDevanagari = /[\u0900-\u097F]/.test(title) || /[\u0900-\u097F]/.test(desc);
+        const hasDevanagari =
+          /[\u0900-\u097F]/.test(title) || /[\u0900-\u097F]/.test(desc);
         if (!((lang === "te" || lang === "ta" || lang === "bn") && hasDevanagari)) {
           return title;
         }
@@ -67,32 +68,30 @@ function getLocalizedProductTitle(item: any, lang: string): string {
 export default function BuyerScreen() {
   useRoleGuard("buyer");
   const { navVisible, onScroll, scrollEventThrottle } = useAutoHideNav();
-  const { language, t, getCategory } = useI18n();
+  const { language, setLanguage, t, getCategory } = useI18n();
   const [langModalVisible, setLangModalVisible] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const params = useLocalSearchParams<{ category?: string; search?: string }>();
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Crafts");
-  const [sortBy, setSortBy] = useState<"POPULAR" | "PRICE_LOW" | "PRICE_HIGH" | "UNDER_2000">("POPULAR");
+  const [sortBy, setSortBy] = useState<
+    "POPULAR" | "PRICE_LOW" | "PRICE_HIGH" | "UNDER_2000"
+  >("POPULAR");
   const [savedProductIds, setSavedProductIds] = useState<Set<number>>(new Set());
   const [cartCount, setCartCount] = useState(0);
   const [addedToast, setAddedToast] = useState("");
   const [unreadNotifs, setUnreadNotifs] = useState(0);
-  const [userName, setUserName] = useState("Teja");
+  const [userName, setUserName] = useState("Explorer");
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [userAddress, setUserAddress] = useState("");
   const [deliveryModalVisible, setDeliveryModalVisible] = useState(false);
 
-  // Dynamically derive categories strictly from available products in the live database
   const categories = useMemo(() => {
     const raw = Array.from(
-      new Set(
-        products
-          .map((p) => (p.category || "").trim())
-          .filter(Boolean)
-      )
+      new Set(products.map((p) => (p.category || "").trim()).filter(Boolean))
     );
     return ["All Crafts", ...(raw.length > 0 ? raw : FALLBACK_CATEGORIES.slice(1))];
   }, [products]);
@@ -115,7 +114,7 @@ export default function BuyerScreen() {
       const sess = await getSession();
       if (photo) {
         setUserPhoto(photo);
-      } else if (sess?.user?.avatar_url) {
+      } else if (sess?.user?.avatar_url && !String(sess.user.avatar_url).includes(".svg")) {
         setUserPhoto(sess.user.avatar_url);
       } else {
         setUserPhoto(null);
@@ -128,12 +127,12 @@ export default function BuyerScreen() {
       const activeAddr = await getActiveDeliveryAddress();
       if (activeAddr) {
         if (activeAddr.name) setUserName(activeAddr.name.split(" ")[0]);
-        setUserAddress(`${activeAddr.addressLine}${activeAddr.pincode ? `, ${activeAddr.pincode}` : ""}`);
+        setUserAddress(
+          `${activeAddr.addressLine}${activeAddr.pincode ? `, ${activeAddr.pincode}` : ""}`
+        );
       } else {
         const addr = await AsyncStorage.getItem("artisan_saved_delivery_address");
-        if (addr) {
-          setUserAddress(addr);
-        }
+        if (addr) setUserAddress(addr);
       }
     } catch {}
   };
@@ -149,10 +148,14 @@ export default function BuyerScreen() {
     loadProducts();
     updateCart();
     loadUserProfileAndAddress();
-    getWishlist().then((items) => setSavedProductIds(new Set(items.map((item) => item.id)))).catch(() => {});
+    getWishlist()
+      .then((items) => setSavedProductIds(new Set(items.map((item) => item.id))))
+      .catch(() => {});
     const unsub = subscribeCart(() => updateCart());
     const unsubWishlist = subscribeWishlist(() => {
-      getWishlist().then((items) => setSavedProductIds(new Set(items.map((item) => item.id)))).catch(() => {});
+      getWishlist()
+        .then((items) => setSavedProductIds(new Set(items.map((item) => item.id))))
+        .catch(() => {});
     });
     const unsubNotifs = subscribeNotifications((_, count) => setUnreadNotifs(count));
     return () => {
@@ -217,7 +220,8 @@ export default function BuyerScreen() {
 
       const matchesCat =
         selectedCategory === "All Crafts" ||
-        (p.category && p.category.toLowerCase().includes(selectedCategory.toLowerCase()));
+        (p.category &&
+          p.category.toLowerCase().includes(selectedCategory.toLowerCase()));
 
       return matchesSearch && matchesCat;
     });
@@ -232,131 +236,129 @@ export default function BuyerScreen() {
     return list;
   }, [products, searchQuery, selectedCategory, sortBy]);
 
-  const trendingProducts = useMemo(() => {
-    return products.slice(0, 4);
-  }, [products]);
+  const trendingProducts = useMemo(() => products.slice(0, 5), [products]);
 
   const renderProductItem = ({ item }: { item: any }) => {
     const isSaved = savedProductIds.has(item.id);
     const hasDiscount = item.original_price && item.original_price > item.price;
-    const discountPct = hasDiscount
-      ? Math.round(((item.original_price - item.price) / item.original_price) * 100)
-      : 0;
+    const ratingVal = Number(item.rating || item.avg_rating || 0);
+    const originLabel =
+      item.artisan_city ||
+      item.origin ||
+      item.artisan_name ||
+      getCategory(item.category || "Handcrafted");
 
     return (
       <Pressable
-        style={styles.card}
+        style={({ pressed }) => [styles.card, pressed && { opacity: 0.94, transform: [{ scale: 0.985 }] }]}
         onPress={() => {
           addRecentlyViewed(item);
           router.push({
             pathname: "/product",
-            params: { id: String(item.id) }
+            params: { id: String(item.id) },
           } as any);
         }}
       >
-        {/* Aspect 4:5 Portrait Image */}
-        <View style={styles.imageBox}>
-          <Image
-            source={{ uri: item.enhanced_image_url || item.image_url || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400" }}
-            style={styles.productImg}
-            resizeMode="cover"
-          />
-
-          {/* Share Button */}
-          <Pressable
-            style={styles.shareBtn}
-            onPress={async (e) => {
-              e.stopPropagation();
-              try {
-                const url = `${BASE_URL}/#craft-${item.id}`;
-                await Share.share({
-                  title: item.title,
-                  message: `✨ Discover "${item.title}" handcrafted by master Indian artisans on Artisan AI (₹${Number(item.price).toLocaleString("en-IN")})!\n\nView craft: ${url}`
-                });
-              } catch (err) {}
-            }}
-            hitSlop={8}
-            accessibilityLabel="Share craft"
-          >
-            <Feather name="share-2" size={13} color="#5C4B40" />
-          </Pressable>
-
-          {/* Wishlist Heart */}
-          <Pressable
-            style={[styles.heartBtn, isSaved && styles.heartBtnActive]}
-            onPress={async (e) => {
-              e.stopPropagation();
-              await handleToggleSave(item);
-            }}
-            hitSlop={8}
-          >
-            <Ionicons
-              name={isSaved ? "heart" : "heart-outline"}
-              size={15}
-              color={isSaved ? "#C62828" : "#5C4B40"}
+        {/* Clean Editorial Photo Frame */}
+        <View style={styles.imageWrap}>
+          <View style={styles.imageBox}>
+            <Image
+              source={{
+                uri:
+                  item.enhanced_image_url ||
+                  item.image_url ||
+                  "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400",
+              }}
+              style={styles.productImg}
+              resizeMode="cover"
             />
-          </Pressable>
 
-          {/* Category Tag on Image */}
-          <View style={styles.categoryBadge}>
-            <Text style={styles.categoryBadgeText} numberOfLines={1}>
-              {getCategory(item.category || "Handloom")}
-            </Text>
+            <Pressable
+              style={[styles.heartBtn, isSaved && styles.heartBtnActive]}
+              onPress={async (e) => {
+                e.stopPropagation();
+                await handleToggleSave(item);
+              }}
+              hitSlop={8}
+              accessibilityLabel="Toggle wishlist"
+            >
+              <Ionicons
+                name={isSaved ? "heart" : "heart-outline"}
+                size={16}
+                color={isSaved ? theme.colors.danger : theme.colors.ink}
+              />
+            </Pressable>
+
+            <Pressable
+              style={styles.shareBtn}
+              onPress={async (e) => {
+                e.stopPropagation();
+                try {
+                  const url = `${BASE_URL}/#craft-${item.id}`;
+                  await Share.share({
+                    title: item.title,
+                    message: `Discover "${item.title}" handcrafted by master Indian artisans on Artisan AI (₹${Number(item.price).toLocaleString("en-IN")})!\n\nView craft: ${url}`,
+                  });
+                } catch {}
+              }}
+              hitSlop={8}
+              accessibilityLabel="Share craft"
+            >
+              <Feather name="share-2" size={12} color={theme.colors.inkMuted} />
+            </Pressable>
           </View>
         </View>
 
-        {/* Product Details */}
+        {/* Airy Editorial Product Info */}
         <View style={styles.cardInfo}>
-          <Text style={styles.artisanName} numberOfLines={1}>
-            {item.artisan_name || "AUTHENTIC INDIAN CRAFT"}
-          </Text>
+          <View style={styles.metaRow}>
+            <Text style={styles.originText} numberOfLines={1}>
+              {originLabel}
+            </Text>
+            {ratingVal > 0 && (
+              <View style={styles.ratingInline}>
+                <Text style={styles.ratingNum}>{ratingVal.toFixed(1)}</Text>
+                <Ionicons name="star" size={11} color={theme.colors.accent} />
+              </View>
+            )}
+          </View>
 
           <Text style={styles.cardTitle} numberOfLines={2}>
             {getLocalizedProductTitle(item, language)}
           </Text>
 
-          {/* Price & Stock Row */}
-          <View style={styles.priceRow}>
-            <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-              <Text style={styles.priceText}>₹{Number(item.price || 0).toLocaleString("en-IN")}</Text>
+          <View style={styles.priceFooter}>
+            <View style={styles.priceCol}>
+              <Text style={styles.priceText}>
+                ₹{Number(item.price || 0).toLocaleString("en-IN")}
+              </Text>
               {hasDiscount && (
-                <Text style={styles.origPriceText}>₹{Number(item.original_price).toLocaleString("en-IN")}</Text>
+                <Text style={styles.origPriceText}>
+                  ₹{Number(item.original_price).toLocaleString("en-IN")}
+                </Text>
               )}
             </View>
 
-            {item.stock > 0 ? (
-              <View style={styles.stockBadge}>
-                <Text style={styles.stockBadgeText}>{item.stock} {t("inStock")}</Text>
-              </View>
-            ) : (
-              <View style={styles.outOfStockBadge}>
-                <Text style={styles.outOfStockText}>{t("preOrder")}</Text>
-              </View>
-            )}
+            <Pressable
+              style={({ pressed }) => [styles.quickAddBtn, pressed && { opacity: 0.85, transform: [{ scale: 0.92 }] }]}
+              onPress={(e) => {
+                e.stopPropagation();
+                handleQuickAdd(item);
+              }}
+              hitSlop={6}
+              accessibilityLabel={t("addToCart")}
+            >
+              <Ionicons name="add" size={18} color={theme.colors.white} />
+            </Pressable>
           </View>
-
-          {/* Direct Delivery Info */}
-          <Text style={styles.shippingText}>{t("directArtisanDelivery")}</Text>
         </View>
-
-        {/* Add to Cart Button */}
-        <Pressable
-          style={styles.addToCartBtn}
-          onPress={(e) => {
-            e.stopPropagation();
-            handleQuickAdd(item);
-          }}
-        >
-          <Ionicons name="bag-handle-outline" size={14} color="#fff" style={{ marginRight: 6 }} />
-          <Text style={styles.addToCartText}>{t("addToCart")}</Text>
-        </Pressable>
       </Pressable>
     );
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FCF9F8" />
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
 
       <LanguageSelectorModal
         visible={langModalVisible}
@@ -371,147 +373,27 @@ export default function BuyerScreen() {
         }}
         onAddressSelected={(addr) => {
           if (addr.name) setUserName(addr.name.split(" ")[0]);
-          setUserAddress(`${addr.addressLine}${addr.pincode ? `, ${addr.pincode}` : ""}`);
+          setUserAddress(
+            `${addr.addressLine}${addr.pincode ? `, ${addr.pincode}` : ""}`
+          );
         }}
       />
-
-      {/* Myntra-Style Compact Header */}
-      <View style={styles.headerContainer}>
-        {/* Row 1: Delivery Address Strip & Bag Wallet Pill */}
-        <View style={styles.addressRow}>
-          <Pressable
-            style={styles.addressBtn}
-            onPress={() => setDeliveryModalVisible(true)}
-            hitSlop={6}
-          >
-            <Ionicons name="location-sharp" size={16} color={theme.accent} />
-            <Text style={styles.addressText} numberOfLines={1}>
-              Deliver to <Text style={styles.addressUserBold}>{userName}</Text> - {userAddress || "Set Delivery Location"}
-            </Text>
-            <Ionicons name="chevron-down" size={13} color="#5C4B40" style={{ marginLeft: 2 }} />
-          </Pressable>
-
-          <Pressable
-            style={styles.bagWalletPill}
-            onPress={() => router.push("/buyer-cart" as any)}
-            hitSlop={6}
-          >
-            <Ionicons name="bag-handle-outline" size={14} color={theme.accent} />
-            <Text style={styles.bagWalletText}>
-              {cartCount > 0 ? `${cartCount} ${cartCount === 1 ? "Item" : "Items"}` : "Bag"}
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* Row 2: Search Bar with Embedded Logo & Right Action Icons */}
-        <View style={styles.searchRow}>
-          <Pressable
-            style={({ pressed }) => [styles.searchPillBtn, pressed && { opacity: 0.85 }]}
-            onPress={() => router.push("/search" as any)}
-          >
-            <View style={styles.searchLogoBox}>
-              <Image
-                source={require("../assets/clean-logo-mark.png")}
-                style={styles.searchLogo}
-                resizeMode="contain"
-              />
-            </View>
-            <Text style={styles.searchPlaceholderText} numberOfLines={1}>
-              Search handicrafts, sarees, toys...
-            </Text>
-            <Ionicons name="mic-outline" size={17} color="#9C8D7E" style={{ marginLeft: 4 }} />
-          </Pressable>
-
-          {/* Right Action Icons: Notification, Wishlist, Profile */}
-          <View style={styles.headerActions}>
-            <Pressable
-              style={styles.headerActionBtn}
-              onPress={() => router.push("/notifications" as any)}
-              hitSlop={6}
-              accessibilityLabel="Notifications"
-            >
-              <Ionicons name="notifications-outline" size={22} color="#1C1917" />
-              {unreadNotifs > 0 && (
-                <View style={styles.notifBadge}>
-                  <Text style={styles.notifBadgeText}>
-                    {unreadNotifs > 99 ? "99+" : unreadNotifs}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-
-            <Pressable
-              style={styles.headerActionBtn}
-              onPress={() => router.push("/buyer-wishlist" as any)}
-              hitSlop={6}
-              accessibilityLabel="Wishlist"
-            >
-              <Ionicons name="heart-outline" size={22} color="#1C1917" />
-              {savedProductIds.size > 0 && (
-                <View style={styles.wishlistDot} />
-              )}
-            </Pressable>
-
-            <Pressable
-              style={styles.headerActionBtn}
-              onPress={() => router.push("/settings" as any)}
-              hitSlop={6}
-              accessibilityLabel="Account"
-            >
-              {userPhoto ? (
-                <Image source={{ uri: userPhoto }} style={styles.headerProfileImg} />
-              ) : (
-                <View style={styles.headerDefaultAvatar}>
-                  <Ionicons name="person" size={15} color="#6E5D52" />
-                </View>
-              )}
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Row 3: Sleek Horizontal Category Tabs */}
-        <View style={styles.categoryTabsContainer}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoryTabsScroll}
-          >
-            {categories.map((c) => {
-              const isSelected = selectedCategory.toLowerCase() === c.toLowerCase();
-              const label = c === "All Crafts" ? "ALL" : getCategory(c).toUpperCase();
-              return (
-                <Pressable
-                  key={"tab-" + c}
-                  onPress={() => setSelectedCategory(c)}
-                  style={[styles.categoryTabBtn, isSelected && styles.categoryTabBtnActive]}
-                >
-                  <Text
-                    style={[
-                      styles.categoryTabText,
-                      isSelected && styles.categoryTabTextActive
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                  {isSelected && <View style={styles.categoryTabIndicator} />}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      </View>
 
       {/* Added to Bag Toast */}
       {addedToast ? (
         <View style={styles.toast}>
-          <Ionicons name="checkmark-circle" size={16} color="#fff" style={{ marginRight: 6 }} />
+          <Ionicons
+            name="checkmark-circle"
+            size={16}
+            color="#FFFFFF"
+            style={{ marginRight: 6 }}
+          />
           <Text style={styles.toastText}>{addedToast}</Text>
         </View>
       ) : null}
 
-      {/* Main List */}
       <FlatList
-        data={filteredProducts}
+        data={loading ? [] : filteredProducts}
         keyExtractor={(item, index) => String(item.id ?? index)}
         numColumns={2}
         columnWrapperStyle={styles.columnWrapper}
@@ -523,20 +405,180 @@ export default function BuyerScreen() {
           setRefreshing(true);
           loadProducts();
         }}
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <View style={{ paddingTop: 8 }}>
-            {/* Clean E-Commerce Sort Bar */}
-            <View style={styles.sortBar}>
-              <View style={styles.sortIconBox}>
-                <Ionicons name="swap-vertical" size={14} color={theme.accent} />
+          <View>
+            {/* Editorial Brand Header */}
+            <View style={styles.topHeader}>
+              <View style={styles.brandGroup}>
+                <Image
+                  source={require("../assets/clean-logo-mark.png")}
+                  style={styles.brandLogo}
+                  resizeMode="contain"
+                />
+                <Text style={styles.brandTitle}>Artisan AI</Text>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }}>
+
+              <View style={styles.topActions}>
+                <View style={styles.langSwitch}>
+                  <Pressable
+                    onPress={() => setLanguage("en")}
+                    style={[
+                      styles.langSeg,
+                      language === "en" && styles.langSegActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.langSegText,
+                        language === "en" && styles.langSegTextActive,
+                      ]}
+                    >
+                      EN
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      language === "te" ? setLangModalVisible(true) : setLanguage("te")
+                    }
+                    style={[
+                      styles.langSeg,
+                      language !== "en" && styles.langSegActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.langSegText,
+                        language !== "en" && styles.langSegTextActive,
+                      ]}
+                    >
+                      {language === "hi"
+                        ? "हिन्दी"
+                        : language === "ta"
+                        ? "தமிழ்"
+                        : language === "bn"
+                        ? "বাংলা"
+                        : "తెలుగు"}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <Pressable
+                  style={({ pressed }) => [styles.iconCircleBtn, pressed && { opacity: 0.75 }]}
+                  onPress={() => router.push("/notifications" as any)}
+                  hitSlop={6}
+                  accessibilityLabel="Notifications"
+                >
+                  <Ionicons
+                    name="notifications-outline"
+                    size={20}
+                    color={theme.colors.ink}
+                  />
+                  {unreadNotifs > 0 && (
+                    <View style={styles.notifDot} />
+                  )}
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [styles.avatarCircleBtn, pressed && { opacity: 0.8 }]}
+                  onPress={() => router.push("/settings" as any)}
+                  hitSlop={6}
+                  accessibilityLabel="Account and settings"
+                >
+                  {userPhoto ? (
+                    <Image
+                      source={{ uri: userPhoto }}
+                      style={styles.headerAvatarImg}
+                    />
+                  ) : (
+                    <Ionicons
+                      name="person-outline"
+                      size={18}
+                      color={theme.colors.ink}
+                    />
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Subtle Delivery Strip */}
+            <Pressable
+              style={styles.addressStrip}
+              onPress={() => setDeliveryModalVisible(true)}
+              hitSlop={6}
+            >
+              <Ionicons
+                name="location-outline"
+                size={13}
+                color={theme.colors.primary}
+              />
+              <Text style={styles.addressStripText} numberOfLines={1}>
+                {userAddress
+                  ? `${userName} · ${userAddress}`
+                  : `Deliver to ${userName} · Set location`}
+              </Text>
+              <Ionicons
+                name="chevron-down"
+                size={12}
+                color={theme.colors.inkMuted}
+              />
+            </Pressable>
+
+            {/* Search Input + Terracotta Filter Button */}
+            <View style={styles.searchBarRow}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.searchInputPill,
+                  pressed && { opacity: 0.88 },
+                ]}
+                onPress={() => router.push("/search" as any)}
+              >
+                <Ionicons
+                  name="search-outline"
+                  size={19}
+                  color={theme.colors.inkMuted}
+                  style={{ marginRight: 10 }}
+                />
+                <Text style={styles.searchPlaceholder} numberOfLines={1}>
+                  Search crafts, artisans, villages...
+                </Text>
+                <Ionicons
+                  name="mic-outline"
+                  size={18}
+                  color={theme.colors.inkSubtle}
+                />
+              </Pressable>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.filterSquareBtn,
+                  showFilters && styles.filterSquareBtnActive,
+                  pressed && { opacity: 0.88, transform: [{ scale: 0.96 }] },
+                ]}
+                onPress={() => setShowFilters((v) => !v)}
+                accessibilityLabel="Sort and filter"
+              >
+                <Ionicons
+                  name="options-outline"
+                  size={21}
+                  color={theme.colors.white}
+                />
+              </Pressable>
+            </View>
+
+            {/* Collapsible Sort Pills */}
+            {showFilters && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.sortScroll}
+              >
                 {(
                   [
                     { id: "POPULAR", label: t("popular") },
                     { id: "PRICE_LOW", label: t("lowToHigh") },
                     { id: "PRICE_HIGH", label: t("highToLow") },
-                    { id: "UNDER_2000", label: t("under2000") }
+                    { id: "UNDER_2000", label: t("under2000") },
                   ] as const
                 ).map((s) => {
                   const isCurrent = sortBy === s.id;
@@ -544,157 +586,217 @@ export default function BuyerScreen() {
                     <Pressable
                       key={s.id}
                       onPress={() => setSortBy(s.id)}
-                      style={[styles.sortPill, isCurrent && styles.sortPillActive]}
+                      style={[
+                        styles.sortChip,
+                        isCurrent && styles.sortChipActive,
+                      ]}
                     >
-                      <Text style={[styles.sortPillText, isCurrent && styles.sortPillTextActive]}>
+                      <Text
+                        style={[
+                          styles.sortChipText,
+                          isCurrent && styles.sortChipTextActive,
+                        ]}
+                      >
                         {s.label}
                       </Text>
                     </Pressable>
                   );
                 })}
               </ScrollView>
-            </View>
+            )}
 
-            {/* Heritage Craft Map of India Banner Card */}
+            {/* Rounded Category Pill Chips */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.catScroll}
+            >
+              {categories.map((c) => {
+                const isSelected =
+                  selectedCategory.toLowerCase() === c.toLowerCase();
+                const label = c === "All Crafts" ? "All" : getCategory(c);
+                return (
+                  <Pressable
+                    key={"cat-" + c}
+                    onPress={() => setSelectedCategory(c)}
+                    style={[
+                      styles.catPill,
+                      isSelected && styles.catPillActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.catPillText,
+                        isSelected && styles.catPillTextActive,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Editorial Heritage Hero Banner with Real Generated Artwork */}
             {!searchQuery && selectedCategory === "All Crafts" && (
               <Pressable
-                style={styles.craftMapBanner}
+                style={({ pressed }) => [
+                  styles.heroBannerOuter,
+                  pressed && { opacity: 0.95, transform: [{ scale: 0.99 }] },
+                ]}
                 onPress={() => router.push("/craft-map" as any)}
               >
-                <View style={styles.craftMapBannerLeft}>
-                  <View style={styles.craftMapBadge}>
-                    <Ionicons name="map" size={11} color="#835500" />
-                    <Text style={styles.craftMapBadgeText}>GI REGISTRY MAP</Text>
+                <ImageBackground
+                  source={HERO_BANNER}
+                  style={styles.heroBannerImg}
+                  imageStyle={styles.heroBannerImageRadius}
+                  resizeMode="cover"
+                >
+                  <View style={styles.heroScrim}>
+                    <View style={styles.heroPillBadge}>
+                      <Text style={styles.heroPillBadgeText}>
+                        GI REGISTRY COLLECTION
+                      </Text>
+                    </View>
+                    <Text style={styles.heroTitle}>
+                      Direct from Master Artisans
+                    </Text>
+                    <Text style={styles.heroSub} numberOfLines={2}>
+                      Support heritage craft communities across India
+                    </Text>
+                    <View style={styles.heroCtaBtn}>
+                      <Text style={styles.heroCtaText}>Explore Crafts</Text>
+                      <Ionicons
+                        name="arrow-forward"
+                        size={14}
+                        color={theme.colors.primary}
+                      />
+                    </View>
                   </View>
-                  <Text style={styles.craftMapTitle}>Explore Heritage Craft Map</Text>
-                  <Text style={styles.craftMapSub}>
-                    Discover authentic craft clusters & artisan workshops across India
-                  </Text>
-                </View>
-                <View style={styles.craftMapBannerBtn}>
-                  <Text style={styles.craftMapBannerBtnText}>Explore</Text>
-                  <Ionicons name="arrow-forward" size={13} color="#FFFFFF" />
-                </View>
+                </ImageBackground>
               </Pressable>
             )}
 
-            {/* Trending Across India Row (Matching Web BuyView) */}
-            {!searchQuery && selectedCategory === "All Crafts" && trendingProducts.length > 0 && (
-              <View style={styles.trendingSection}>
-                <View style={styles.trendingHeader}>
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Ionicons name="flame" size={16} color={theme.colors.primary} style={{ marginRight: 6 }} />
-                    <Text style={styles.trendingTitle}>{t("trendingAcrossIndia")}</Text>
-                  </View>
-                  <Text style={styles.trendingSub}>{t("highArtisanDemand")}</Text>
-                </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
-                >
-                  {trendingProducts.map((p) => (
-                    <Pressable
-                      key={"trend-" + p.id}
-                      style={styles.trendCard}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/product",
-                          params: { id: String(p.id) }
-                        } as any)
-                      }
-                    >
-                      <Image source={{ uri: p.enhanced_image_url || p.image_url }} style={styles.trendImg} />
-                      <View style={styles.hotTag}>
-                        <Text style={styles.hotTagText}>HOT</Text>
-                      </View>
-                      <Text style={styles.trendTitle} numberOfLines={1}>{p.title}</Text>
-                      <Text style={styles.trendPrice}>₹{Number(p.price).toLocaleString("en-IN")}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
+            {/* Featured Crafts Header */}
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionTitle}>
+                  {selectedCategory === "All Crafts"
+                    ? "Featured Crafts"
+                    : `${getCategory(selectedCategory)}`}
+                </Text>
+                <View style={styles.sectionDot} />
               </View>
-            )}
-
-            {/* Section Header */}
-            <View style={styles.gridHeader}>
-              <Text style={styles.gridTitle}>
-                {selectedCategory === "All Crafts" ? "All Artisan Collections" : selectedCategory + " Collection"}
-              </Text>
-              <Text style={styles.gridCount}>{filteredProducts.length} items</Text>
+              <Pressable
+                onPress={() => router.push("/search" as any)}
+                hitSlop={8}
+              >
+                <Text style={styles.sectionAction}>
+                  {selectedCategory === "All Crafts"
+                    ? `See All (${filteredProducts.length})`
+                    : `${filteredProducts.length} items`}
+                </Text>
+              </Pressable>
             </View>
           </View>
         }
         renderItem={renderProductItem}
         ListFooterComponent={
-          <View style={{ paddingBottom: 32 }}>
-            <RecentlyViewedCarousel
-              onAddedToCart={(title) => {
-                setAddedToast(`Added "${title}" to Bag`);
-                setTimeout(() => setAddedToast(""), 2500);
-              }}
-            />
-          </View>
+          !loading ? (
+            <View style={styles.footerWrap}>
+              {!searchQuery &&
+                selectedCategory === "All Crafts" &&
+                trendingProducts.length > 0 && (
+                  <View style={styles.trendingSection}>
+                    <View style={styles.sectionHeader}>
+                      <View style={styles.sectionTitleRow}>
+                        <Text style={styles.sectionTitle}>
+                          {t("trendingAcrossIndia")}
+                        </Text>
+                      </View>
+                      <Text style={styles.trendingSub}>
+                        {t("highArtisanDemand")}
+                      </Text>
+                    </View>
+
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.trendingScroll}
+                    >
+                      {trendingProducts.map((p) => (
+                        <Pressable
+                          key={"trend-" + p.id}
+                          style={({ pressed }) => [
+                            styles.trendCard,
+                            pressed && { opacity: 0.9 },
+                          ]}
+                          onPress={() => {
+                            addRecentlyViewed(p);
+                            router.push({
+                              pathname: "/product",
+                              params: { id: String(p.id) },
+                            } as any);
+                          }}
+                        >
+                          <Image
+                            source={{ uri: p.enhanced_image_url || p.image_url }}
+                            style={styles.trendImg}
+                            resizeMode="cover"
+                          />
+                          <Text style={styles.trendTitle} numberOfLines={1}>
+                            {getLocalizedProductTitle(p, language)}
+                          </Text>
+                          <Text style={styles.trendPrice}>
+                            ₹{Number(p.price || 0).toLocaleString("en-IN")}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                  </View>
+                )}
+
+              <RecentlyViewedCarousel
+                onAddedToCart={(title) => {
+                  setAddedToast(`Added "${title}" to Bag`);
+                  setTimeout(() => setAddedToast(""), 2500);
+                }}
+              />
+            </View>
+          ) : null
         }
         ListEmptyComponent={
           loading ? (
-            <View style={{ paddingHorizontal: 12, paddingTop: 8 }}>
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                <View style={{ flex: 1 }}>
-                  <ProductCardSkeleton />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <ProductCardSkeleton />
-                </View>
-              </View>
-              <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
-                <View style={{ flex: 1 }}>
-                  <ProductCardSkeleton />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <ProductCardSkeleton />
-                </View>
-              </View>
+            <View style={styles.loaderWrap}>
+              <ArtisanLogoLoader size={62} />
             </View>
           ) : (
             <View style={styles.emptyBox}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="search-outline" size={36} color={theme.accent} />
+                <Ionicons
+                  name="search-outline"
+                  size={30}
+                  color={theme.colors.primary}
+                />
               </View>
               <Text style={styles.emptyTitle}>
-                {searchQuery ? `No crafts matching "${searchQuery}"` : "No crafts found"}
+                {searchQuery
+                  ? `No crafts matching "${searchQuery}"`
+                  : "No crafts found"}
               </Text>
               <Text style={styles.emptyText}>
-                {searchQuery
-                  ? "Try checking your spelling or explore the categories below:"
-                  : "Try adjusting your filters or browse all craft categories."}
+                Try adjusting your category filter or explore all handcrafted
+                collections.
               </Text>
-              {categories.length > 1 && (
-                <View style={styles.emptySuggestedCats}>
-                  {categories.slice(1, 4).map((c) => (
-                    <Pressable
-                      key={"empty-cat-" + c}
-                      style={styles.emptyCatBtn}
-                      onPress={() => {
-                        setSelectedCategory(c);
-                        setSearchQuery("");
-                      }}
-                    >
-                      <Text style={styles.emptyCatBtnText}>{c}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
               {(searchQuery || selectedCategory !== "All Crafts") && (
                 <Pressable
-                  style={styles.resetFiltersBtn}
+                  style={styles.resetBtn}
                   onPress={() => {
                     setSearchQuery("");
                     setSelectedCategory("All Crafts");
                   }}
                 >
-                  <Text style={styles.resetFiltersText}>View All Available Crafts</Text>
+                  <Text style={styles.resetBtnText}>View All Crafts</Text>
                 </Pressable>
               )}
             </View>
@@ -702,7 +804,6 @@ export default function BuyerScreen() {
         }
       />
 
-      {/* Role-Based Bottom Navigation */}
       <BottomNavigation role="buyer" visible={navVisible} />
     </SafeAreaView>
   );
@@ -711,425 +812,349 @@ export default function BuyerScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FCF9F8"
+    backgroundColor: theme.colors.bg,
   },
-  headerContainer: {
-    backgroundColor: "#FCF9F8",
-    paddingTop: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1"
-  },
-  addressRow: {
+  topHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingBottom: 5
+    paddingTop: 10,
+    paddingBottom: 4,
   },
-  addressBtn: {
+  brandGroup: {
     flexDirection: "row",
     alignItems: "center",
-    flex: 1,
-    marginRight: 12
-  },
-  addressText: {
-    fontSize: 12,
-    color: "#1C1917",
-    marginLeft: 4,
-    marginRight: 4,
-    fontWeight: "500",
-    flexShrink: 1
-  },
-  addressUserBold: {
-    fontWeight: "800",
-    color: "#1C1917"
-  },
-  bagWalletPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FBF0EA",
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#E8DDD2",
-    gap: 4
-  },
-  bagWalletText: {
-    fontSize: 11,
-    fontWeight: "800",
-    color: theme.accent
-  },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 7,
-    gap: 8
-  },
-  searchPillBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    height: 42,
-    borderRadius: 21,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: "#E8DDD2",
-    shadowColor: "#2A1E17",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1
-  },
-  searchLogoBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "#FDFBF7",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 8
-  },
-  searchLogo: {
-    width: 20,
-    height: 20
-  },
-  searchPlaceholderText: {
-    flex: 1,
-    fontSize: 12.5,
-    color: "#6E5D52",
-    fontWeight: "400"
-  },
-  searchInnerActions: {
-    flexDirection: "row",
-    alignItems: "center"
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12
-  },
-  headerActionBtn: {
-    position: "relative",
-    width: 32,
-    height: 32,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  headerProfileImg: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: theme.accent
-  },
-  headerDefaultAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#F6F0E8",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-    borderColor: "#E8DDD2"
-  },
-  wishlistDot: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: "#C62828"
-  },
-  categoryTabsContainer: {
-    borderTopWidth: 0.5,
-    borderTopColor: "#EFE7DD",
-    backgroundColor: "#FCF9F8"
-  },
-  categoryTabsScroll: {
-    paddingHorizontal: 14,
-    paddingTop: 8,
-    gap: 16
-  },
-  categoryTabBtn: {
-    paddingBottom: 8,
-    position: "relative",
-    alignItems: "center"
-  },
-  categoryTabBtnActive: {},
-  categoryTabText: {
-    fontSize: 11.5,
-    fontWeight: "700",
-    color: "#6E5D52",
-    letterSpacing: 0.8
-  },
-  categoryTabTextActive: {
-    color: theme.accent,
-    fontWeight: "900"
-  },
-  categoryTabIndicator: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 2.5,
-    backgroundColor: theme.accent,
-    borderRadius: 2
-  },
-  modePillContainer: {
-    flexDirection: "row",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
     gap: 8,
-    backgroundColor: "#FCF9F8"
   },
-  modePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#F2EAE1"
+  brandLogo: {
+    width: 30,
+    height: 30,
   },
-  modePillActive: {
-    backgroundColor: theme.accent,
-    borderColor: theme.accent
-  },
-  modePillText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: theme.muted
-  },
-  modePillTextActive: {
-    fontSize: 12,
+  brandTitle: {
+    fontSize: 22,
     fontWeight: "800",
-    color: "#FFFFFF"
+    color: theme.colors.ink,
+    letterSpacing: -0.5,
   },
-  sortBar: {
+  topActions: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    marginBottom: 12,
-    gap: 8
+    gap: 8,
   },
-  sortIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#FBF0EA",
+  langSwitch: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.full,
+    padding: 2,
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: theme.colors.border,
   },
-  sortPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#F2EAE1"
+  langSeg: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: theme.radius.full,
   },
-  sortPillActive: {
-    backgroundColor: theme.accent,
-    borderColor: theme.accent
+  langSegActive: {
+    backgroundColor: theme.colors.primaryLight,
   },
-  sortPillText: {
+  langSegText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#5C4B40"
+    color: theme.colors.inkMuted,
   },
-  sortPillTextActive: {
-    color: "#FFFFFF",
-    fontWeight: "800"
+  langSegTextActive: {
+    color: theme.colors.primary,
+    fontWeight: "800",
   },
-  craftMapBanner: {
-    flexDirection: "row",
+  iconCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
-    justifyContent: "space-between",
-    marginHorizontal: 16,
-    marginBottom: 14,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: "#FAF7F2",
-    borderWidth: 1.5,
-    borderColor: "#E8DDD2"
-  },
-  craftMapBannerLeft: {
-    flex: 1,
-    marginRight: 10
-  },
-  craftMapBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    alignSelf: "flex-start",
-    backgroundColor: "#FFF6E5",
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
+    justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#F5D89B",
-    marginBottom: 4
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.xs,
   },
-  craftMapBadgeText: {
-    fontSize: 10.5,
-    fontWeight: "800",
-    color: "#835500"
-  },
-  craftMapTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#1C1917"
-  },
-  craftMapSub: {
-    fontSize: 11,
-    color: "#6E5D52",
-    marginTop: 2
-  },
-  craftMapBannerBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "#9F3C16",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12
-  },
-  craftMapBannerBtnText: {
-    fontSize: 11,
-    fontWeight: "800",
-    color: "#FFFFFF"
-  },
-  trendingSection: {
-    marginBottom: 16
-  },
-  trendingHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    marginBottom: 10
-  },
-  trendingTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: theme.ink
-  },
-  trendingSub: {
-    fontSize: 11,
-    color: theme.muted,
-    fontWeight: "600"
-  },
-  trendCard: {
-    width: 130,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 8,
-    borderWidth: 1,
-    borderColor: "#F2EAE1"
-  },
-  trendImg: {
-    width: "100%",
-    height: 85,
-    borderRadius: 8,
-    marginBottom: 6
-  },
-  hotTag: {
+  notifDot: {
     position: "absolute",
-    top: 12,
-    left: 12,
-    backgroundColor: "#C62828",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4
+    top: 8,
+    right: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: theme.colors.primary,
+    borderWidth: 1.5,
+    borderColor: theme.colors.surface,
   },
-  hotTagText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "900"
-  },
-  trendTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: theme.ink
-  },
-  trendPrice: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: theme.accent,
-    marginTop: 2
-  },
-  gridHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  avatarCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: theme.colors.cream,
     alignItems: "center",
-    paddingHorizontal: 20,
-    marginBottom: 12
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    overflow: "hidden",
   },
-  gridTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: theme.ink
+  headerAvatarImg: {
+    width: "100%",
+    height: "100%",
   },
-  gridCount: {
+  addressStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 18,
+    paddingBottom: 10,
+    paddingTop: 2,
+  },
+  addressStripText: {
     fontSize: 12,
-    color: theme.muted,
-    fontWeight: "600"
+    fontWeight: "500",
+    color: theme.colors.inkMuted,
+    flexShrink: 1,
+  },
+  searchBarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    gap: 10,
+    marginBottom: 14,
+  },
+  searchInputPill: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: theme.colors.cream,
+    borderRadius: 16,
+    height: 48,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  searchPlaceholder: {
+    flex: 1,
+    fontSize: 13.5,
+    color: theme.colors.inkMuted,
+    fontWeight: "500",
+  },
+  filterSquareBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    backgroundColor: theme.colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    ...theme.shadows.sm,
+  },
+  filterSquareBtnActive: {
+    backgroundColor: theme.colors.primaryDark,
+  },
+  sortScroll: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  sortChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  sortChipActive: {
+    backgroundColor: theme.colors.ink,
+    borderColor: theme.colors.ink,
+  },
+  sortChipText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: theme.colors.inkMuted,
+  },
+  sortChipTextActive: {
+    color: theme.colors.white,
+    fontWeight: "700",
+  },
+  catScroll: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    gap: 8,
+  },
+  catPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.xs,
+  },
+  catPillActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  catPillText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: theme.colors.inkMuted,
+  },
+  catPillTextActive: {
+    color: theme.colors.white,
+    fontWeight: "700",
+  },
+  heroBannerOuter: {
+    marginHorizontal: 16,
+    marginBottom: 22,
+    borderRadius: 24,
+    ...theme.shadows.md,
+  },
+  heroBannerImg: {
+    width: "100%",
+    minHeight: 174,
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: 24,
+    backgroundColor: theme.colors.primaryDark,
+  },
+  heroBannerImageRadius: {
+    borderRadius: 24,
+  },
+  heroScrim: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    justifyContent: "center",
+    backgroundColor: "rgba(92, 30, 10, 0.22)",
+  },
+  heroPillBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: theme.colors.accent,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radius.full,
+    marginBottom: 10,
+  },
+  heroPillBadgeText: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: theme.colors.white,
+    letterSpacing: 0.7,
+  },
+  heroTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: theme.colors.white,
+    letterSpacing: -0.4,
+    maxWidth: "74%",
+    lineHeight: 26,
+  },
+  heroSub: {
+    fontSize: 12.5,
+    color: "rgba(255, 246, 238, 0.92)",
+    marginTop: 5,
+    maxWidth: "70%",
+    lineHeight: 17,
+    fontWeight: "500",
+  },
+  heroCtaBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    backgroundColor: theme.colors.white,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: theme.radius.full,
+    marginTop: 14,
+  },
+  heroCtaText: {
+    fontSize: 12.5,
+    fontWeight: "800",
+    color: theme.colors.primary,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.3,
+  },
+  sectionDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: theme.colors.accent,
+    marginTop: -10,
+  },
+  sectionAction: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: theme.colors.primary,
   },
   listContent: {
-    paddingBottom: 90
+    paddingBottom: 112,
   },
   columnWrapper: {
-    paddingHorizontal: 12,
-    justifyContent: "space-between"
+    paddingHorizontal: 16,
+    justifyContent: "space-between",
+    marginBottom: 14,
   },
   card: {
-    width: "48.5%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    width: "48%",
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#F2EAE1",
-    marginBottom: 12,
+    borderColor: theme.colors.borderLight,
     overflow: "hidden",
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.02,
-    shadowRadius: 5,
-    elevation: 1,
-    justifyContent: "space-between"
+    ...theme.shadows.sm,
+  },
+  imageWrap: {
+    padding: 8,
+    paddingBottom: 0,
   },
   imageBox: {
     position: "relative",
     width: "100%",
-    height: 175,
-    backgroundColor: "#F6F0E8"
+    aspectRatio: 1.04,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: theme.colors.cream,
   },
   productImg: {
     width: "100%",
-    height: "100%"
+    height: "100%",
   },
   heartBtn: {
     position: "absolute",
     top: 8,
     right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(255, 255, 255, 0.94)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2
+    ...theme.shadows.xs,
   },
   heartBtnActive: {
-    backgroundColor: "#FDECEB"
+    backgroundColor: theme.colors.dangerLight,
   },
   shareBtn: {
     position: "absolute",
@@ -1138,310 +1163,188 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
+    backgroundColor: "rgba(255, 255, 255, 0.88)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
-    zIndex: 5
-  },
-  categoryBadge: {
-    position: "absolute",
-    bottom: 6,
-    left: 6,
-    backgroundColor: "rgba(28, 28, 28, 0.85)",
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 4
-  },
-  categoryBadgeText: {
-    fontSize: 10.5,
-    fontWeight: "700",
-    color: "#FFFFFF"
   },
   cardInfo: {
-    padding: 10,
-    flex: 1
+    paddingHorizontal: 11,
+    paddingTop: 9,
+    paddingBottom: 11,
+    flex: 1,
+    justifyContent: "space-between",
   },
-  artisanName: {
-    fontSize: 10.5,
-    fontWeight: "800",
-    color: theme.accent,
-    letterSpacing: 0.5,
-    marginBottom: 2
-  },
-  cardTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: theme.ink,
-    lineHeight: 16,
-    minHeight: 32
-  },
-  priceRow: {
+  metaRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    flexWrap: "wrap",
     gap: 4,
-    marginTop: 6
+    marginBottom: 3,
+  },
+  originText: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: theme.colors.inkMuted,
+    flex: 1,
+  },
+  ratingInline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  ratingNum: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: theme.colors.ink,
+  },
+  cardTitle: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: theme.colors.ink,
+    lineHeight: 18,
+    minHeight: 36,
+  },
+  priceFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 8,
+  },
+  priceCol: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 5,
+    flexWrap: "wrap",
+    flex: 1,
   },
   priceText: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: "800",
-    color: theme.ink
+    color: theme.colors.ink,
+    fontVariant: ["tabular-nums"],
   },
   origPriceText: {
     fontSize: 11,
-    color: "#8F7E70",
+    color: theme.colors.inkLight,
     textDecorationLine: "line-through",
-    marginLeft: 5
+    fontVariant: ["tabular-nums"],
   },
-  stockBadge: {
-    backgroundColor: "#ECFDF5",
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 4,
-    borderWidth: 0.5,
-    borderColor: "#A7F3D0"
-  },
-  stockBadgeText: {
-    fontSize: 10.5,
-    fontWeight: "700",
-    color: "#15803D"
-  },
-  outOfStockBadge: {
-    backgroundColor: "#FFF3E0",
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 4
-  },
-  outOfStockText: {
-    fontSize: 10.5,
-    fontWeight: "700",
-    color: "#E65100"
-  },
-  shippingText: {
-    fontSize: 10.5,
-    color: "#6E5D52",
-    marginTop: 4,
-    fontWeight: "600"
-  },
-  addToCartBtn: {
-    flexDirection: "row",
+  quickAddBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.accent,
-    marginHorizontal: 10,
-    marginBottom: 10,
-    paddingVertical: 8,
-    borderRadius: 12
+    ...theme.shadows.xs,
   },
-  addToCartText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800"
+  footerWrap: {
+    paddingTop: 10,
+    paddingBottom: 24,
   },
-  bottomNav: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 64,
-    backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-    borderTopWidth: 1,
-    borderTopColor: "#F2EAE1",
-    elevation: 8,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.06,
-    shadowRadius: 6
+  trendingSection: {
+    marginBottom: 16,
   },
-  navItem: {
-    alignItems: "center",
-    justifyContent: "center",
-    flex: 1
-  },
-  navLabel: {
-    fontSize: 10,
+  trendingSub: {
+    fontSize: 11.5,
+    color: theme.colors.inkMuted,
     fontWeight: "600",
-    color: theme.muted,
-    marginTop: 2
   },
-  cartBadge: {
-    position: "absolute",
-    top: -4,
-    right: -8,
-    backgroundColor: theme.accent,
-    borderRadius: 9,
-    minWidth: 18,
-    height: 18,
+  trendingScroll: {
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  trendCard: {
+    width: 142,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.sm,
+  },
+  trendImg: {
+    width: "100%",
+    height: 108,
+    borderRadius: 12,
+    marginBottom: 8,
+    backgroundColor: theme.colors.cream,
+  },
+  trendTitle: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: theme.colors.ink,
+    paddingHorizontal: 2,
+  },
+  trendPrice: {
+    fontSize: 13.5,
+    fontWeight: "800",
+    color: theme.colors.primary,
+    marginTop: 2,
+    paddingHorizontal: 2,
+    fontVariant: ["tabular-nums"],
+  },
+  loaderWrap: {
+    paddingVertical: 72,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 3
-  },
-  cartBadgeText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "900"
   },
   toast: {
     position: "absolute",
-    bottom: 92,
+    bottom: 98,
     alignSelf: "center",
-    zIndex: 999,
+    zIndex: 1000,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1C1C1C",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 6
+    backgroundColor: theme.colors.ink,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: theme.radius.full,
+    ...theme.shadows.lg,
   },
   toastText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700"
+    color: theme.colors.white,
+    fontSize: 12.5,
+    fontWeight: "700",
   },
   emptyBox: {
-    padding: 40,
+    paddingVertical: 56,
+    paddingHorizontal: 32,
     alignItems: "center",
-    justifyContent: "center"
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: theme.ink,
-    marginTop: 10
-  },
-  emptyText: {
-    fontSize: 12,
-    color: theme.muted,
-    textAlign: "center",
-    marginTop: 4,
-    lineHeight: 18
+    justifyContent: "center",
   },
   emptyIconCircle: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#F7EFEA",
+    backgroundColor: theme.colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 6
+    marginBottom: 14,
   },
-  emptySuggestedCats: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 14,
-    justifyContent: "center"
-  },
-  emptyCatBtn: {
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E8DDD2"
-  },
-  emptyCatBtnText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: theme.accent
-  },
-  resetFiltersBtn: {
-    marginTop: 16,
-    backgroundColor: theme.accent,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 20
-  },
-  resetFiltersText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800"
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end"
-  },
-  modalContent: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
-    maxHeight: "70%"
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16
-  },
-  modalTitle: {
+  emptyTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: theme.ink
+    color: theme.colors.ink,
+    textAlign: "center",
   },
-  notifCard: {
-    flexDirection: "row",
-    backgroundColor: "#FCF9F8",
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: "#F2EAE1"
-  },
-  notifIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#F7EFEA",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12
-  },
-  notifCardTitle: {
+  emptyText: {
     fontSize: 13,
-    fontWeight: "800",
-    color: theme.ink,
-    marginBottom: 2
+    color: theme.colors.inkMuted,
+    textAlign: "center",
+    marginTop: 6,
+    lineHeight: 19,
   },
-  notifCardMsg: {
-    fontSize: 12,
-    color: theme.muted,
-    lineHeight: 16,
-    marginBottom: 4
-  },
-  notifCardTime: {
-    fontSize: 10,
-    color: "#8F7E70"
-  },
-  notifBadge: {
-    position: "absolute",
-    top: -2,
-    right: -4,
+  resetBtn: {
+    marginTop: 18,
     backgroundColor: theme.colors.primary,
-    borderRadius: 9,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-    borderWidth: 1.5,
-    borderColor: "#FCF9F8"
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: theme.radius.full,
   },
-  notifBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 10.5,
-    fontWeight: "800"
-  }
+  resetBtnText: {
+    color: theme.colors.white,
+    fontSize: 13,
+    fontWeight: "700",
+  },
 });

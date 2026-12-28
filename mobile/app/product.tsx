@@ -22,6 +22,7 @@ import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Speech from "expo-speech";
 import { api, BASE_URL } from "../src/api";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import { addToCart } from "../src/cart";
 import { toggleWishlist, isWishlisted } from "../src/wishlist";
 import { addRecentlyViewed } from "../src/recentlyViewed";
@@ -324,12 +325,7 @@ export default function ProductDetail() {
   };
 
   if (loading) {
-    return (
-      <View style={styles.centerBox}>
-        <ActivityIndicator size="large" color={theme.accent} />
-        <Text style={styles.loadingText}>{t("loadingCraftDetails")}</Text>
-      </View>
-    );
+    return <ArtisanLogoLoader fullscreen size={68} />;
   }
 
   if (!product) {
@@ -879,11 +875,8 @@ export default function ProductDetail() {
             </View>
 
             {loadingArtisan ? (
-              <View style={{ paddingVertical: 30, alignItems: "center" }}>
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-                <Text style={{ marginTop: 8, color: theme.colors.inkMuted, fontSize: 12.5 }}>
-                  Loading verified artisan lineage from database…
-                </Text>
+              <View style={{ paddingVertical: 36, alignItems: "center" }}>
+                <ArtisanLogoLoader size={48} />
               </View>
             ) : (
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
@@ -1102,20 +1095,27 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     position: "absolute",
-    bottom: 12,
+    bottom: 36,
     left: 16,
-    backgroundColor: "rgba(28, 28, 28, 0.85)",
+    backgroundColor: "rgba(28, 25, 23, 0.78)",
     paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8
+    paddingVertical: 6,
+    borderRadius: 9999
   },
   categoryBadgeText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#FFFFFF"
+    color: "#FFFFFF",
+    letterSpacing: 0.3
   },
   body: {
-    padding: 16
+    marginTop: -24,
+    backgroundColor: theme.colors.bg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 18,
+    paddingTop: 22,
+    paddingBottom: 16
   },
   giBanner: {
     flexDirection: "row",

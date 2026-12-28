@@ -5,8 +5,8 @@ import {
   StyleSheet,
   Pressable,
   Image,
-  ScrollView,
-  Modal
+  ImageBackground,
+  Modal,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,26 +18,28 @@ import {
   BottomNavigation,
   EmptyState,
   ErrorState,
-  SkeletonBox,
+  ArtisanLogoLoader,
   StatusBadge,
-  LanguageSelectorModal
+  LanguageSelectorModal,
 } from "../src/components";
 import { useI18n } from "../src/i18n";
 import { subscribeNotifications } from "../src/notifications";
 import { useRoleGuard } from "../src/authGuard";
+
+const SELLER_HERO_MOTIF = require("../assets/seller-hero-motif.jpg");
 
 export default function SellerDashboard() {
   useRoleGuard("seller");
   const { language, t } = useI18n();
   const [more, setMore] = useState(false);
   const [earnings, setEarnings] = useState(false);
-  const [summary, setSummary] = useState<Awaited<ReturnType<typeof api.studioSummary>> | null>(null);
-  const tr = (en:string, te:string) => language === "te" ? te : en;
+  const [summary, setSummary] = useState<Awaited<
+    ReturnType<typeof api.studioSummary>
+  > | null>(null);
+  const tr = (en: string, te: string) => (language === "te" ? te : en);
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [dashboard, setDashboard] = useState<any>(null);
-  const [readiness, setReadiness] = useState<any>(null);
-  const [opportunities, setOpportunities] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -59,22 +61,20 @@ export default function SellerDashboard() {
         return;
       }
 
-      const [dash, read, opps, ords, totals] = await Promise.all([
+      const [dash, ords, totals] = await Promise.all([
         api.sellerDashboard().catch(() => null),
-        api.sellerReadiness().catch(() => null),
-        api.sellerOpportunities().catch(() => null),
         api.orders("seller").catch(() => []),
-        api.studioSummary().catch(() => null)
+        api.studioSummary().catch(() => null),
       ]);
 
       setUser(sess.user);
       setDashboard(dash);
       setSummary(totals);
-      setReadiness(read);
-      setOpportunities(opps);
       setOrders(ords || []);
     } catch (err: any) {
-      setErrorMessage(err?.detail || err?.message || "Failed to load dashboard data.");
+      setErrorMessage(
+        err?.detail || err?.message || "Failed to load dashboard data."
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -92,17 +92,19 @@ export default function SellerDashboard() {
     loadData();
   };
 
-  const artisanName = user?.name || user?.full_name || (language === "te" ? "మాస్టర్ శిల్పి" : "Master Artisan");
-  const craftSpecialty = user?.craft || user?.craft_specialization || "Handcrafted Heritage";
-  const artisanInitials = artisanName
-    .split(" ")
-    .filter(Boolean)
-    .map((w: string) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const artisanName =
+    user?.name ||
+    user?.full_name ||
+    (language === "te" ? "మాస్టర్ శిల్పి" : "Artisan");
+  const firstName = String(artisanName).split(" ")[0];
+  const locationOrCraft =
+    user?.city ||
+    user?.district ||
+    user?.craft ||
+    user?.craft_specialization ||
+    "Handcrafted Heritage";
 
-  const totalRevenue = dashboard?.total_revenue ?? 0;
+  const totalRevenue = Number(summary?.sales ?? dashboard?.total_revenue ?? 0);
   const unitsSold = dashboard?.units_sold ?? 0;
   const totalViews = dashboard?.total_views ?? 0;
   const totalEnquiries = dashboard?.total_enquiries ?? 0;
@@ -111,7 +113,7 @@ export default function SellerDashboard() {
     processing: 0,
     shipped: 0,
     delivered: 0,
-    cancelled: 0
+    cancelled: 0,
   };
   const productPerformance = dashboard?.product_performance || [];
 
@@ -127,7 +129,7 @@ export default function SellerDashboard() {
     return s === "CONFIRMED" || s === "PROCESSING" || s === "PENDING";
   });
 
-  const hasValidAvatar = Boolean(user?.avatar_url && !String(user.avatar_url).includes(".svg"));
+  const openOrderCount = summary?.open_orders ?? pendingOrders.length;
 
   return (
     <View style={styles.root}>
@@ -143,141 +145,179 @@ export default function SellerDashboard() {
           onClose={() => setLangModalVisible(false)}
         />
 
-        {/* Clean Artisan Studio Header */}
-        <View style={styles.cleanHeader}>
-          <View style={styles.headerLeft}>
-            <Pressable
-              onPress={() => router.push("/seller-profile" as any)}
-              style={({ pressed }) => [styles.avatarWrap, pressed && { opacity: 0.8 }]}
-              hitSlop={8}
-            >
-              {hasValidAvatar ? (
-                <Image
-                  source={{ uri: user.avatar_url }}
-                  style={styles.headerAvatar}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={styles.headerAvatarFallback}>
-                  <Text style={styles.headerAvatarInitials}>{artisanInitials || "A"}</Text>
-                </View>
-              )}
-              <View style={styles.onlineDot} />
-            </Pressable>
-            <View style={styles.headerTitleBox}>
-              <View style={styles.headerNameRow}>
-                <Text style={styles.headerGreeting}>
-                  {language === "te" ? "నమస్కారం," : "Studio of"}
-                </Text>
-                <Text style={styles.headerName} numberOfLines={1}>{artisanName}</Text>
-              </View>
-              <View style={styles.headerSubRow}>
-                <Ionicons name="leaf-outline" size={12} color={theme.colors.primary} />
-                <Text style={styles.headerSub} numberOfLines={1}>
-                  {craftSpecialty}
-                </Text>
+        {/* Editorial Studio Header */}
+        <View style={styles.topHeader}>
+          <Pressable
+            style={styles.headerLeft}
+            onPress={() => router.push("/seller-profile" as any)}
+          >
+            <View style={styles.titleRow}>
+              <Text style={styles.studioTitle}>Artisan Studio</Text>
+              <View style={styles.studioPill}>
+                <Text style={styles.studioPillText}>STUDIO</Text>
               </View>
             </View>
-          </View>
+            <Text style={styles.greetingSub} numberOfLines={1}>
+              {tr(`Namaste, ${firstName}`, `నమస్కారం, ${firstName}`)} • {locationOrCraft}
+            </Text>
+          </Pressable>
 
-          <View style={styles.headerRightActions}>
+          <View style={styles.headerRight}>
             <Pressable
-              style={({ pressed }) => [styles.headerLangPill, pressed && { opacity: 0.75 }]}
+              style={({ pressed }) => [styles.langPill, pressed && { opacity: 0.78 }]}
               onPress={() => setLangModalVisible(true)}
               hitSlop={6}
             >
-              <Ionicons name="globe-outline" size={14} color={theme.colors.primary} />
-              <Text style={styles.headerLangText}>
-                {language === "te" ? "తెలుగు" : language === "hi" ? "हिन्दी" : "EN"}
+              <Ionicons name="globe-outline" size={14} color={theme.colors.ink} />
+              <Text style={styles.langPillText}>
+                {language === "te"
+                  ? "తెలుగు"
+                  : language === "hi"
+                  ? "हिन्दी"
+                  : language === "ta"
+                  ? "தமிழ்"
+                  : language === "bn"
+                  ? "বাংলা"
+                  : "EN / తె"}
               </Text>
             </Pressable>
 
             <Pressable
-              style={({ pressed }) => [styles.headerIconBtn, pressed && { opacity: 0.75 }]}
+              style={({ pressed }) => [styles.bellBtn, pressed && { opacity: 0.78 }]}
               onPress={() => router.push("/notifications")}
               hitSlop={6}
+              accessibilityLabel="Notifications"
             >
-              <Ionicons name="notifications-outline" size={19} color={theme.colors.ink} />
-              {unreadNotifs > 0 && (
-                <View style={styles.cleanNotifBadge}>
-                  <Text style={styles.cleanNotifBadgeText}>
-                    {unreadNotifs > 99 ? "99+" : unreadNotifs}
-                  </Text>
-                </View>
-              )}
+              <Ionicons
+                name="notifications-outline"
+                size={20}
+                color={theme.colors.ink}
+              />
+              {unreadNotifs > 0 && <View style={styles.bellAmberDot} />}
             </Pressable>
           </View>
         </View>
 
         {loading && !refreshing ? (
-          <View style={styles.loadingContainer}>
-            <SkeletonBox height={128} borderRadius={24} style={{ marginBottom: 16 }} />
-            <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
-              <SkeletonBox height={108} style={{ flex: 1 }} borderRadius={20} />
-              <SkeletonBox height={108} style={{ flex: 1 }} borderRadius={20} />
-            </View>
-            <SkeletonBox height={108} borderRadius={20} style={{ marginBottom: 16 }} />
+          <View style={styles.loaderWrap}>
+            <ArtisanLogoLoader size={66} />
           </View>
         ) : errorMessage ? (
           <ErrorState message={errorMessage} onRetry={loadData} />
         ) : (
           <>
+            {/* Bespoke Terracotta Craft-Motif Gemini Live Hero Card */}
             <Pressable
-              style={({ pressed }) => [styles.chatCard, pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] }]}
-              onPress={() => router.push({ pathname: "/seller-ai", params: { talk: "1" } })}
+              style={({ pressed }) => [
+                styles.heroOuter,
+                pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
+              ]}
+              onPress={() =>
+                router.push({ pathname: "/seller-ai", params: { talk: "1" } })
+              }
             >
-              <View style={styles.chatTopRow}>
-                <View style={styles.chatIconCircle}>
-                  <Ionicons name="mic-outline" size={26} color="#FFFFFF" />
+              <ImageBackground
+                source={SELLER_HERO_MOTIF}
+                style={styles.heroCard}
+                imageStyle={styles.heroCardRadius}
+                resizeMode="cover"
+              >
+                <View style={styles.heroTopRow}>
+                  <View style={styles.heroMicBadge}>
+                    <Ionicons name="mic-outline" size={22} color="#FFFFFF" />
+                  </View>
+                  <Text style={styles.heroHeadline} numberOfLines={2}>
+                    {tr("Gemini Live · Talk to List", "జెమిని లైవ్ · మాట్లాడి లిస్ట్ చేయండి")}
+                  </Text>
                 </View>
-                <View style={styles.chatLivePill}>
-                  <View style={styles.chatLiveDot} />
-                  <Text style={styles.chatLiveText}>{tr("GEMINI LIVE", "జెమిని లైవ్")}</Text>
-                </View>
-              </View>
-              <Text style={styles.chatTitle}>{tr("Ask AI", "AI ని అడగండి")}</Text>
-              <Text style={styles.chatSubtitle}>
-                {tr(
-                  "Talk about your craft, prices or orders.",
-                  "మీ వస్తువు, ధర, ఆర్డర్ల గురించి మాట్లాడండి."
-                )}
-              </Text>
-              <View style={styles.chatCtaRow}>
-                <Text style={styles.chatCtaText}>
-                  {tr("Start Voice Studio", "వాయిస్ స్టూడియో ప్రారంభించండి")}
+
+                <Text style={styles.heroDesc}>
+                  {tr(
+                    "Add photo & speak to auto-fill details",
+                    "ఫోటో పెట్టి మాట్లాడితే వివరాలు ఆటో-ఫిల్ అవుతాయి"
+                  )}
                 </Text>
-                <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
-              </View>
+
+                <View style={styles.heroBottomRow}>
+                  <View style={styles.heroStartPill}>
+                    <Ionicons
+                      name="camera-outline"
+                      size={15}
+                      color={theme.colors.white}
+                    />
+                    <Text style={styles.heroStartText}>
+                      {tr("Start Listing →", "లిస్టింగ్ ప్రారంభించండి →")}
+                    </Text>
+                  </View>
+
+                  <View style={styles.heroArrowCircle}>
+                    <Ionicons
+                      name="arrow-forward"
+                      size={18}
+                      color={theme.colors.primary}
+                    />
+                  </View>
+                </View>
+              </ImageBackground>
             </Pressable>
 
-            <View style={styles.shortcuts}>
-              {([
-                ["camera-outline", tr("Sell product", "వస్తువు అమ్మండి"), tr("Photo & AI", "ఫోటో & AI"), () => router.push("/seller-ai")],
-                ["bag-handle-outline", tr("My orders", "నా ఆర్డర్లు"), `${pendingOrders.length} ${tr("open", "పెండింగ్")}`, () => router.push("/seller-orders")],
-                ["cube-outline", tr("My products", "నా వస్తువులు"), `${productPerformance.length || 0} ${tr("items", "వస్తువులు")}`, () => router.push("/seller-products")],
-                ["wallet-outline", tr("My earnings", "నా ఆదాయం"), `₹${Number(summary?.sales ?? totalRevenue).toLocaleString("en-IN")}`, () => setEarnings((v) => !v)]
-              ] as const).map(([icon, label, meta, action]) => (
+            {/* 2x2 Clean Horizontal Action Tiles */}
+            <View style={styles.quickGrid}>
+              {(
+                [
+                  [
+                    "camera-outline",
+                    tr("Sell product", "వస్తువు అమ్మండి"),
+                    () => router.push("/seller-ai"),
+                  ],
+                  [
+                    "cube-outline",
+                    tr("My orders", "నా ఆర్డర్లు"),
+                    () => router.push("/seller-orders"),
+                  ],
+                  [
+                    "grid-outline",
+                    tr("My products", "నా వస్తువులు"),
+                    () => router.push("/seller-products"),
+                  ],
+                  [
+                    "wallet-outline",
+                    tr("My earnings", "నా ఆదాయం"),
+                    () => setEarnings((v) => !v),
+                  ],
+                ] as const
+              ).map(([icon, label, action]) => (
                 <Pressable
                   key={label}
-                  style={({ pressed }) => [styles.shortcut, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
+                  style={({ pressed }) => [
+                    styles.quickTile,
+                    pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+                  ]}
                   onPress={action}
                 >
-                  <View style={styles.shortcutIconBox}>
-                    <Ionicons name={icon} size={22} color={theme.colors.primary} />
+                  <View style={styles.quickTileIcon}>
+                    <Ionicons
+                      name={icon}
+                      size={20}
+                      color={theme.colors.primary}
+                    />
                   </View>
-                  <View>
-                    <Text style={styles.shortLabel}>{label}</Text>
-                    <Text style={styles.shortMeta} numberOfLines={1}>{meta}</Text>
-                  </View>
+                  <Text style={styles.quickTileLabel} numberOfLines={1}>
+                    {label}
+                  </Text>
                 </Pressable>
               ))}
             </View>
 
+            {/* Optional Expanded Earnings Breakdown */}
             {earnings && (
-              <View style={styles.earnings}>
+              <View style={styles.earningsCard}>
                 {!summary ? (
                   <Text style={styles.earningsNote}>
-                    {tr("Pull to refresh sales.", "అమ్మకాల కోసం రిఫ్రెష్ చేయండి.")}
+                    {tr(
+                      "Pull to refresh sales summary.",
+                      "అమ్మకాల వివరాల కోసం రిఫ్రెష్ చేయండి."
+                    )}
                   </Text>
                 ) : (
                   <>
@@ -285,27 +325,43 @@ export default function SellerDashboard() {
                       <Text style={styles.earningsHeading}>
                         {tr("Earnings Summary", "ఆదాయ వివరాలు")}
                       </Text>
-                      <Ionicons name="shield-checkmark-outline" size={16} color={theme.colors.success} />
+                      <Ionicons
+                        name="shield-checkmark-outline"
+                        size={16}
+                        color={theme.colors.success}
+                      />
                     </View>
                     <View style={styles.earningsRow}>
-                      <Text style={styles.earningsKey}>{tr("Delivered sales", "డెలివరీ అయిన అమ్మకాలు")}</Text>
-                      <Text style={styles.earningsValPrimary}>₹{Number(summary.sales).toLocaleString("en-IN")}</Text>
+                      <Text style={styles.earningsKey}>
+                        {tr("Delivered sales", "డెలివరీ అయిన అమ్మకాలు")}
+                      </Text>
+                      <Text style={styles.earningsValPrimary}>
+                        ₹{Number(summary.sales).toLocaleString("en-IN")}
+                      </Text>
                     </View>
                     <View style={styles.earningsDivider} />
                     <View style={styles.earningsRow}>
-                      <Text style={styles.earningsKey}>{tr("Open orders", "పూర్తి కావాల్సినవి")}</Text>
-                      <Text style={styles.earningsVal}>{summary.open_orders}</Text>
-                    </View>
-                    <View style={styles.earningsRow}>
-                      <Text style={styles.earningsKey}>{tr("Delivered", "డెలివరీ అయినవి")}</Text>
+                      <Text style={styles.earningsKey}>
+                        {tr("Delivered orders", "డెలివరీ అయినవి")}
+                      </Text>
                       <Text style={styles.earningsVal}>{summary.delivered}</Text>
                     </View>
                     <View style={styles.earningsRow}>
-                      <Text style={styles.earningsKey}>{tr("Estimated profit", "అంచనా లాభం")}</Text>
-                      <Text style={[styles.earningsVal, { color: theme.colors.success }]}>
+                      <Text style={styles.earningsKey}>
+                        {tr("Estimated profit", "అంచనా లాభం")}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.earningsVal,
+                          { color: theme.colors.success },
+                        ]}
+                      >
                         {summary.estimated_profit == null
                           ? tr("Missing costs", "ఖర్చులు తెలియవు")
-                          : "₹" + Number(summary.estimated_profit).toLocaleString("en-IN")}
+                          : "₹" +
+                            Number(summary.estimated_profit).toLocaleString(
+                              "en-IN"
+                            )}
                       </Text>
                     </View>
                     <Text style={styles.earningsNote}>
@@ -319,13 +375,167 @@ export default function SellerDashboard() {
               </View>
             )}
 
+            {/* Always-Visible "Today at a glance" KPI Section */}
+            <Text style={styles.sectionHeading}>
+              {tr("Today at a glance", "ఈరోజు వివరాలు")}
+            </Text>
+            <View style={styles.kpiRow}>
+              <Pressable
+                style={({ pressed }) => [styles.kpiCard, pressed && { opacity: 0.9 }]}
+                onPress={() => setEarnings((v) => !v)}
+              >
+                <Text style={styles.kpiValue} numberOfLines={1}>
+                  ₹{totalRevenue.toLocaleString("en-IN")}
+                </Text>
+                <View style={styles.kpiFooter}>
+                  <Text style={styles.kpiLabel}>{tr("Sales", "అమ్మకాలు")}</Text>
+                  <View style={styles.kpiBadgeGreen}>
+                    <Text style={styles.kpiBadgeGreenText}>
+                      {unitsSold} {tr("sold", "అమ్మినవి")}
+                    </Text>
+                  </View>
+                </View>
+              </Pressable>
+
+              <Pressable
+                style={({ pressed }) => [styles.kpiCard, pressed && { opacity: 0.9 }]}
+                onPress={() => router.push("/seller-orders")}
+              >
+                <Text style={styles.kpiValue}>{openOrderCount}</Text>
+                <View style={styles.kpiFooter}>
+                  <Text style={styles.kpiLabel}>
+                    {tr("Open Orders", "ఆర్డర్లు")}
+                  </Text>
+                  <View
+                    style={[
+                      styles.kpiBadgeGreen,
+                      openOrderCount === 0 && styles.kpiBadgeNeutral,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.kpiBadgeGreenText,
+                        openOrderCount === 0 && styles.kpiBadgeNeutralText,
+                      ]}
+                    >
+                      {openOrderCount > 0
+                        ? `${openOrderCount} ${tr("active", "పెండింగ్")}`
+                        : tr("All clear", "పూర్తి")}
+                    </Text>
+                  </View>
+                </View>
+              </Pressable>
+            </View>
+
+            {/* Always-Visible Recent Creations Section */}
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionHeadingFlush}>
+                {tr("Recent Creations", "ఇటీవలి కళాఖండాలు")}
+              </Text>
+              <Pressable
+                onPress={() => router.push("/seller-products")}
+                hitSlop={8}
+              >
+                <Text style={styles.sectionLink}>
+                  {tr("See all", "అన్నీ చూడండి")}
+                </Text>
+              </Pressable>
+            </View>
+
+            {productPerformance.length === 0 ? (
+              <Pressable
+                style={styles.emptyCraftBox}
+                onPress={() => router.push("/seller-ai")}
+              >
+                <View style={styles.emptyCraftIcon}>
+                  <Ionicons
+                    name="sparkles-outline"
+                    size={22}
+                    color={theme.colors.primary}
+                  />
+                </View>
+                <Text style={styles.emptyCraftTitle}>
+                  {tr("List your first craft", "మొదటి వస్తువుని లిస్ట్ చేయండి")}
+                </Text>
+                <Text style={styles.emptyCraftText}>
+                  {tr(
+                    "Take a photo and talk to Gemini Live to publish in seconds.",
+                    "ఫోటో తీసి Gemini Live తో మాట్లాడి క్షణాల్లో పబ్లిష్ చేయండి."
+                  )}
+                </Text>
+              </Pressable>
+            ) : (
+              <View style={styles.creationsList}>
+                {productPerformance.slice(0, 3).map((prod: any) => {
+                  const isLive = Number(prod.stock ?? 1) > 0;
+                  return (
+                    <Pressable
+                      key={prod.product_id}
+                      style={({ pressed }) => [
+                        styles.creationCard,
+                        pressed && { opacity: 0.9 },
+                      ]}
+                      onPress={() => router.push("/seller-products")}
+                    >
+                      <Image
+                        source={{
+                          uri:
+                            prod.enhanced_image_url ||
+                            prod.image_url ||
+                            "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400",
+                        }}
+                        style={styles.creationThumb}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.creationBody}>
+                        <Text style={styles.creationTitle} numberOfLines={1}>
+                          {prod.title}
+                        </Text>
+                        <Text style={styles.creationPrice}>
+                          ₹{Number(prod.price || 0).toLocaleString("en-IN")}
+                        </Text>
+                      </View>
+                      <View style={styles.creationRight}>
+                        <View
+                          style={[
+                            styles.statusPill,
+                            isLive ? styles.statusLive : styles.statusPending,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.statusPillText,
+                              isLive
+                                ? styles.statusLiveText
+                                : styles.statusPendingText,
+                            ]}
+                          >
+                            {isLive ? "LIVE" : "OUT"}
+                          </Text>
+                        </View>
+                        <Text style={styles.creationSubMeta}>
+                          {prod.views ?? 0} {tr("views", "వ్యూస్")}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+
+            {/* Studio Tools Toggle & Sign Out */}
             <View style={styles.moreRow}>
               <Pressable
-                style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.75 }]}
+                style={({ pressed }) => [
+                  styles.moreBtn,
+                  pressed && { opacity: 0.75 },
+                ]}
                 onPress={() => setMore((v) => !v)}
               >
                 <Text style={styles.moreBtnText}>
-                  {more ? tr("Hide tools", "దాచు") : tr("More studio tools", "ఇతర సదుపాయాలు")}
+                  {more
+                    ? tr("Hide studio tools", "దాచు")
+                    : tr("More studio tools", "ఇతర స్టూడియో సదుపాయాలు")}
                 </Text>
                 <Ionicons
                   name={more ? "chevron-up" : "chevron-down"}
@@ -333,241 +543,125 @@ export default function SellerDashboard() {
                   color={theme.colors.primary}
                 />
               </Pressable>
+
               <Pressable
                 accessibilityLabel="Sign out"
-                style={({ pressed }) => [styles.signOutIconBtn, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [
+                  styles.signOutIconBtn,
+                  pressed && { opacity: 0.7 },
+                ]}
                 hitSlop={10}
                 onPress={() => setSignOutModalVisible(true)}
               >
-                <Ionicons name="log-out-outline" size={20} color={theme.colors.primary} />
+                <Ionicons
+                  name="log-out-outline"
+                  size={19}
+                  color={theme.colors.primary}
+                />
               </Pressable>
             </View>
 
             {more && (
               <>
-                {/* Studio Revenue & Growth Card */}
-                <View style={styles.revenueCard}>
-                  <View style={styles.revenueTopRow}>
-                    <View>
-                      <Text style={styles.revenueLabel}>
-                        {language === "te" ? "మొత్తం ఆదాయం" : "STUDIO REVENUE"}
-                      </Text>
-                      <Text style={styles.revenueValue}>₹{totalRevenue.toLocaleString("en-IN")}</Text>
-                    </View>
-                    <View style={styles.revenueBadge}>
-                      <Ionicons name="sparkles" size={13} color={theme.colors.success} />
-                      <Text style={styles.revenueBadgeText}>
-                        {unitsSold} {language === "te" ? "అమ్మకాలు" : "Crafts Sold"}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.metricsStrip}>
-                    <Pressable
-                      style={styles.metricPill}
-                      onPress={() => router.push("/seller-orders")}
-                    >
-                      <Text style={styles.metricPillNumber}>{pendingOrders.length}</Text>
-                      <Text style={styles.metricPillLabel}>
-                        {language === "te" ? "పెండింగ్ ఆర్డర్లు" : "Pending"}
-                      </Text>
-                    </Pressable>
-
-                    <View style={styles.metricPillDivider} />
-
-                    <Pressable
-                      style={styles.metricPill}
-                      onPress={() => router.push("/seller-enquiries")}
-                    >
-                      <Text style={styles.metricPillNumber}>{totalEnquiries}</Text>
-                      <Text style={styles.metricPillLabel}>
-                        {language === "te" ? "ఎంక్వైరీలు" : "Inquiries"}
-                      </Text>
-                    </Pressable>
-
-                    <View style={styles.metricPillDivider} />
-
-                    <View style={styles.metricPill}>
-                      <Text style={styles.metricPillNumber}>{totalViews}</Text>
-                      <Text style={styles.metricPillLabel}>
-                        {language === "te" ? "క్రాఫ్ట్ వ్యూస్" : "Craft Views"}
-                      </Text>
-                    </View>
+                <View style={styles.metricsStripCard}>
+                  <Pressable
+                    style={styles.metricPill}
+                    onPress={() => router.push("/seller-orders")}
+                  >
+                    <Text style={styles.metricPillNumber}>
+                      {pendingOrders.length}
+                    </Text>
+                    <Text style={styles.metricPillLabel}>
+                      {tr("Pending", "పెండింగ్")}
+                    </Text>
+                  </Pressable>
+                  <View style={styles.metricPillDivider} />
+                  <Pressable
+                    style={styles.metricPill}
+                    onPress={() => router.push("/seller-enquiries")}
+                  >
+                    <Text style={styles.metricPillNumber}>
+                      {totalEnquiries}
+                    </Text>
+                    <Text style={styles.metricPillLabel}>
+                      {tr("Inquiries", "ఎంక్వైరీలు")}
+                    </Text>
+                  </Pressable>
+                  <View style={styles.metricPillDivider} />
+                  <View style={styles.metricPill}>
+                    <Text style={styles.metricPillNumber}>{totalViews}</Text>
+                    <Text style={styles.metricPillLabel}>
+                      {tr("Craft Views", "వ్యూస్")}
+                    </Text>
                   </View>
                 </View>
 
-                {/* Quick Studio Actions */}
-                <View style={styles.actionGrid}>
-                  <Pressable
-                    style={({ pressed }) => [styles.actionCardPrimary, pressed && { opacity: 0.9 }]}
-                    onPress={() => router.push("/seller-ai")}
-                  >
-                    <View style={styles.actionCardIconBox}>
-                      <Ionicons name="sparkles" size={18} color="#FFFFFF" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.actionPrimaryTitle}>
-                        {language === "te" ? "AI క్రాఫ్ట్ స్టూడియో" : "AI Craft Studio"}
-                      </Text>
-                      <Text style={styles.actionPrimarySub}>
-                        {language === "te" ? "ఫోటో & వాయిస్ లిస్టింగ్" : "Photo & voice listing"}
-                      </Text>
-                    </View>
-                  </Pressable>
-
-                  <Pressable
-                    style={({ pressed }) => [styles.actionCardSecondary, pressed && { opacity: 0.85 }]}
-                    onPress={() => router.push("/seller-products")}
-                  >
-                    <View style={styles.actionCardSecondaryIconBox}>
-                      <Ionicons name="cube-outline" size={18} color={theme.colors.primary} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.actionSecondaryTitle}>
-                        {language === "te" ? "నా కళాఖండాలు" : "My Creations"}
-                      </Text>
-                      <Text style={styles.actionSecondarySub}>
-                        {language === "te" ? "వస్తువులు & ధరలు" : "Catalog & pricing"}
-                      </Text>
-                    </View>
-                  </Pressable>
-                </View>
-
-                {/* Order Fulfillment Pipeline */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>
-                    {language === "te" ? "ఆర్డర్ డెలివరీ స్థితి" : "Fulfillment Pipeline"}
+                  <Text style={styles.sectionHeadingFlush}>
+                    {tr("Fulfillment Pipeline", "ఆర్డర్ డెలివరీ స్థితి")}
                   </Text>
-                  <Pressable onPress={() => router.push("/seller-orders")} hitSlop={8}>
+                  <Pressable
+                    onPress={() => router.push("/seller-orders")}
+                    hitSlop={8}
+                  >
                     <Text style={styles.sectionLink}>
-                      {language === "te" ? "అన్నీ చూడండి →" : "View All →"}
+                      {tr("View All →", "అన్నీ చూడండి →")}
                     </Text>
                   </Pressable>
                 </View>
 
                 <View style={styles.pipelineCard}>
-                  <View style={styles.stageItem}>
-                    <View style={[styles.stageBadge, { backgroundColor: theme.colors.primaryLight }]}>
-                      <Text style={[styles.stageCount, { color: theme.colors.primary }]}>
-                        {deliveryStatus.confirmed ?? 0}
-                      </Text>
-                    </View>
-                    <Text style={styles.stageName} numberOfLines={1}>
-                      {language === "te" ? "ధృవీకరణ" : "Confirmed"}
-                    </Text>
-                  </View>
-
-                  <View style={styles.stageItem}>
-                    <View style={[styles.stageBadge, { backgroundColor: theme.colors.warningLight }]}>
-                      <Text style={[styles.stageCount, { color: theme.colors.warning }]}>
-                        {deliveryStatus.processing ?? 0}
-                      </Text>
-                    </View>
-                    <Text style={styles.stageName} numberOfLines={1}>
-                      {language === "te" ? "ప్యాకింగ్" : "Packed"}
-                    </Text>
-                  </View>
-
-                  <View style={styles.stageItem}>
-                    <View style={[styles.stageBadge, { backgroundColor: "#EEF2FF" }]}>
-                      <Text style={[styles.stageCount, { color: "#3730A3" }]}>
-                        {deliveryStatus.shipped ?? 0}
-                      </Text>
-                    </View>
-                    <Text style={styles.stageName} numberOfLines={1}>
-                      {language === "te" ? "రవాణా" : "Dispatched"}
-                    </Text>
-                  </View>
-
-                  <View style={styles.stageItem}>
-                    <View style={[styles.stageBadge, { backgroundColor: theme.colors.successLight }]}>
-                      <Text style={[styles.stageCount, { color: theme.colors.success }]}>
-                        {deliveryStatus.delivered ?? 0}
-                      </Text>
-                    </View>
-                    <Text style={styles.stageName} numberOfLines={1}>
-                      {language === "te" ? "చేరింది" : "Delivered"}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Craft Performance */}
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>
-                    {language === "te" ? "కళాఖండాల పనితీరు" : "Craft Performance"}
-                  </Text>
-                  <Pressable onPress={() => router.push("/seller-products")} hitSlop={8}>
-                    <Text style={styles.sectionLink}>
-                      {language === "te" ? "అన్నీ చూడండి" : "All Crafts"}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                {productPerformance.length === 0 ? (
-                  <View style={styles.emptyCraftBox}>
-                    <Ionicons name="sparkles-outline" size={24} color={theme.colors.primary} style={{ marginBottom: 6 }} />
-                    <Text style={styles.emptyCraftText}>
-                      {language === "te"
-                        ? "ఇంకా హస్తకళల పనితీరు సమాచారం లేదు. AI తో కొత్త హస్తకళను సృష్టించండి."
-                        : "No crafts listed yet. Create your first piece with AI to track views and earnings."}
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={styles.perfList}>
-                    {productPerformance.slice(0, 4).map((prod: any) => (
-                      <Pressable
-                        key={prod.product_id}
-                        style={({ pressed }) => [styles.perfCard, pressed && { opacity: 0.85 }]}
-                        onPress={() => router.push("/seller-products")}
+                  {[
+                    {
+                      label: tr("Confirmed", "ధృవీకరణ"),
+                      val: deliveryStatus.confirmed ?? 0,
+                      bg: theme.colors.primaryLight,
+                      color: theme.colors.primary,
+                    },
+                    {
+                      label: tr("Packed", "ప్యాకింగ్"),
+                      val: deliveryStatus.processing ?? 0,
+                      bg: theme.colors.warningLight,
+                      color: theme.colors.warning,
+                    },
+                    {
+                      label: tr("Shipped", "రవాణా"),
+                      val: deliveryStatus.shipped ?? 0,
+                      bg: theme.colors.infoLight,
+                      color: theme.colors.info,
+                    },
+                    {
+                      label: tr("Delivered", "చేరింది"),
+                      val: deliveryStatus.delivered ?? 0,
+                      bg: theme.colors.successLight,
+                      color: theme.colors.success,
+                    },
+                  ].map((st) => (
+                    <View key={st.label} style={styles.stageItem}>
+                      <View
+                        style={[styles.stageBadge, { backgroundColor: st.bg }]}
                       >
-                        <Image
-                          source={{
-                            uri:
-                              prod.image_url ||
-                              "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400"
-                          }}
-                          style={styles.perfThumb}
-                          resizeMode="cover"
-                        />
-                        <View style={styles.perfBody}>
-                          <View style={styles.perfTitleRow}>
-                            <Text style={styles.perfTitle} numberOfLines={1}>
-                              {prod.title}
-                            </Text>
-                            <Text style={styles.perfPrice}>
-                              ₹{Number(prod.price || 0).toLocaleString("en-IN")}
-                            </Text>
-                          </View>
+                        <Text style={[styles.stageCount, { color: st.color }]}>
+                          {st.val}
+                        </Text>
+                      </View>
+                      <Text style={styles.stageName} numberOfLines={1}>
+                        {st.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
 
-                          <View style={styles.perfMetaRow}>
-                            <View style={styles.perfMetricChip}>
-                              <Ionicons name="eye-outline" size={12} color={theme.colors.inkMuted} />
-                              <Text style={styles.perfMetricText}>{prod.views ?? 0} views</Text>
-                            </View>
-                            <View style={styles.perfMetricChip}>
-                              <Ionicons name="cube-outline" size={12} color={theme.colors.inkMuted} />
-                              <Text style={styles.perfMetricText}>{prod.units_sold ?? 0} sold</Text>
-                            </View>
-                            <View style={styles.perfStockChip}>
-                              <Text style={styles.perfStockText}>
-                                {prod.stock} {language === "te" ? "స్టాక్" : "in stock"}
-                              </Text>
-                            </View>
-                          </View>
-                        </View>
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-
-                {/* Recent Orders */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>
-                    {language === "te" ? "ఇటీవలి ఆర్డర్లు" : "Recent Orders"}
+                  <Text style={styles.sectionHeadingFlush}>
+                    {tr("Recent Orders", "ఇటీవలి ఆర్డర్లు")}
                   </Text>
-                  <Pressable onPress={() => router.push("/seller-orders")} hitSlop={8}>
+                  <Pressable
+                    onPress={() => router.push("/seller-orders")}
+                    hitSlop={8}
+                  >
                     <Text style={styles.sectionLink}>
-                      {language === "te" ? "ఆర్డర్ల జాబితా →" : "Order List →"}
+                      {tr("Order List →", "జాబితా →")}
                     </Text>
                   </Pressable>
                 </View>
@@ -585,24 +679,35 @@ export default function SellerDashboard() {
                     {orders.slice(0, 3).map((ord) => (
                       <Pressable
                         key={ord.id}
-                        style={({ pressed }) => [styles.orderCard, pressed && { opacity: 0.85 }]}
+                        style={({ pressed }) => [
+                          styles.orderCard,
+                          pressed && { opacity: 0.88 },
+                        ]}
                         onPress={() => router.push("/seller-orders")}
                       >
                         <View style={styles.orderTop}>
                           <View style={{ flex: 1, marginRight: 8 }}>
                             <Text style={styles.orderId}>Order #{ord.id}</Text>
                             <Text style={styles.orderTitle} numberOfLines={1}>
-                              {ord.product_title || `Handcrafted Item #${ord.product_id}`}
+                              {ord.product_title ||
+                                `Handcrafted Item #${ord.product_id}`}
                             </Text>
                           </View>
-                          <StatusBadge status={ord.status || "CONFIRMED"} type="order" />
+                          <StatusBadge
+                            status={ord.status || "CONFIRMED"}
+                            type="order"
+                          />
                         </View>
-
                         <View style={styles.orderBottom}>
                           <View style={styles.orderBuyerRow}>
-                            <Ionicons name="person-outline" size={12} color={theme.colors.inkMuted} />
+                            <Ionicons
+                              name="person-outline"
+                              size={12}
+                              color={theme.colors.inkMuted}
+                            />
                             <Text style={styles.orderBuyer} numberOfLines={1}>
-                              {ord.buyer_name || "Verified Patron"} (×{ord.quantity || 1})
+                              {ord.buyer_name || "Verified Patron"} (×
+                              {ord.quantity || 1})
                             </Text>
                           </View>
                           <Text style={styles.orderPrice}>
@@ -619,10 +724,9 @@ export default function SellerDashboard() {
         )}
       </Screen>
 
-      {/* Pinned Floating Bottom Navigation */}
       <BottomNavigation role="seller" />
 
-      {/* Sign-Out Confirmation Modal */}
+      {/* Sign-Out Modal */}
       <Modal
         visible={signOutModalVisible}
         transparent
@@ -636,24 +740,34 @@ export default function SellerDashboard() {
         >
           <Pressable style={styles.signOutModal} onPress={() => {}}>
             <View style={styles.signOutIconCircle}>
-              <Ionicons name="log-out-outline" size={28} color={theme.colors.danger} />
+              <Ionicons
+                name="log-out-outline"
+                size={26}
+                color={theme.colors.danger}
+              />
             </View>
             <Text style={styles.signOutModalTitle}>Sign out of Studio?</Text>
             <Text style={styles.signOutModalBody}>
-              You'll be taken back to the Buyer Marketplace. Your studio catalog and orders stay completely safe.
+              You'll be taken back to the Buyer Marketplace. Your studio catalog
+              and orders stay safe.
             </Text>
             <View style={styles.signOutModalActions}>
               <Pressable
-                style={({ pressed }) => [styles.signOutCancelBtn, pressed && { opacity: 0.8 }]}
+                style={({ pressed }) => [
+                  styles.signOutCancelBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
                 onPress={() => setSignOutModalVisible(false)}
               >
                 <Text style={styles.signOutCancelText}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={({ pressed }) => [styles.signOutConfirmBtn, pressed && { opacity: 0.9 }]}
+                style={({ pressed }) => [
+                  styles.signOutConfirmBtn,
+                  pressed && { opacity: 0.9 },
+                ]}
                 onPress={doSignOut}
               >
-                <Ionicons name="log-out-outline" size={15} color="#FFFFFF" style={{ marginRight: 6 }} />
                 <Text style={styles.signOutConfirmText}>Yes, Sign Out</Text>
               </Pressable>
             </View>
@@ -667,172 +781,447 @@ export default function SellerDashboard() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: theme.colors.background
+    backgroundColor: theme.colors.bg,
   },
-  chatCard: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.xxl,
-    padding: 22,
-    gap: 8,
-    marginBottom: 16,
-    ...theme.shadows.md
+  container: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 28,
   },
-  chatTopRow: {
+  topHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 4
+    paddingVertical: 10,
+    marginBottom: 14,
+    gap: 10,
   },
-  chatIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
-    alignItems: "center",
-    justifyContent: "center"
+  headerLeft: {
+    flex: 1,
   },
-  chatLivePill: {
+  titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.16)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: theme.radius.full
+    gap: 8,
   },
-  chatLiveDot: {
-    width: 7,
-    height: 7,
+  studioTitle: {
+    fontSize: 23,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.5,
+  },
+  studioPill: {
+    backgroundColor: theme.colors.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: theme.radius.full,
+  },
+  studioPillText: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: theme.colors.primary,
+    letterSpacing: 0.6,
+  },
+  greetingSub: {
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
+    fontWeight: "500",
+    marginTop: 2,
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  langPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 12,
+    height: 38,
+    borderRadius: theme.radius.full,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  langPillText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: theme.colors.ink,
+  },
+  bellBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.xs,
+  },
+  bellAmberDot: {
+    position: "absolute",
+    top: 8,
+    right: 9,
+    width: 8,
+    height: 8,
     borderRadius: 4,
-    backgroundColor: theme.colors.accent
+    backgroundColor: theme.colors.accent,
+    borderWidth: 1.5,
+    borderColor: theme.colors.surface,
   },
-  chatLiveText: {
-    fontSize: 10.5,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    letterSpacing: 0.8
+  loaderWrap: {
+    paddingVertical: 110,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  chatTitle: {
-    fontWeight: "800",
-    fontSize: 25,
-    letterSpacing: -0.4,
-    color: "#FFFFFF"
+  heroOuter: {
+    borderRadius: 24,
+    marginBottom: 18,
+    ...theme.shadows.md,
   },
-  chatSubtitle: {
-    fontSize: 13.5,
-    lineHeight: 19,
-    color: "rgba(255, 246, 238, 0.92)"
+  heroCard: {
+    borderRadius: 24,
+    overflow: "hidden",
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    backgroundColor: theme.colors.primaryDark,
   },
-  chatCtaRow: {
+  heroCardRadius: {
+    borderRadius: 24,
+  },
+  heroTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginTop: 6
+    gap: 12,
+    marginBottom: 10,
   },
-  chatCtaText: {
+  heroMicBadge: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "rgba(255,255,255,0.22)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.28)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroHeadline: {
+    flex: 1,
+    fontSize: 19,
+    fontWeight: "800",
+    color: theme.colors.white,
+    letterSpacing: -0.3,
+    lineHeight: 24,
+  },
+  heroDesc: {
+    fontSize: 13,
+    color: "rgba(255,246,238,0.92)",
+    fontWeight: "500",
+    marginBottom: 16,
+    lineHeight: 18,
+  },
+  heroBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  heroStartPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+    paddingHorizontal: 15,
+    paddingVertical: 9,
+    borderRadius: theme.radius.full,
+  },
+  heroStartText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#FFFFFF"
+    color: theme.colors.white,
   },
-  shortcuts: {
+  heroArrowCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: theme.colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    rowGap: 12
+    rowGap: 11,
+    marginBottom: 20,
   },
-  shortcut: {
-    width: "48%",
+  quickTile: {
+    width: "48.3%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
-    padding: 16,
-    gap: 12,
-    minHeight: 112,
-    justifyContent: "space-between",
-    ...theme.shadows.sm
+    paddingHorizontal: 13,
+    paddingVertical: 14,
+    minHeight: 62,
+    ...theme.shadows.sm,
   },
-  shortcutIconBox: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+  quickTileIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: theme.colors.primaryLight,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
   },
-  shortLabel: {
+  quickTileLabel: {
+    flex: 1,
+    fontSize: 14,
     fontWeight: "700",
-    fontSize: 15,
-    color: theme.colors.ink
+    color: theme.colors.ink,
   },
-  shortMeta: {
-    fontSize: 11.5,
-    fontWeight: "600",
-    color: theme.colors.inkMuted,
-    marginTop: 2
-  },
-  earnings: {
+  earningsCard: {
     backgroundColor: theme.colors.surface,
-    marginTop: 14,
-    borderRadius: theme.radius.xl,
+    marginBottom: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
     padding: 18,
     gap: 9,
-    ...theme.shadows.sm
+    ...theme.shadows.sm,
   },
   earningsHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 2
+    marginBottom: 2,
   },
   earningsHeading: {
     fontSize: 14,
     fontWeight: "800",
-    color: theme.colors.ink
+    color: theme.colors.ink,
   },
   earningsRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12
+    gap: 12,
   },
   earningsKey: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
     color: theme.colors.inkMuted,
-    flex: 1
+    flex: 1,
   },
   earningsValPrimary: {
     fontSize: 16,
     fontWeight: "800",
     color: theme.colors.primary,
-    fontVariant: ["tabular-nums"]
+    fontVariant: ["tabular-nums"],
   },
   earningsVal: {
     fontSize: 14,
     fontWeight: "700",
     color: theme.colors.ink,
-    fontVariant: ["tabular-nums"]
+    fontVariant: ["tabular-nums"],
   },
   earningsDivider: {
     height: 1,
     backgroundColor: theme.colors.borderLight,
-    marginVertical: 2
+    marginVertical: 2,
   },
   earningsNote: {
     fontSize: 11.5,
     lineHeight: 16,
     color: theme.colors.inkMuted,
-    marginTop: 4
+    marginTop: 4,
+  },
+  sectionHeading: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.3,
+    marginBottom: 11,
+  },
+  sectionHeadingFlush: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.3,
+  },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 11,
+    marginTop: 6,
+  },
+  sectionLink: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: theme.colors.primary,
+  },
+  kpiRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 22,
+  },
+  kpiCard: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    padding: 16,
+    ...theme.shadows.sm,
+  },
+  kpiValue: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.5,
+    fontVariant: ["tabular-nums"],
+    marginBottom: 10,
+  },
+  kpiFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+    flexWrap: "wrap",
+  },
+  kpiLabel: {
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: theme.colors.inkMuted,
+  },
+  kpiBadgeGreen: {
+    backgroundColor: theme.colors.success,
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: theme.radius.full,
+  },
+  kpiBadgeGreenText: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: theme.colors.white,
+  },
+  kpiBadgeNeutral: {
+    backgroundColor: theme.colors.cream,
+  },
+  kpiBadgeNeutralText: {
+    color: theme.colors.inkMuted,
+  },
+  creationsList: {
+    gap: 10,
+    marginBottom: 10,
+  },
+  creationCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    padding: 12,
+    gap: 12,
+    ...theme.shadows.sm,
+  },
+  creationThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: theme.colors.cream,
+  },
+  creationBody: {
+    flex: 1,
+    gap: 4,
+  },
+  creationTitle: {
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: theme.colors.ink,
+  },
+  creationPrice: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    fontVariant: ["tabular-nums"],
+  },
+  creationRight: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3.5,
+    borderRadius: 8,
+  },
+  statusLive: {
+    backgroundColor: theme.colors.success,
+  },
+  statusPending: {
+    backgroundColor: theme.colors.accent,
+  },
+  statusPillText: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+  },
+  statusLiveText: {
+    color: theme.colors.white,
+  },
+  statusPendingText: {
+    color: theme.colors.ink,
+  },
+  creationSubMeta: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: theme.colors.inkMuted,
+  },
+  emptyCraftBox: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    alignItems: "center",
+    marginBottom: 12,
+    ...theme.shadows.xs,
+  },
+  emptyCraftIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: theme.colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  emptyCraftTitle: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: theme.colors.ink,
+    marginBottom: 4,
+  },
+  emptyCraftText: {
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
+    textAlign: "center",
+    lineHeight: 18,
   },
   moreRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 8,
-    marginBottom: 4
+    marginTop: 10,
+    marginBottom: 4,
   },
   moreBtn: {
     flexDirection: "row",
@@ -840,440 +1229,93 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 48,
     paddingVertical: 12,
-    paddingRight: 12
+    paddingRight: 12,
   },
   moreBtnText: {
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: "700",
-    color: theme.colors.primary
+    color: theme.colors.primary,
   },
   signOutIconBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: theme.colors.cream,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  container: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 24
-  },
-  cleanHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    marginBottom: 14
-  },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    marginRight: 10
-  },
-  avatarWrap: {
-    position: "relative"
-  },
-  headerAvatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: theme.colors.cream,
-    borderWidth: 1.5,
-    borderColor: theme.colors.border
-  },
-  headerAvatarFallback: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: theme.colors.primaryLight,
-    borderWidth: 1.5,
-    borderColor: theme.colors.primaryMuted,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  headerAvatarInitials: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: theme.colors.primary
-  },
-  onlineDot: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: theme.colors.success,
-    borderWidth: 2,
-    borderColor: theme.colors.background
-  },
-  headerTitleBox: {
-    marginLeft: 10,
-    flex: 1
-  },
-  headerNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4
-  },
-  headerGreeting: {
-    fontSize: 12.5,
-    color: theme.colors.inkMuted,
-    fontWeight: "500"
-  },
-  headerName: {
-    fontSize: 15.5,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    flexShrink: 1
-  },
-  headerSubRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 2
-  },
-  headerSub: {
-    fontSize: 11.5,
-    color: theme.colors.inkMuted,
-    fontWeight: "500",
-    flexShrink: 1
-  },
-  headerRightActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8
-  },
-  headerLangPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: 11,
-    minHeight: 38,
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    ...theme.shadows.xs
-  },
-  headerLangText: {
-    fontSize: 11.5,
-    fontWeight: "700",
-    color: theme.colors.primary
-  },
-  headerIconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    ...theme.shadows.xs
+    ...theme.shadows.xs,
   },
-  cleanNotifBadge: {
-    position: "absolute",
-    top: -2,
-    right: -2,
-    backgroundColor: theme.colors.danger,
-    borderRadius: 9,
-    minWidth: 17,
-    height: 17,
+  metricsStripCard: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-    borderWidth: 1.5,
-    borderColor: theme.colors.background
-  },
-  cleanNotifBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 9.5,
-    fontWeight: "800"
-  },
-  loadingContainer: {
-    marginTop: 8
-  },
-  revenueCard: {
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
-    marginBottom: 14,
-    ...theme.shadows.sm
-  },
-  revenueTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 14,
-    gap: 8
-  },
-  revenueLabel: {
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 0.8,
-    color: theme.colors.inkMuted,
-    marginBottom: 2
-  },
-  revenueValue: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.5,
-    fontVariant: ["tabular-nums"]
-  },
-  revenueBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: theme.colors.successLight,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: theme.radius.full,
-    gap: 4
-  },
-  revenueBadgeText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: theme.colors.success
-  },
-  metricsStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: theme.colors.cream,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 6
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    marginBottom: 16,
+    ...theme.shadows.xs,
   },
   metricPill: {
     flex: 1,
-    alignItems: "center"
+    alignItems: "center",
   },
   metricPillNumber: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: "800",
     color: theme.colors.ink,
-    fontVariant: ["tabular-nums"]
+    fontVariant: ["tabular-nums"],
   },
   metricPillLabel: {
     fontSize: 11,
     color: theme.colors.inkMuted,
     fontWeight: "600",
-    marginTop: 2
+    marginTop: 2,
   },
   metricPillDivider: {
     width: 1,
-    height: 24,
-    backgroundColor: theme.colors.border
-  },
-  actionGrid: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 16
-  },
-  actionCardPrimary: {
-    flex: 1,
-    backgroundColor: theme.colors.primary,
-    borderRadius: 18,
-    padding: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    ...theme.shadows.sm
-  },
-  actionCardIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  actionPrimaryTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#FFFFFF"
-  },
-  actionPrimarySub: {
-    fontSize: 11,
-    color: "rgba(255, 255, 255, 0.88)",
-    marginTop: 1
-  },
-  actionCardSecondary: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 18,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    ...theme.shadows.sm
-  },
-  actionCardSecondaryIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  actionSecondaryTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: theme.colors.ink
-  },
-  actionSecondarySub: {
-    fontSize: 11,
-    color: theme.colors.inkMuted,
-    marginTop: 1
-  },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-    marginTop: 4
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: theme.colors.ink
-  },
-  sectionLink: {
-    fontSize: 12.5,
-    fontWeight: "700",
-    color: theme.colors.primary
+    height: 26,
+    backgroundColor: theme.colors.borderLight,
   },
   pipelineCard: {
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    paddingVertical: 14,
+    borderRadius: 20,
+    paddingVertical: 16,
     paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 16,
-    ...theme.shadows.sm
+    ...theme.shadows.sm,
   },
   stageItem: {
     flex: 1,
-    alignItems: "center"
+    alignItems: "center",
   },
   stageBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 5
+    marginBottom: 6,
   },
   stageCount: {
-    fontSize: 15,
-    fontWeight: "800"
+    fontSize: 15.5,
+    fontWeight: "800",
   },
   stageName: {
     fontSize: 11,
     fontWeight: "700",
-    color: theme.colors.inkMuted
-  },
-  emptyCraftBox: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    alignItems: "center",
-    marginBottom: 16,
-    ...theme.shadows.xs
-  },
-  emptyCraftText: {
-    fontSize: 12.5,
     color: theme.colors.inkMuted,
-    textAlign: "center",
-    lineHeight: 18
-  },
-  perfList: {
-    gap: 10,
-    marginBottom: 16
-  },
-  perfCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: 18,
-    padding: 11,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    ...theme.shadows.sm
-  },
-  perfThumb: {
-    width: 54,
-    height: 54,
-    borderRadius: 12,
-    backgroundColor: theme.colors.cream
-  },
-  perfBody: {
-    flex: 1
-  },
-  perfTitleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 5
-  },
-  perfTitle: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    color: theme.colors.ink,
-    flex: 1,
-    marginRight: 6
-  },
-  perfPrice: {
-    fontSize: 13.5,
-    fontWeight: "800",
-    color: theme.colors.primary,
-    fontVariant: ["tabular-nums"]
-  },
-  perfMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  perfMetricChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3
-  },
-  perfMetricText: {
-    fontSize: 11,
-    color: theme.colors.inkMuted
-  },
-  perfStockChip: {
-    backgroundColor: theme.colors.cream,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.radius.full,
-    marginLeft: "auto"
-  },
-  perfStockText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: theme.colors.inkMuted
   },
   ordersList: {
     gap: 10,
-    marginBottom: 16
+    marginBottom: 16,
   },
   orderCard: {
     backgroundColor: theme.colors.surface,
@@ -1281,24 +1323,24 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
-    ...theme.shadows.sm
+    ...theme.shadows.sm,
   },
   orderTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 8
+    marginBottom: 8,
   },
   orderId: {
     fontSize: 11,
     fontWeight: "700",
-    color: theme.colors.inkMuted
+    color: theme.colors.inkMuted,
   },
   orderTitle: {
     fontSize: 13.5,
     fontWeight: "700",
     color: theme.colors.ink,
-    marginTop: 2
+    marginTop: 2,
   },
   orderBottom: {
     flexDirection: "row",
@@ -1307,39 +1349,39 @@ const styles = StyleSheet.create({
     gap: 8,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderLight,
-    paddingTop: 8
+    paddingTop: 8,
   },
   orderBuyerRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    flex: 1
+    flex: 1,
   },
   orderBuyer: {
     fontSize: 11.5,
     color: theme.colors.inkMuted,
-    flexShrink: 1
+    flexShrink: 1,
   },
   orderPrice: {
     fontSize: 13.5,
     fontWeight: "800",
     color: theme.colors.primary,
-    fontVariant: ["tabular-nums"]
+    fontVariant: ["tabular-nums"],
   },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(28, 25, 23, 0.45)",
     justifyContent: "flex-end",
     alignItems: "center",
-    paddingBottom: 32
+    paddingBottom: 32,
   },
   signOutModal: {
     width: "92%",
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xxl,
+    borderRadius: 24,
     padding: 24,
     alignItems: "center",
-    ...theme.shadows.lg
+    ...theme.shadows.lg,
   },
   signOutIconCircle: {
     width: 56,
@@ -1348,14 +1390,14 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.dangerLight,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 14
+    marginBottom: 14,
   },
   signOutModalTitle: {
     fontSize: 18,
     fontWeight: "800",
     color: theme.colors.ink,
     marginBottom: 6,
-    textAlign: "center"
+    textAlign: "center",
   },
   signOutModalBody: {
     fontSize: 13,
@@ -1363,42 +1405,39 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 19,
     marginBottom: 20,
-    paddingHorizontal: 8
+    paddingHorizontal: 8,
   },
   signOutModalActions: {
     flexDirection: "row",
     gap: 10,
-    width: "100%"
+    width: "100%",
   },
   signOutCancelBtn: {
     flex: 1,
     minHeight: 48,
-    paddingVertical: 12,
     borderRadius: 14,
     backgroundColor: theme.colors.cream,
     borderWidth: 1,
     borderColor: theme.colors.border,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
   },
   signOutCancelText: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: theme.colors.ink
+    color: theme.colors.ink,
   },
   signOutConfirmBtn: {
     flex: 1,
     minHeight: 48,
-    flexDirection: "row",
-    paddingVertical: 12,
     borderRadius: 14,
     backgroundColor: theme.colors.danger,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
   },
   signOutConfirmText: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#FFFFFF"
-  }
+    color: "#FFFFFF",
+  },
 });

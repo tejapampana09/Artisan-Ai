@@ -10,6 +10,7 @@ import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { theme } from "../src/theme";
+import { ArtisanLogoLoader } from "../src/components";
 import {
   Screen,
   Header,
@@ -72,7 +73,9 @@ export default function BuyerEnquiriesScreen() {
               actionLabel="Browse Crafts"
               onAction={() => router.replace("/buyer")}
             />
-          ) : null
+          ) : (
+            <ArtisanLogoLoader fullscreen size={64} />
+          )
         }
         renderItem={({ item }) => {
           const hasReply = Boolean(item.artisan_reply);
