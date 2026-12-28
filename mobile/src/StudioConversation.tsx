@@ -1,4 +1,3 @@
-import { Flower } from "./components/CraftBanner";
 import { isVoiceDocument } from "./sessionPolicy";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -1015,7 +1014,6 @@ export default function StudioConversation({
                 <View style={s.photoCardEmpty}>
                   <View style={s.dropzoneIcon}>
                     <Image source={require("../assets/login-hero-craft.jpg")} style={s.samplePhoto} resizeMode="cover" />
-                    <View style={s.flower}><Flower size={32} /></View>
                   </View>
                   <Text style={s.photoHeading}>{tr("Start with a photo", "మీ వస్తువు ఫోటో పెట్టండి")}</Text>
                   <Text style={s.photoDesc}>
@@ -1578,8 +1576,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   headerTitle: { ...theme.typography.display, fontSize: 21, flexShrink: 1, color: theme.colors.forest },
-  flower: { position: "absolute", right: -14, bottom: -6, padding: 7, borderRadius: 28, backgroundColor: theme.colors.forest },
-  samplePhoto: { width: "100%", height: "100%", borderTopLeftRadius: 80, borderTopRightRadius: 80, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
+  samplePhoto: { width: "100%", height: "100%", borderRadius: 22 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   langPill: {
     flexDirection: "row",
@@ -1667,7 +1664,7 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(28, 25, 23, 0.72)",
   },
   photoCountText: { fontSize: 11, fontWeight: "800", color: "#FFFFFF" },
-  dropzoneIcon: { width: 136, height: 156, marginBottom: 6 },
+  dropzoneIcon: { width: 220, height: 140, borderRadius: 22, overflow: "hidden", marginBottom: 6 },
   photoHeading: { ...theme.typography.display, color: theme.colors.forest, fontSize: 26, textAlign: "center" },
   photoDesc: { fontSize: 15, lineHeight: 22, color: theme.colors.inkMuted, maxWidth: 340, textAlign: "center" },
   photoBtnGrid: { flexDirection: "row", gap: 10, width: "100%", marginTop: 4 },

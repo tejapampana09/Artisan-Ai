@@ -1,22 +1,15 @@
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../theme";
 
 const { colors: c, typography } = theme;
+const SELLER_MOTIF = require("../../assets/seller-hero-motif.jpg");
+const BUYER_BANNER = require("../../assets/buyer-hero-banner.jpg");
 
-// A block-print flower drawn with native views. It stays sharp on all densities.
+// Kept as a no-op export in case any older import references Flower.
 export function Flower({ size = 38, color = c.gold }: { size?: number; color?: string }) {
-  return (
-    <View pointerEvents="none" accessible={false} style={{ width: size, height: size }}>
-      {Array.from({ length: 8 }, (_, i) => (
-        <View key={i} style={[StyleSheet.absoluteFill, styles.axis, { transform: [{ rotate: `${i * 45}deg` }] }]}>
-          <View style={{ height: "40%", width: "18%", backgroundColor: color, borderRadius: size }} />
-        </View>
-      ))}
-      <View style={[styles.center, { borderRadius: size, backgroundColor: color }]} />
-    </View>
-  );
+  return null;
 }
 
 interface Props {
@@ -27,63 +20,108 @@ interface Props {
   onPress: () => void;
 }
 
-/** A photograph in a double arch, with a separate text column for long translations. */
+/** Full-bleed terracotta editorial banner using the bespoke Artisan AI craft artwork. */
 export function CraftBanner({ studio, eyebrow, title, action, onPress }: Props) {
-  const { width, fontScale } = useWindowDimensions();
-  const narrow = width < 370;
-  const stacked = width < 310 || fontScale > 1.35;
-  const photoWidth = Math.min(166, Math.round(width * (narrow ? 0.29 : 0.32)));
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [styles.banner, pressed && { opacity: 0.9 }]}>
-      <View style={styles.copy}>
-        <View style={styles.line}>
-          <Ionicons name={studio ? "mic" : "map-outline"} color={c.gold} size={15} />
-          <Text style={styles.eyebrow}>{eyebrow}</Text>
-        </View>
-        <Text style={[styles.title, narrow && { fontSize: 23 }]}>{title}</Text>
-        <View style={styles.link}>
-          <Text style={styles.action}>{action}</Text>
-          <Ionicons name="arrow-forward" size={17} color={c.forest} />
-        </View>
-      </View>
-      {!stacked && (
-        <View style={[styles.arch, { width: photoWidth, height: photoWidth * 1.3 }]}>
-          <View style={styles.frame}>
-            <Image
-              source={studio ? require("../../assets/login-hero-craft.jpg") : require("../../assets/buyer-hero-banner.jpg")}
-              style={[styles.image, studio ? { width: "125%", alignSelf: "center" } : { width: "180%", alignSelf: "flex-end" }]}
-              resizeMode="cover"
-            />
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.outer, pressed && { opacity: 0.93, transform: [{ scale: 0.99 }] }]}
+    >
+      <ImageBackground
+        source={studio ? SELLER_MOTIF : BUYER_BANNER}
+        style={styles.banner}
+        imageStyle={styles.bannerImage}
+        resizeMode="cover"
+      >
+        <View style={[styles.scrim, studio && styles.scrimStudio]}>
+          <View style={styles.pill}>
+            <Ionicons name={studio ? "mic-outline" : "map-outline"} color={c.white} size={13} />
+            <Text style={styles.eyebrow} numberOfLines={1}>{eyebrow}</Text>
           </View>
-          <View style={styles.flower}><Flower size={narrow ? 32 : 42} /></View>
+          <Text style={styles.title} numberOfLines={2}>{title}</Text>
+          <View style={styles.link}>
+            <Text style={styles.action}>{action}</Text>
+            <Ionicons name="arrow-forward" size={16} color={c.primary} />
+          </View>
         </View>
-      )}
+      </ImageBackground>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  axis: { alignItems: "center" },
-  center: { position: "absolute", width: "14%", height: "14%", top: "43%", left: "43%" },
+  outer: {
+    borderRadius: 22,
+    overflow: "hidden",
+    backgroundColor: c.primary,
+    shadowColor: "#4A2210",
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
   banner: {
-    backgroundColor: c.forest, borderRadius: 24, overflow: "hidden",
-    flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16,
+    width: "100%",
+    minHeight: 164,
+    justifyContent: "center",
   },
-  copy: { flex: 1, paddingVertical: 20, gap: 12 },
-  line: { flexDirection: "row", alignItems: "center", gap: 6 },
-  eyebrow: { ...typography.eyebrow, fontSize: 10.5, letterSpacing: 1.15, color: c.gold, flexShrink: 1 },
-  title: { ...typography.display, color: c.white, fontSize: 27 },
+  bannerImage: {
+    borderRadius: 22,
+  },
+  scrim: {
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    gap: 10,
+    backgroundColor: "rgba(62, 26, 12, 0.42)",
+    paddingRight: "30%",
+  },
+  scrimStudio: {
+    backgroundColor: "rgba(92, 34, 14, 0.24)",
+    paddingRight: "24%",
+  },
+  pill: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.28)",
+  },
+  eyebrow: {
+    ...typography.eyebrow,
+    fontSize: 10.5,
+    letterSpacing: 1.1,
+    color: c.white,
+    flexShrink: 1,
+  },
+  title: {
+    ...typography.display,
+    color: c.white,
+    fontSize: 25,
+    lineHeight: 30,
+  },
   link: {
-    minHeight: 40, alignSelf: "flex-start", flexDirection: "row", gap: 8, paddingVertical: 8,
-    alignItems: "center", borderRadius: 20, backgroundColor: c.gold, paddingHorizontal: 14,
+    minHeight: 38,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    gap: 7,
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    alignItems: "center",
+    borderRadius: 999,
+    backgroundColor: c.white,
+    marginTop: 2,
   },
-  action: { fontWeight: "800", color: c.forest, fontSize: 13, flexShrink: 1 },
-  arch: {
-    alignSelf: "flex-end", marginTop: 20, borderWidth: 1, borderBottomWidth: 0, padding: 5, paddingBottom: 0,
-    borderColor: c.gold, borderTopLeftRadius: 120, borderTopRightRadius: 120,
+  action: {
+    fontWeight: "800",
+    color: c.primary,
+    fontSize: 13,
+    flexShrink: 1,
   },
-  frame: { flex: 1, overflow: "hidden", borderTopLeftRadius: 119, borderTopRightRadius: 119, backgroundColor: c.primary },
-  image: { height: "100%" },
-  flower: { position: "absolute", bottom: 10, left: -14, padding: 4, backgroundColor: c.forest, borderRadius: 32 },
 });
+

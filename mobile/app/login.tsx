@@ -17,7 +17,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { buyerReturnPath, GUEST_TOKEN } from "../src/sessionPolicy";
-import { Flower } from "../src/components/CraftBanner";
 import { useI18n } from "../src/i18n";
 import { AntDesign, Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
@@ -255,9 +254,7 @@ export default function Login() {
             </Pressable>
           </View>
           <ImageBackground source={LOGIN_HERO} resizeMode="cover"
-            style={[styles.photo, { height: Math.min(265, Math.max(122, height * (isSeller ? 0.22 : 0.3))) }]}>
-            <View style={styles.stamp}><Flower size={34} /></View>
-          </ImageBackground>
+            style={[styles.photo, { height: Math.min(265, Math.max(122, height * (isSeller ? 0.22 : 0.3))) }]} />
           <View style={styles.tabs}>
             {(["buyer", "seller"] as const).map(role => {
               const selected = role === activeRole;
@@ -343,7 +340,6 @@ const styles = StyleSheet.create({
   brand: { ...typography.display, fontSize: 25, color: c.forest, flex: 1 },
   close: { backgroundColor: c.surfaceMuted, alignItems: "center", justifyContent: "center", width: 42, height: 42, borderRadius: 21 },
   photo: { borderRadius: 26, borderTopRightRadius: 84, overflow: "hidden", justifyContent: "flex-end", padding: 14 },
-  stamp: { alignSelf: "flex-start", borderRadius: 26, padding: 9, backgroundColor: c.forest },
   tabs: { flexDirection: "row", padding: 5, backgroundColor: c.surfaceMuted, borderRadius: 26, marginVertical: 22 },
   tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, padding: 8, minHeight: 44, borderRadius: 22 },
   selected: { backgroundColor: c.forest },
