@@ -403,9 +403,23 @@ export default function SellerAICatalogStudio() {
   };
 
   // ─── RUN AI GENERATION (Exact payload sent by Web) ───
-  const handleRunAIGeneration = async () => {
+  const handleRunAIGeneration = async (override?: {
+    qnaAnswers?: { q1_title: string; q2_materials: string; q3_story: string };
+    materialCost?: string;
+    labourCost?: string;
+    packagingCost?: string;
+    otherCost?: string;
+    targetSellingPrice?: string;
+  }) => {
     if (photoBusy) return;
-    if (!imageUri && !qnaAnswers.q1_title.trim() && !qnaAnswers.q3_story.trim()) {
+    const effQna = override?.qnaAnswers ?? qnaAnswers;
+    const effMat = override?.materialCost ?? materialCost;
+    const effLab = override?.labourCost ?? labourCost;
+    const effPkg = override?.packagingCost ?? packagingCost;
+    const effOth = override?.otherCost ?? otherCost;
+    const effPrice = override?.targetSellingPrice ?? targetSellingPrice;
+
+    if (!imageUri && !effQna.q1_title.trim() && !effQna.q3_story.trim()) {
       return Alert.alert(
         "Craft Details Needed",
         "Please provide a craft photograph or answer the guided questions before generating."
@@ -415,39 +429,39 @@ export default function SellerAICatalogStudio() {
     setStep("PROCESSING");
 
     const effectiveCat = categoryHint.trim() || "Handicraft";
-    const parsedMaterials = qnaAnswers.q2_materials
-      ? qnaAnswers.q2_materials
+    const parsedMaterials = effQna.q2_materials
+      ? effQna.q2_materials
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean)
       : [];
 
     const combinedVoiceText = [
-      qnaAnswers.q1_title ? `Product Name: ${qnaAnswers.q1_title}` : "",
-      qnaAnswers.q2_materials ? `Materials: ${qnaAnswers.q2_materials}` : "",
-      qnaAnswers.q3_story ? `Craft Process & Lineage: ${qnaAnswers.q3_story}` : ""
+      effQna.q1_title ? `Product Name: ${effQna.q1_title}` : "",
+      effQna.q2_materials ? `Materials: ${effQna.q2_materials}` : "",
+      effQna.q3_story ? `Craft Process & Lineage: ${effQna.q3_story}` : ""
     ].filter(Boolean).join("\n");
 
     const artisanFacts = {
-      product_name: qnaAnswers.q1_title.trim(),
+      product_name: effQna.q1_title.trim(),
       craft_type: effectiveCat.trim(),
       materials: parsedMaterials,
       handmade: null,
       making_time: "",
-      artisan_story: qnaAnswers.q3_story.trim(),
+      artisan_story: effQna.q3_story.trim(),
       special_characteristics: combinedVoiceText
     };
 
-    const mat = parseFloat(materialCost) || 0;
-    const lab = parseFloat(labourCost) || 0;
-    const pkg = parseFloat(packagingCost) || 0;
-    const oth = parseFloat(otherCost) || 0;
-    const targetPrice = parseFloat(targetSellingPrice) || 0;
+    const mat = parseFloat(effMat) || 0;
+    const lab = parseFloat(effLab) || 0;
+    const pkg = parseFloat(effPkg) || 0;
+    const oth = parseFloat(effOth) || 0;
+    const targetPrice = parseFloat(effPrice) || 0;
 
     try {
       const res = await api.processCatalog({
         artisan_facts: artisanFacts,
-        qna_answers: qnaAnswers,
+        qna_answers: effQna,
         voice_description: combinedVoiceText,
         language: selectedLang,
         image_url: imageUri || undefined,
@@ -597,24 +611,62 @@ export default function SellerAICatalogStudio() {
       />
 
       {talk && <StudioConversation
-        language={selectedLang} photo={imageUri?.startsWith("data:image/jpeg;")?imageUri:null}
+        language={selectedLang}
+        setLanguage={code => {
+          setSelectedLang(code);
+          if (code === "en" || code === "te" || code === "hi" || code === "ta" || code === "bn") {
+            setAppLanguage(code as AppLanguage);
+          }
+        }}
+        photo={imageUri?.startsWith("data:image/jpeg;") ? imageUri : null}
+        photoPreview={imagePreviewUri || imageUri || null}
+        photoCount={(imageUri ? 1 : 0) + extraPhotos.length}
+        photoBusy={photoBusy}
+        onPickPhoto={pickImage}
+        onSnapPhoto={snapPhoto}
         initial={{
           title:qnaAnswers.q1_title, materials:qnaAnswers.q2_materials, story:qnaAnswers.q3_story,
           stock:editStock||null, material:materialCost||null, labour:labourCost||null,
           packaging:packagingCost||null, other:otherCost||null, price:targetSellingPrice||null
         }}
         close={()=>setTalk(false)}
-        apply={draft=>{
-          const value = (key:string) => String(draft[key]??"");
+        apply={(draft, nextSubStep) => {
+          const value = (key: keyof typeof draft) => String(draft[key] ?? "");
           setQnaAnswers({q1_title:value("title"),q2_materials:value("materials"),q3_story:value("story")});
           setMaterialCost(value("material")); setLabourCost(value("labour")); setPackagingCost(value("packaging"));
           setOtherCost(value("other")); setTargetSellingPrice(value("price")); setEditStock(value("stock"));
-          setInputSubStep(value("title")||imageUri ? "COSTS":"PHOTO"); setTalk(false);
+          setInputSubStep(nextSubStep || (value("title")||imageUri ? "COSTS":"PHOTO")); setTalk(false);
+        }}
+        onGenerateDraft={(draft) => {
+          const value = (key: keyof typeof draft) => String(draft[key] ?? "");
+          const nextQna = { q1_title: value("title"), q2_materials: value("materials"), q3_story: value("story") };
+          const nextMat = value("material");
+          const nextLab = value("labour");
+          const nextPkg = value("packaging");
+          const nextOth = value("other");
+          const nextPrice = value("price");
+          setQnaAnswers(nextQna);
+          setMaterialCost(nextMat);
+          setLabourCost(nextLab);
+          setPackagingCost(nextPkg);
+          setOtherCost(nextOth);
+          setTargetSellingPrice(nextPrice);
+          setEditStock(value("stock"));
+          setTalk(false);
+          void handleRunAIGeneration({
+            qnaAnswers: nextQna,
+            materialCost: nextMat,
+            labourCost: nextLab,
+            packagingCost: nextPkg,
+            otherCost: nextOth,
+            targetSellingPrice: nextPrice,
+          });
         }}
       />}
-      {step==="INPUT" && <Pressable style={{padding:16,marginHorizontal:16,backgroundColor:"#7f361a",borderRadius:20}}
+      {step==="INPUT" && <Pressable style={{padding:16,marginHorizontal:16,backgroundColor:"#7f361a",borderRadius:20,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8}}
         onPress={()=>{audioPlayerRef.current?.pause();setTalk(true);}}>
-        <Text style={{color:"#fff",textAlign:"center",fontSize:17,fontWeight:"600"}}>{selectedLang==="te"?"AI ని అడగండి":"Ask AI"}</Text>
+        <Ionicons name="mic" size={18} color="#fff"/>
+        <Text style={{color:"#fff",textAlign:"center",fontSize:17,fontWeight:"600"}}>{selectedLang==="te"?"జెమినీ లైవ్ · AI ని అడగండి":"Gemini Live · Ask AI"}</Text>
       </Pressable>}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Step Indicator Header (Exact match to Web 3-Step Flow) */}
@@ -738,7 +790,7 @@ export default function SellerAICatalogStudio() {
                 {imagePreviewUri ? (
                   <PrimaryButton
                     title="Instant Photo Catalog ✨"
-                    onPress={handleRunAIGeneration}
+                    onPress={() => void handleRunAIGeneration()}
                     style={{ marginTop: 10 }}
                   />
                 ) : null}
@@ -984,7 +1036,7 @@ export default function SellerAICatalogStudio() {
                   />
                   <PrimaryButton
                     title="Generate AI Catalogue ✨"
-                    onPress={handleRunAIGeneration}
+                    onPress={() => void handleRunAIGeneration()}
                     style={{ flex: 1.5 }}
                   />
                 </View>

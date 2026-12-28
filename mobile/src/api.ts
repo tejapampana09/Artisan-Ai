@@ -258,6 +258,33 @@ export const api = {
     }>("/ai/studio-turn", {method: "POST", body: JSON.stringify(payload), timeoutMs: 20000}, "STUDIO");
   },
 
+  async startLiveSession(language: string) {
+    return request<{ interaction_id: string; auth_token: string }>(
+      "/ai/live-session",
+      { method: "POST", body: JSON.stringify({ language }), timeoutMs: 22000 },
+      "STUDIO"
+    );
+  },
+
+  async extractLiveDraft(payload: {
+    language: string;
+    transcript: Array<{ role: "user" | "model"; text: string }>;
+    notes: string;
+    existing_craft?: Record<string, unknown> | null;
+    existing_costs?: Record<string, unknown> | null;
+  }) {
+    return request<{
+      product_name: string | null;
+      materials: string[] | null;
+      craft_details: string | null;
+      costs: Record<string, number>;
+    }>(
+      "/ai/extract-live-draft",
+      { method: "POST", body: JSON.stringify(payload), timeoutMs: 25000 },
+      "STUDIO"
+    );
+  },
+
   async processCatalog(payload: Record<string, unknown>) {
     try {
       return await request<any>(
