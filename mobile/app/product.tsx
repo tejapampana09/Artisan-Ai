@@ -475,7 +475,7 @@ export default function ProductDetail() {
           {/* Translation Status Banners */}
           {translating && (
             <View style={styles.translatingBanner}>
-              <ActivityIndicator size="small" color="#9F3C16" style={{ marginRight: 6 }} />
+              <ActivityIndicator size="small" color="#006959" style={{ marginRight: 6 }} />
               <Text style={styles.translatingBannerText}>{t("translating")}</Text>
             </View>
           )}
@@ -489,7 +489,7 @@ export default function ProductDetail() {
           )}
           {language !== "en" && !translatedData && !translating && (
             <Pressable style={styles.manualTranslateBtn} onPress={() => fetchTranslation(language)}>
-              <Ionicons name="language" size={14} color="#9F3C16" style={{ marginRight: 6 }} />
+              <Ionicons name="language" size={14} color="#006959" style={{ marginRight: 6 }} />
               <Text style={styles.manualTranslateBtnText}>
                 {t("translateButton")} ({language.toUpperCase()})
               </Text>
@@ -499,7 +499,7 @@ export default function ProductDetail() {
           {/* Craft Origin / Verification Banner (Conditional on real backend data) */}
           {(product.region_of_origin || product.verification_status === "VERIFIED") && (
             <View style={styles.giBanner}>
-              <Ionicons name="shield-checkmark" size={18} color="#9F3C16" style={{ marginRight: 8 }} />
+              <Ionicons name="shield-checkmark" size={18} color="#006959" style={{ marginRight: 8 }} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.giTitle}>
                   {product.region_of_origin ? `${t("originCluster")}: ${getCategory(product.region_of_origin)}` : t("authenticitySpecs")}
@@ -681,7 +681,7 @@ export default function ProductDetail() {
               <View>
                 <Text style={styles.reviewsEyebrow}>{t("verifiedBuyerReviews")}</Text>
                 <View style={styles.ratingSummaryRow}>
-                  <Ionicons name="star" size={18} color="#E09F3E" />
+                  <Ionicons name="star" size={18} color="#F8C367" />
                   <Text style={styles.ratingBigText}>
                     {reviews.length > 0
                       ? (
@@ -744,7 +744,7 @@ export default function ProductDetail() {
                           key={s}
                           name={s <= (r.rating || 5) ? "star" : "star-outline"}
                           size={13}
-                          color="#E09F3E"
+                          color="#F8C367"
                         />
                       ))}
                     </View>
@@ -990,7 +990,7 @@ export default function ProductDetail() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FCF9F8"
+    backgroundColor: "#F8F8F2"
   },
   artisanContainer: {
     flexDirection: "row",
@@ -1051,7 +1051,7 @@ const styles = StyleSheet.create({
     color: theme.colors.ink,
     minHeight: 100,
     marginBottom: 16,
-    backgroundColor: "#FCF9F8"
+    backgroundColor: "#F8F8F2"
   },
   modalActions: {
     gap: 8
@@ -1063,7 +1063,7 @@ const styles = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: Platform.OS === "android" ? 360 : 340,
-    backgroundColor: "#1C1C1C"
+    backgroundColor: theme.colors.surfaceMuted
   },
   heroImage: {
     width: "100%",
@@ -1085,7 +1085,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#2A1E17",
+    shadowColor: "#102F2A",
     shadowOpacity: 0.15,
     shadowRadius: 5,
     elevation: 3
@@ -1097,7 +1097,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 36,
     left: 16,
-    backgroundColor: "rgba(28, 25, 23, 0.78)",
+    backgroundColor: "rgba(16, 63, 57, 0.92)",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 9999
@@ -1120,30 +1120,24 @@ const styles = StyleSheet.create({
   giBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     borderRadius: 14,
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E8DDD2"
+    borderColor: "#D7E2DB"
   },
   giTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#9F3C16"
+    color: "#006959"
   },
   giSub: {
     fontSize: 11,
-    color: "#6E5D52",
+    color: "#536B65",
     marginTop: 2
   },
-  productTitle: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: theme.ink,
-    lineHeight: 28,
-    marginBottom: 8
-  },
+  productTitle: { ...theme.typography.display, fontSize: 26, color: theme.colors.forest, marginBottom: 9 },
   artisanRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1153,18 +1147,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: theme.muted
   },
-  priceCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#F2EAE1",
-    marginBottom: 16,
-    shadowColor: "#2A1E17",
-    shadowOpacity: 0.02,
-    shadowRadius: 5,
-    elevation: 1
-  },
+  priceCard: { backgroundColor: theme.colors.primaryLight, borderRadius: 20, padding: 16, marginBottom: 16 },
   priceMainRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1178,7 +1161,7 @@ const styles = StyleSheet.create({
   },
   priceMrp: {
     fontSize: 14,
-    color: "#8F7E70",
+    color: "#5B736C",
     textDecorationLine: "line-through",
     marginRight: 8
   },
@@ -1216,7 +1199,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#F6F0E8"
+    borderTopColor: "#EDF2EC"
   },
   ondcText: {
     fontSize: 11,
@@ -1224,11 +1207,11 @@ const styles = StyleSheet.create({
     color: "#15803D"
   },
   storyCard: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     marginBottom: 16
   },
   storyHeader: {
@@ -1236,15 +1219,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8
   },
-  storyTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: theme.ink
-  },
+  storyTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1, flex: 1 },
   storyBody: {
     fontSize: 13,
     fontStyle: "italic",
-    color: "#5C4B40",
+    color: "#395650",
     lineHeight: 20
   },
   specCard: {
@@ -1252,15 +1231,9 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#F2EAE1"
+    borderColor: "#E5EBE4"
   },
-  specTitle: {
-    fontSize: 10.5,
-    fontWeight: "900",
-    letterSpacing: 1.2,
-    color: theme.muted,
-    marginBottom: 12
-  },
+  specTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1, marginBottom: 12 },
   specRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1281,7 +1254,7 @@ const styles = StyleSheet.create({
   },
   specDivider: {
     height: 1,
-    backgroundColor: "#F2EAE1",
+    backgroundColor: "#E5EBE4",
     marginVertical: 4
   },
   bottomBar: {
@@ -1295,20 +1268,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     borderTopWidth: 1,
-    borderTopColor: "#F2EAE1",
+    borderTopColor: "#E5EBE4",
     gap: 8,
     elevation: 10,
-    shadowColor: "#2A1E17",
+    shadowColor: "#102F2A",
     shadowOpacity: 0.08,
     shadowRadius: 8
   },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FCF9F8",
+    backgroundColor: "#F8F8F2",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#F2EAE1",
+    borderColor: "#E5EBE4",
     paddingHorizontal: 6,
     paddingVertical: 4
   },
@@ -1364,7 +1337,7 @@ const styles = StyleSheet.create({
     zIndex: 999,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1C1C1C",
+    backgroundColor: theme.colors.surfaceMuted,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 20,
@@ -1380,7 +1353,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#FCF9F8"
+    backgroundColor: "#F8F8F2"
   },
   loadingText: {
     marginTop: 12,
@@ -1413,13 +1386,13 @@ const styles = StyleSheet.create({
   audioBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
     gap: 4,
     borderWidth: 1,
-    borderColor: "#E8DDD2"
+    borderColor: "#D7E2DB"
   },
   audioBtnActive: {
     backgroundColor: theme.accent,
@@ -1439,7 +1412,7 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#F2EAE1"
+    borderColor: "#E5EBE4"
   },
   reviewsHeader: {
     flexDirection: "row",
@@ -1448,7 +1421,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1"
+    borderBottomColor: "#E5EBE4"
   },
   reviewsEyebrow: {
     fontSize: 11,
@@ -1498,7 +1471,7 @@ const styles = StyleSheet.create({
   singleReview: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#FAF7F2"
+    borderBottomColor: "#F2F5EF"
   },
   singleReviewTop: {
     flexDirection: "row",
@@ -1533,13 +1506,13 @@ const styles = StyleSheet.create({
   reviewComment: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#4A3C32"
+    color: "#324E48"
   },
   artisanProfileCard: {
     alignItems: "center",
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1",
+    borderBottomColor: "#E5EBE4",
     marginBottom: 16
   },
   artisanModalAvatar: {
@@ -1549,7 +1522,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: theme.accent,
     marginBottom: 8,
-    backgroundColor: "#F6F0E8"
+    backgroundColor: "#EDF2EC"
   },
   artisanModalName: {
     fontSize: 18,
@@ -1573,7 +1546,7 @@ const styles = StyleSheet.create({
   artisanStatsGrid: {
     flexDirection: "row",
     justifyContent: "space-between",
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 16,
     padding: 12,
     marginBottom: 16
@@ -1598,7 +1571,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#F2EAE1",
+    borderColor: "#E5EBE4",
     padding: 14,
     marginBottom: 14
   },
@@ -1612,7 +1585,7 @@ const styles = StyleSheet.create({
   artisanBioText: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#4A3C32"
+    color: "#324E48"
   },
   artisanOriginRow: {
     flexDirection: "row",
@@ -1633,7 +1606,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(0,0,0,0.08)",
-    shadowColor: "#2A1E17",
+    shadowColor: "#102F2A",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
@@ -1647,7 +1620,7 @@ const styles = StyleSheet.create({
   translatingBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF6E5",
+    backgroundColor: "#FFF4DD",
     borderWidth: 1,
     borderColor: "#F5D89B",
     paddingHorizontal: 12,
@@ -1657,7 +1630,7 @@ const styles = StyleSheet.create({
   },
   translatingBannerText: {
     fontSize: 12,
-    color: "#835500",
+    color: "#84520D",
     fontWeight: "600"
   },
   translatedBanner: {
@@ -1680,17 +1653,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     marginBottom: 12
   },
   manualTranslateBtnText: {
     fontSize: 12,
-    color: "#9F3C16",
+    color: "#006959",
     fontWeight: "700"
   },
   similarSection: {
@@ -1722,9 +1695,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#F2EAE1",
+    borderColor: "#E5EBE4",
     overflow: "hidden",
-    shadowColor: "#2A1E17",
+    shadowColor: "#102F2A",
     shadowOpacity: 0.03,
     shadowRadius: 4,
     elevation: 2
@@ -1733,7 +1706,7 @@ const styles = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: 140,
-    backgroundColor: "#F6F0E8"
+    backgroundColor: "#EDF2EC"
   },
   similarImg: {
     width: "100%",
@@ -1784,16 +1757,16 @@ const styles = StyleSheet.create({
   },
   similarOrigPrice: {
     fontSize: 10.5,
-    color: "#8F7E70",
+    color: "#5B736C",
     textDecorationLine: "line-through"
   },
   similarBadge: {
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: "#B9DDD2"
   },
   similarBadgeText: {
     fontSize: 10.5,
@@ -1808,7 +1781,7 @@ const styles = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: 140,
-    backgroundColor: "#F6F0E8"
+    backgroundColor: "#EDF2EC"
   },
   similarPricePill: {
     position: "absolute",
@@ -1826,7 +1799,7 @@ const styles = StyleSheet.create({
   },
   similarItemRegion: {
     fontSize: 10.5,
-    color: "#6E5D52",
+    color: "#536B65",
     marginTop: 2
   }
 });

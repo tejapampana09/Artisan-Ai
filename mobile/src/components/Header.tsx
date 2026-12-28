@@ -63,30 +63,12 @@ export const Header: React.FC<HeaderProps> = ({
           </Pressable>
         )}
         <View style={styles.titleContainer}>
-          <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1}>
-              {title}
-            </Text>
-            {roleBadge && (
-              <View
-                style={[
-                  styles.roleBadge,
-                  roleBadge === "ARTISAN" ? styles.artisanBadge : styles.buyerBadge
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.roleBadgeText,
-                    roleBadge === "ARTISAN" ? styles.artisanBadgeText : styles.buyerBadgeText
-                  ]}
-                >
-                  {roleBadge === "ARTISAN" ? "STUDIO" : "BUYER"}
-                </Text>
-              </View>
-            )}
-          </View>
+          {roleBadge && (
+            <Text style={styles.kicker}>{roleBadge === "ARTISAN" ? "ARTISAN STUDIO" : "MARKETPLACE"}</Text>
+          )}
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>{title}</Text>
           {subtitle && (
-            <Text style={styles.subtitle} numberOfLines={1}>
+            <Text style={styles.subtitle} numberOfLines={2}>
               {subtitle}
             </Text>
           )}
@@ -135,90 +117,22 @@ export const Header: React.FC<HeaderProps> = ({
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: 10,
-    paddingBottom: 12,
-    backgroundColor: theme.colors.bg
+    flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14,
+    backgroundColor: theme.colors.bg, gap: 8,
   },
-  left: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    marginRight: theme.spacing.sm
-  },
+  left: { flexDirection: "row", flex: 1, alignItems: "center", gap: 10 },
   backBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    ...theme.shadows.xs
+    width: 42, height: 42, borderRadius: 16, backgroundColor: theme.colors.surface,
+    alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.colors.border,
   },
-  titleContainer: {
-    flex: 1
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8
-  },
-  title: {
-    flexShrink: 1,
-    fontSize: 21,
-    fontWeight: theme.typography.weights.extrabold,
-    color: theme.colors.ink,
-    letterSpacing: -0.4
-  },
-  subtitle: {
-    fontSize: 12,
-    color: theme.colors.inkMuted,
-    marginTop: 2
-  },
-  roleBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.full
-  },
-  roleBadgeText: {
-    fontSize: 9.5,
-    fontWeight: theme.typography.weights.extrabold,
-    letterSpacing: 0.5
-  },
-  artisanBadge: {
-    backgroundColor: theme.colors.primaryLight
-  },
-  artisanBadgeText: {
-    color: theme.colors.primary
-  },
-  buyerBadge: {
-    backgroundColor: theme.colors.accentLight
-  },
-  buyerBadgeText: {
-    color: theme.colors.accentDark
-  },
-  right: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.sm
-  },
+  titleContainer: { flex: 1 },
+  kicker: { ...theme.typography.eyebrow, color: theme.colors.primary, fontSize: 10, marginBottom: 3 },
+  title: { ...theme.typography.display, fontSize: 23, color: theme.colors.forest },
+  subtitle: { color: theme.colors.inkMuted, fontSize: 12, marginTop: 3, lineHeight: 17 },
+  right: { flexDirection: "row", alignItems: "center", gap: 6 },
   bellBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    position: "relative",
-    ...theme.shadows.xs
+    width: 42, height: 42, borderRadius: 16, alignItems: "center", justifyContent: "center",
+    backgroundColor: theme.colors.primaryLight,
   },
   notifBadge: {
     position: "absolute",

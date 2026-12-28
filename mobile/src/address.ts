@@ -1,3 +1,4 @@
+import { accountScope } from "./sessionPolicy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "./api";
 import { getSession } from "./storage";
@@ -52,21 +53,32 @@ function fromBackend(b: any): SavedAddress {
   };
 }
 
-/** Check if the user is logged in to the marketplace */
-async function isLoggedIn(): Promise<boolean> {
-  try {
-    const session = await getSession("MARKETPLACE");
-    return !!session?.token;
-  } catch {
-    return false;
-  }
+// Never attach an unowned address from an older install to the next account.
+async function addressBook() {
+  const session = await getSession("MARKETPLACE");
+  const scope = accountScope(session);
+  const suffix = scope || "guest";
+  return { scope, token: session.token ?? undefined, list: STORAGE_SAVED_ADDRESSES + "_" + suffix,
+    active: STORAGE_ACTIVE_DELIVERY_ADDRESS + "_" + suffix };
 }
 
-// ─── Local cache (AsyncStorage) helpers ─────────────────────────────────────
+type Book = Awaited<ReturnType<typeof addressBook>>;
+
+export async function savedDeliveryLine() {
+  return AsyncStorage.getItem((await addressBook()).active);
+}
+
+export async function setDeliveryLine(address: string) {
+  await AsyncStorage.setItem((await addressBook()).active, address);
+}
 
 export async function getSavedAddresses(): Promise<SavedAddress[]> {
+  return readList(await addressBook());
+}
+
+async function readList(book: Book): Promise<SavedAddress[]> {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_SAVED_ADDRESSES);
+    const raw = await AsyncStorage.getItem(book.list);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -77,8 +89,8 @@ export async function getSavedAddresses(): Promise<SavedAddress[]> {
   return [];
 }
 
-async function persistLocalAddresses(addresses: SavedAddress[]) {
-  await AsyncStorage.setItem(STORAGE_SAVED_ADDRESSES, JSON.stringify(addresses));
+async function persistLocalAddresses(book: Book, addresses: SavedAddress[]) {
+  await AsyncStorage.setItem(book.list, JSON.stringify(addresses));
 }
 
 // ─── Backend-first fetch ─────────────────────────────────────────────────────
@@ -88,39 +100,43 @@ async function persistLocalAddresses(addresses: SavedAddress[]) {
  * Falls back silently to local cache on any error.
  */
 export async function refreshAddressesFromBackend(): Promise<SavedAddress[]> {
+  const book = await addressBook();
   try {
-    if (!(await isLoggedIn())) return getSavedAddresses();
-    const backendList: any[] = await api.getAddresses();
+    if (!book.scope) return readList(book);
+    const backendList: any[] = await api.getAddresses(book.token);
+    if ((await addressBook()).scope !== book.scope) return [];
     const mapped = backendList.map(fromBackend);
-    await persistLocalAddresses(mapped);
+    await persistLocalAddresses(book, mapped);
     const active = mapped.find((a) => a.isDefault) || mapped[0] || null;
     if (active) {
       await AsyncStorage.setItem(
-        STORAGE_ACTIVE_DELIVERY_ADDRESS,
+        book.active,
         `${active.addressLine}${active.pincode ? `, ${active.pincode}` : ""}`
       );
+    } else {
+      await AsyncStorage.removeItem(book.active);
     }
+    if ((await addressBook()).scope !== book.scope) return [];
     notifyListeners(mapped, active);
     return mapped;
   } catch {
-    return getSavedAddresses();
+    return (await addressBook()).scope === book.scope ? readList(book) : [];
   }
 }
 
 export async function getActiveDeliveryAddress(): Promise<SavedAddress | null> {
   try {
-    const addresses = await getSavedAddresses();
-    const activeRaw = await AsyncStorage.getItem(STORAGE_ACTIVE_DELIVERY_ADDRESS);
+    const book = await addressBook();
+    const addresses = await readList(book);
+    const activeRaw = await AsyncStorage.getItem(book.active);
 
     if (activeRaw) {
       const found = addresses.find(
         (a) =>
           a.addressLine === activeRaw ||
-          `${a.addressLine}, ${a.pincode}` === activeRaw ||
-          activeRaw.includes(a.pincode)
+          `${a.addressLine}, ${a.pincode}` === activeRaw
       );
       if (found) return found;
-      if (addresses.length > 0) return addresses[0];
       return {
         id: "active_default",
         name: "You",
@@ -143,7 +159,8 @@ export async function getActiveDeliveryAddress(): Promise<SavedAddress | null> {
 export async function saveAddress(
   addr: Omit<SavedAddress, "id"> & { id?: string }
 ): Promise<SavedAddress[]> {
-  const loggedIn = await isLoggedIn();
+  const book = await addressBook();
+  const loggedIn = Boolean(book.scope);
 
   // If editing an existing backend address
   if (loggedIn && addr.id && !addr.id.startsWith("addr_")) {
@@ -159,13 +176,13 @@ export async function saveAddress(
           state: addr.state,
           tag: addr.tag,
           is_default: addr.isDefault,
-        });
+        }, book.token);
         return refreshAddressesFromBackend();
       } catch {}
     }
   }
 
-  if (loggedIn) {
+  if (loggedIn && (!addr.id || addr.id.startsWith("addr_"))) {
     try {
       await api.createAddress({
         name: addr.name,
@@ -176,13 +193,14 @@ export async function saveAddress(
         state: addr.state,
         tag: addr.tag || "HOME",
         is_default: addr.isDefault,
-      });
+      }, book.token);
       return refreshAddressesFromBackend();
     } catch {}
   }
 
   // Offline fallback
-  const current = await getSavedAddresses();
+  if ((await addressBook()).scope !== book.scope) throw new Error("Account changed. Please reopen addresses.");
+  const current = await readList(book);
   const id = addr.id || `addr_${Date.now()}`;
   const newAddr: SavedAddress = {
     ...addr,
@@ -202,57 +220,61 @@ export async function saveAddress(
   if (newAddr.isDefault) {
     updated = updated.map((a) => ({ ...a, isDefault: a.id === id }));
     await AsyncStorage.setItem(
-      STORAGE_ACTIVE_DELIVERY_ADDRESS,
+      book.active,
       `${newAddr.addressLine}${newAddr.pincode ? `, ${newAddr.pincode}` : ""}`
     );
   }
 
-  await persistLocalAddresses(updated);
+  await persistLocalAddresses(book, updated);
   notifyListeners(updated, newAddr.isDefault ? newAddr : null);
   return updated;
 }
 
 export async function selectDeliveryAddress(address: SavedAddress): Promise<void> {
-  const loggedIn = await isLoggedIn();
+  const book = await addressBook();
+  const loggedIn = Boolean(book.scope);
   if (loggedIn && address.backendId) {
     try {
-      await api.setDefaultAddress(address.backendId);
+      await api.setDefaultAddress(address.backendId, book.token);
       await refreshAddressesFromBackend();
       return;
     } catch {}
   }
 
   // Offline fallback
-  const current = await getSavedAddresses();
+  if ((await addressBook()).scope !== book.scope) throw new Error("Account changed. Please reopen addresses.");
+  const current = await readList(book);
   const updated = current.map((a) => ({ ...a, isDefault: a.id === address.id }));
   const addrString = `${address.addressLine}${address.pincode ? `, ${address.pincode}` : ""}`;
-  await AsyncStorage.setItem(STORAGE_ACTIVE_DELIVERY_ADDRESS, addrString);
-  await persistLocalAddresses(updated);
+  await AsyncStorage.setItem(book.active, addrString);
+  await persistLocalAddresses(book, updated);
   notifyListeners(updated, { ...address, isDefault: true });
 }
 
 export async function deleteAddress(id: string): Promise<SavedAddress[]> {
-  const loggedIn = await isLoggedIn();
+  const book = await addressBook();
+  const loggedIn = Boolean(book.scope);
   const bid = Number(id);
   if (loggedIn && !isNaN(bid) && !id.startsWith("addr_")) {
     try {
-      await api.deleteAddress(bid);
+      await api.deleteAddress(bid, book.token);
       return refreshAddressesFromBackend();
     } catch {}
   }
 
   // Offline fallback
-  const current = await getSavedAddresses();
+  if ((await addressBook()).scope !== book.scope) throw new Error("Account changed. Please reopen addresses.");
+  const current = await readList(book);
   const updated = current.filter((a) => a.id !== id);
-  await persistLocalAddresses(updated);
+  await persistLocalAddresses(book, updated);
   const active = updated.find((a) => a.isDefault) || updated[0] || null;
   if (active) {
     await AsyncStorage.setItem(
-      STORAGE_ACTIVE_DELIVERY_ADDRESS,
+      book.active,
       `${active.addressLine}${active.pincode ? `, ${active.pincode}` : ""}`
     );
   } else {
-    await AsyncStorage.removeItem(STORAGE_ACTIVE_DELIVERY_ADDRESS);
+    await AsyncStorage.removeItem(book.active);
   }
   notifyListeners(updated, active);
   return updated;

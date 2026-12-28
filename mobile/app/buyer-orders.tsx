@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import { useEffect, useState } from "react";
 import {
   View,
@@ -24,6 +25,8 @@ import { useRoleGuard } from "../src/authGuard";
 import { BottomNavigation, useAutoHideNav } from "../src/components";
 
 export default function BuyerOrders() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("buyer");
   const { navVisible, onScroll, scrollEventThrottle } = useAutoHideNav();
   const [orders, setOrders] = useState<any[]>([]);
@@ -150,7 +153,7 @@ export default function BuyerOrders() {
         >
           <Ionicons name="arrow-back" size={20} color={theme.colors.ink} />
         </Pressable>
-        <Text style={styles.headerTitle}>My Orders</Text>
+        <Text style={styles.headerTitle}>{tr("My Orders", "నా ఆర్డర్లు")}</Text>
         <Pressable
           style={({ pressed }) => [styles.cartIconBtn, pressed && { opacity: 0.7 }]}
           onPress={() => router.push("/buyer-cart")}
@@ -175,7 +178,7 @@ export default function BuyerOrders() {
               onPress={() => setStatusFilter(tab)}
             >
               <Text style={[styles.filterTabText, active && styles.filterTabTextActive]}>
-                {tab === "ALL" ? "All Orders" : tab === "ACTIVE" ? "In Progress" : "Delivered"}
+                {tab === "ALL" ? tr("All orders", "అన్నీ") : tab === "ACTIVE" ? tr("In progress", "ప్రాసెసింగ్") : tr("Delivered", "చేరినవి")}
               </Text>
             </Pressable>
           );
@@ -208,15 +211,15 @@ export default function BuyerOrders() {
               <View style={styles.emptyIconCircle}>
                 <Ionicons name="cube-outline" size={40} color={theme.colors.primary} />
               </View>
-              <Text style={styles.emptyTitle}>No orders yet</Text>
+              <Text style={styles.emptyTitle}>{tr("No orders yet", "ఆర్డర్లు లేవు")}</Text>
               <Text style={styles.emptySub}>
-                When you order handcrafted items from our master artisans, your tracking and status will appear here.
+                {tr("Your orders and delivery updates will appear here.", "మీ ఆర్డర్లు, డెలివరీ వివరాలు ఇక్కడ కనిపిస్తాయి.")}
               </Text>
               <Pressable
                 style={({ pressed }) => [styles.exploreBtn, pressed && { opacity: 0.9 }]}
                 onPress={() => router.replace("/buyer")}
               >
-                <Text style={styles.exploreBtnText}>Browse Artisan Collection</Text>
+                <Text style={styles.exploreBtnText}>{tr("Browse Artisan Collection", "వస్తువులు చూడండి")}</Text>
               </Pressable>
             </View>
           }
@@ -274,22 +277,22 @@ export default function BuyerOrders() {
                   <View style={styles.trackerContainer}>
                     <View style={styles.trackerStep}>
                       <View style={[styles.stepDot, styles.stepDotDone]} />
-                      <Text style={styles.stepLabel}>Confirmed</Text>
+                      <Text style={styles.stepLabel}>{tr("Confirmed", "ఖరారు")}</Text>
                     </View>
                     <View style={[styles.trackerLine, isCrafting && styles.trackerLineDone]} />
                     <View style={styles.trackerStep}>
                       <View style={[styles.stepDot, isCrafting && styles.stepDotDone]} />
-                      <Text style={styles.stepLabel}>Crafting</Text>
+                      <Text style={styles.stepLabel}>{tr("Crafting", "తయారీలో")}</Text>
                     </View>
                     <View style={[styles.trackerLine, isDispatched && styles.trackerLineDone]} />
                     <View style={styles.trackerStep}>
                       <View style={[styles.stepDot, isDispatched && styles.stepDotDone]} />
-                      <Text style={styles.stepLabel}>Dispatched</Text>
+                      <Text style={styles.stepLabel}>{tr("Dispatched", "పంపారు")}</Text>
                     </View>
                     <View style={[styles.trackerLine, isDelivered && styles.trackerLineDone]} />
                     <View style={styles.trackerStep}>
                       <View style={[styles.stepDot, isDelivered && styles.stepDotDone]} />
-                      <Text style={styles.stepLabel}>Delivered</Text>
+                      <Text style={styles.stepLabel}>{tr("Delivered", "చేరింది")}</Text>
                     </View>
                   </View>
                 ) : (
@@ -519,11 +522,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...theme.shadows.xs
   },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: theme.colors.ink
-  },
+  headerTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1 },
   filterBar: {
     flexDirection: "row",
     backgroundColor: theme.colors.surface,
@@ -590,12 +589,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16
   },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    marginBottom: 6
-  },
+  emptyTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1, textAlign: "center", marginVertical: 10 },
   emptySub: {
     fontSize: 13.5,
     color: theme.colors.inkMuted,
@@ -818,11 +812,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  modalTitle: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: theme.colors.ink
-  },
+  modalTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1, marginBottom: 8 },
   modalSub: {
     fontSize: 13.5,
     color: theme.colors.inkMuted,

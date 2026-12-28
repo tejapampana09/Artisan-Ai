@@ -28,7 +28,6 @@ class ArtisanAlarmReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "ArtisanAlarmReceiver"
         const val PREFS_NAME = "artisan_bg_prefs"
-        const val KEY_TOKEN = "bg_token"
         const val KEY_DOMAIN = "bg_domain"
         const val KEY_BASE_URL = "bg_base_url"
         const val KEY_KNOWN_IDS = "bg_known_notif_ids"
@@ -91,9 +90,9 @@ class ArtisanAlarmReceiver : BroadcastReceiver() {
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 250, 250, 250)
                     enableLights(true)
-                    lightColor = 0xFF9F3C16.toInt()
+                    lightColor = 0xFF006959.toInt()
                     setShowBadge(true)
-                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 }
                 manager?.createNotificationChannel(ordersChannel)
             }
@@ -109,9 +108,7 @@ class ArtisanAlarmReceiver : BroadcastReceiver() {
                 Log.w(TAG, "Error checking background notifications: " + e.message)
             } finally {
                 // Re-arm next check if token is still valid
-                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                val token = prefs.getString(KEY_TOKEN, null)
-                if (!token.isNullOrEmpty() && token != "guest_buyer_token") {
+                if (NotificationSession.active(context)) {
                     scheduleNextCheck(context)
                 }
                 pendingResult.finish()
@@ -121,20 +118,16 @@ class ArtisanAlarmReceiver : BroadcastReceiver() {
 
     private fun checkAndNotify(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val token = prefs.getString(KEY_TOKEN, null)
-        val baseUrl = prefs.getString(KEY_BASE_URL, "https://jx5riwa808.execute-api.ap-south-1.amazonaws.com")
-            ?.trim()?.removeSuffix("/") ?: "https://jx5riwa808.execute-api.ap-south-1.amazonaws.com"
-
-        if (token.isNullOrEmpty() || token == "guest_buyer_token") {
-            return
-        }
-
+        val session = NotificationSession.read(context) ?: return
+        val baseUrl = session.baseUrl
+        val token = session.token
         ensureNotificationChannel(context)
 
         val endpoint = "$baseUrl/api/notifications"
         val url = URL(endpoint)
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
+            instanceFollowRedirects = false
             connectTimeout = 7000
             readTimeout = 7000
             setRequestProperty("Authorization", "Bearer $token")
@@ -149,7 +142,11 @@ class ArtisanAlarmReceiver : BroadcastReceiver() {
                 reader.close()
 
                 val jsonArray = JSONArray(responseText)
-                processNotifications(context, jsonArray, prefs)
+                NotificationSession.ifCurrent(context, session) {
+                    processNotifications(context, jsonArray, prefs)
+                }
+            } else if (responseCode == 401) {
+                NotificationSession.ifCurrent(context, session) { NotificationSession.clear(context) }
             } else {
                 Log.d(TAG, "Backend returned HTTP $responseCode")
             }
@@ -214,13 +211,13 @@ class ArtisanAlarmReceiver : BroadcastReceiver() {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
         try {
             val manager = NotificationManagerCompat.from(context)
             manager.notify(id, builder.build())
-            Log.i(TAG, "Delivered instant heads-up alert for notification #$id: $title")
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification permission not granted: " + e.message)
         }

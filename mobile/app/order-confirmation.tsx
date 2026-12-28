@@ -1,20 +1,22 @@
+import { useI18n } from "../src/i18n";
 import { View, Text, StyleSheet, Pressable, ScrollView, StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
+import { clearReceipt, currentReceipt } from "../src/checkoutReceipt";
+import { router, Redirect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { theme } from "../src/theme";
 
 export default function OrderConfirmation() {
-  const params = useLocalSearchParams<{
-    count?: string;
-    total?: string;
-    orderIds?: string;
-    paymentMode?: string;
-  }>();
-  const count = Math.max(1, Number(params.count || 1));
-  const total = Number(params.total || 0);
-  const orderIds = params.orderIds?.split(",").filter(Boolean) || [];
-  const paymentMode = params.paymentMode === "RAZORPAY" ? "Online Paid (Razorpay)" : "Cash on Delivery (COD)";
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
+  const receipt = currentReceipt();
+  useEffect(() => () => {
+    if (receipt && currentReceipt() === receipt) clearReceipt();
+  }, [receipt]);
+  if (!receipt) return <Redirect href="/buyer-orders" />;
+  const { orderIds, total } = receipt;
+  const count = orderIds.length;
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -28,36 +30,36 @@ export default function OrderConfirmation() {
             <Ionicons name="checkmark" size={44} color="#FFFFFF" />
           </View>
         </View>
-        <Text style={styles.eyebrow}>ORDER CONFIRMED</Text>
-        <Text style={styles.title}>Your craft order is confirmed</Text>
+        <Text style={styles.eyebrow}>{tr("ORDER CONFIRMED", "ఆర్డర్ ఖరారైంది")}</Text>
+        <Text style={styles.title}>{tr("Thank you for your order", "మీ ఆర్డర్‌కు ధన్యవాదాలు")}</Text>
         <Text style={styles.subtitle}>
-          The artisan has received your order. We will keep you updated as it moves to dispatch.
+          {tr("Track dispatch and delivery in My Orders.", "డెలివరీ వివరాలు నా ఆర్డర్లలో చూడండి.")}
         </Text>
 
         <View style={styles.summaryCard}>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Orders placed</Text>
-            <Text style={styles.summaryValue}>{count} Handcrafted {count === 1 ? "Item" : "Items"}</Text>
+            <Text style={styles.summaryLabel}>{tr("Orders placed", "ఆర్డర్లు")}</Text>
+            <Text style={styles.summaryValue}>{count}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Total Amount</Text>
+            <Text style={styles.summaryLabel}>{tr("Due on delivery", "చెల్లించాల్సిన మొత్తం")}</Text>
             <Text style={[styles.summaryValue, styles.totalAccent]}>
-              ₹{Math.round(total).toLocaleString("en-IN")}
+              ₹{total.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
             </Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Payment Mode</Text>
+            <Text style={styles.summaryLabel}>{tr("Payment", "చెల్లింపు")}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 1 }}>
               <Ionicons
-                name={params.paymentMode === "RAZORPAY" ? "shield-checkmark" : "cash-outline"}
+                name="cash-outline"
                 size={15}
-                color={params.paymentMode === "RAZORPAY" ? theme.colors.success : theme.colors.primary}
+                color={theme.colors.primary}
                 style={{ marginRight: 5 }}
               />
               <Text style={[styles.summaryValue, { fontSize: 13 }]} numberOfLines={1}>
-                {paymentMode}
+                Cash on Delivery (COD)
               </Text>
             </View>
           </View>
@@ -74,15 +76,15 @@ export default function OrderConfirmation() {
           <View style={styles.timelineRow}>
             <Ionicons name="checkmark-circle" size={22} color={theme.colors.success} />
             <View style={styles.timelineText}>
-              <Text style={styles.timelineTitle}>Order confirmed</Text>
-              <Text style={styles.timelineSub}>Your order is safely recorded</Text>
+              <Text style={styles.timelineTitle}>{tr("Order confirmed", "ఆర్డర్ ఖరారైంది")}</Text>
+              <Text style={styles.timelineSub}>{tr("Your order is safely recorded", "ఆర్డర్ నమోదు అయింది")}</Text>
             </View>
           </View>
           <View style={styles.timelineRow}>
             <Ionicons name="time-outline" size={22} color={theme.colors.primary} />
             <View style={styles.timelineText}>
-              <Text style={styles.timelineTitle}>Artisan dispatch next</Text>
-              <Text style={styles.timelineSub}>Track updates from My Orders</Text>
+              <Text style={styles.timelineTitle}>{tr("Artisan dispatch next", "వస్తువు త్వరలో పంపిస్తారు")}</Text>
+              <Text style={styles.timelineSub}>{tr("Track updates from My Orders", "నా ఆర్డర్లలో వివరాలు చూడండి")}</Text>
             </View>
           </View>
         </View>
@@ -92,13 +94,13 @@ export default function OrderConfirmation() {
           onPress={() => router.replace("/buyer-orders")}
         >
           <Ionicons name="receipt-outline" size={19} color="#FFFFFF" />
-          <Text style={styles.primaryButtonText}>View My Orders</Text>
+          <Text style={styles.primaryButtonText}>{tr("View My Orders", "నా ఆర్డర్లు")}</Text>
         </Pressable>
         <Pressable
           style={({ pressed }) => [styles.secondaryButton, pressed && { opacity: 0.7 }]}
           onPress={() => router.replace("/buyer")}
         >
-          <Text style={styles.secondaryButtonText}>Continue Shopping</Text>
+          <Text style={styles.secondaryButtonText}>{tr("Continue Shopping", "షాపింగ్ కొనసాగించండి")}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -120,7 +122,7 @@ const styles = StyleSheet.create({
     width: 108,
     height: 108,
     borderRadius: 54,
-    backgroundColor: theme.colors.successLight,
+    backgroundColor: theme.colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20
@@ -129,7 +131,7 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: theme.colors.success,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
     ...theme.shadows.md
@@ -141,14 +143,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     marginBottom: 8
   },
-  title: {
-    color: theme.colors.ink,
-    fontSize: 24,
-    lineHeight: 31,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-    textAlign: "center"
-  },
+  title: { ...theme.typography.display, fontSize: 27, color: theme.colors.forest, textAlign: "center" },
   subtitle: {
     color: theme.colors.inkMuted,
     fontSize: 14,

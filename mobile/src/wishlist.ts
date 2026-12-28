@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const WISHLIST_KEY = "artisan_mobile_wishlist_items";
+import { collectionKey, readItems, WISHLIST_KEY } from "./buyerCollections";
 
 export interface WishlistItem {
   id: number;
@@ -27,25 +27,26 @@ function notifyListeners() {
 
 export async function getWishlist(): Promise<WishlistItem[]> {
   try {
-    const raw = await AsyncStorage.getItem(WISHLIST_KEY);
-    return raw ? JSON.parse(raw) : [];
+    return await readItems<WishlistItem>(await collectionKey(WISHLIST_KEY));
   } catch {
     return [];
   }
 }
 
 export async function isWishlisted(productId: number): Promise<boolean> {
-  const list = await getWishlist();
+  const key = await collectionKey(WISHLIST_KEY);
+  const list = await readItems<WishlistItem>(key);
   return list.some((i) => i.id === productId);
 }
 
 export async function toggleWishlist(product: any): Promise<boolean> {
-  const list = await getWishlist();
+  const key = await collectionKey(WISHLIST_KEY);
+  const list = await readItems<WishlistItem>(key);
   const existingIndex = list.findIndex((i) => i.id === product.id);
 
   if (existingIndex > -1) {
     list.splice(existingIndex, 1);
-    await AsyncStorage.setItem(WISHLIST_KEY, JSON.stringify(list));
+    await AsyncStorage.setItem(key, JSON.stringify(list));
     notifyListeners();
     return false; // Removed
   } else {
@@ -58,21 +59,22 @@ export async function toggleWishlist(product: any): Promise<boolean> {
       artisan_name: product.artisan_name || "Verified Artisan",
       saved_at: new Date().toISOString()
     });
-    await AsyncStorage.setItem(WISHLIST_KEY, JSON.stringify(list));
+    await AsyncStorage.setItem(key, JSON.stringify(list));
     notifyListeners();
     return true; // Added
   }
 }
 
 export async function removeFromWishlist(productId: number): Promise<WishlistItem[]> {
-  const list = await getWishlist();
+  const key = await collectionKey(WISHLIST_KEY);
+  const list = await readItems<WishlistItem>(key);
   const filtered = list.filter((i) => i.id !== productId);
-  await AsyncStorage.setItem(WISHLIST_KEY, JSON.stringify(filtered));
+  await AsyncStorage.setItem(key, JSON.stringify(filtered));
   notifyListeners();
   return filtered;
 }
 
 export async function clearWishlist(): Promise<void> {
-  await AsyncStorage.removeItem(WISHLIST_KEY);
+  await AsyncStorage.removeItem(await collectionKey(WISHLIST_KEY));
   notifyListeners();
 }

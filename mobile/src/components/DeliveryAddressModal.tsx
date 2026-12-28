@@ -274,7 +274,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
           <View style={styles.header}>
             <Text style={styles.title}>Select Delivery Location</Text>
             <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={10}>
-              <Ionicons name="close" size={22} color="#1C1917" />
+              <Ionicons name="close" size={22} color="#132F2C" />
             </Pressable>
           </View>
 
@@ -288,7 +288,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
               <TextInput
                 style={styles.pincodeInput}
                 placeholder="Enter 6-digit PIN code"
-                placeholderTextColor="#8A726A"
+                placeholderTextColor="#627873"
                 keyboardType="number-pad"
                 maxLength={6}
                 value={pincodeInput}
@@ -311,13 +311,13 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                 <Ionicons
                   name={pincodeStatus.startsWith("Deliverable") ? "checkmark-circle" : "information-circle"}
                   size={15}
-                  color={pincodeStatus.startsWith("Deliverable") ? "#15803D" : "#9F3C16"}
+                  color={pincodeStatus.startsWith("Deliverable") ? "#15803D" : "#006959"}
                   style={{ marginRight: 6 }}
                 />
                 <Text
                   style={[
                     styles.statusText,
-                    pincodeStatus.startsWith("Deliverable") ? { color: "#15803D" } : { color: "#9F3C16" }
+                    pincodeStatus.startsWith("Deliverable") ? { color: "#15803D" } : { color: "#006959" }
                   ]}
                 >
                   {pincodeStatus}
@@ -343,7 +343,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                   <Text style={styles.locationActionText}>
                     {detectingGps ? "Detecting GPS Location..." : "Use my current location"}
                   </Text>
-                  <Text style={{ fontSize: 11, color: "#6B5B51", marginTop: 2 }}>
+                  <Text style={{ fontSize: 11, color: "#536B65", marginTop: 2 }}>
                     {detectingGps ? "Acquiring coordinates & postal address..." : "GPS auto-detect street, area & PIN code"}
                   </Text>
                 </View>
@@ -365,7 +365,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.locationActionText}>Add new address</Text>
-                  <Text style={{ fontSize: 11, color: "#6B5B51", marginTop: 2 }}>
+                  <Text style={{ fontSize: 11, color: "#536B65", marginTop: 2 }}>
                     Enter address manually or customize flat number
                   </Text>
                 </View>
@@ -384,20 +384,20 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                     style={{
                       flexDirection: "row",
                       alignItems: "center",
-                      backgroundColor: "#FAF7F2",
+                      backgroundColor: "#F2F5EF",
                       paddingHorizontal: 8,
                       paddingVertical: 5,
                       borderRadius: 6,
                       borderWidth: 1,
-                      borderColor: "#E8DDD2"
+                      borderColor: "#D7E2DB"
                     }}
                   >
                     {detectingGps ? (
-                      <ActivityIndicator size="small" color="#9F3C16" style={{ marginRight: 4 }} />
+                      <ActivityIndicator size="small" color="#006959" style={{ marginRight: 4 }} />
                     ) : (
-                      <Ionicons name="locate" size={13} color="#9F3C16" style={{ marginRight: 4 }} />
+                      <Ionicons name="locate" size={13} color="#006959" style={{ marginRight: 4 }} />
                     )}
-                    <Text style={{ fontSize: 11, fontWeight: "700", color: "#9F3C16" }}>
+                    <Text style={{ fontSize: 11, fontWeight: "700", color: "#006959" }}>
                       {detectingGps ? "Detecting..." : "GPS Auto-Fill"}
                     </Text>
                   </Pressable>
@@ -405,14 +405,14 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                 <TextInput
                   style={styles.formInput}
                   placeholder="Recipient Name (e.g. Teja Pampana)"
-                  placeholderTextColor="#8A726A"
+                  placeholderTextColor="#627873"
                   value={newName}
                   onChangeText={setNewName}
                 />
                 <TextInput
                   style={styles.formInput}
                   placeholder="6-digit Pincode (e.g. 522502)"
-                  placeholderTextColor="#8A726A"
+                  placeholderTextColor="#627873"
                   keyboardType="number-pad"
                   maxLength={6}
                   value={newPincode}
@@ -421,7 +421,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                 <TextInput
                   style={[styles.formInput, { height: 60, textAlignVertical: "top" }]}
                   placeholder="Flat / Building, Road, Landmark (e.g. SRM University AP Road, Ganga Tower)"
-                  placeholderTextColor="#8A726A"
+                  placeholderTextColor="#627873"
                   multiline
                   value={newAddressLine}
                   onChangeText={setNewAddressLine}
@@ -471,7 +471,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
 
             {addresses.length === 0 ? (
               <View style={styles.noAddressesBox}>
-                <Ionicons name="location-outline" size={32} color="#8A726A" />
+                <Ionicons name="location-outline" size={32} color="#627873" />
                 <Text style={styles.noAddressesText}>No saved addresses yet.</Text>
                 <Pressable
                   style={styles.addFirstBtn}
@@ -495,7 +495,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                           <Ionicons
                             name="location-sharp"
                             size={18}
-                            color={isChecked ? theme.accent : "#6B5B51"}
+                            color={isChecked ? theme.accent : "#536B65"}
                           />
                         </View>
 
@@ -519,7 +519,7 @@ export const DeliveryAddressModal: React.FC<DeliveryAddressModalProps> = ({
                         <Ionicons
                           name="checkmark"
                           size={15}
-                          color={isChecked ? "#FFFFFF" : "#6B5B51"}
+                          color={isChecked ? "#FFFFFF" : "#536B65"}
                         />
                       </View>
                     </Pressable>
@@ -559,12 +559,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F6F0E8"
+    borderBottomColor: "#EDF2EC"
   },
   title: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#1C1917"
+    color: "#132F2C"
   },
   closeBtn: {
     padding: 4
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     borderRadius: 8,
     paddingHorizontal: 14,
     height: 48,
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: "600",
-    color: "#1C1917"
+    color: "#132F2C"
   },
   checkPincodeBtn: {
     paddingVertical: 6,
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
   checkPincodeText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#6B5B51"
+    color: "#536B65"
   },
   statusBox: {
     flexDirection: "row",
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   },
   actionDivider: {
     height: 1,
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     marginVertical: 2
   },
   orRow: {
@@ -639,18 +639,18 @@ const styles = StyleSheet.create({
   orLine: {
     flex: 1,
     height: 1,
-    backgroundColor: "#E8DDD2"
+    backgroundColor: "#D7E2DB"
   },
   orText: {
     marginHorizontal: 12,
     fontSize: 12,
     fontWeight: "700",
-    color: "#6B5B51"
+    color: "#536B65"
   },
   sectionHeader: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: "#1C1917",
+    color: "#132F2C",
     marginBottom: 12
   },
   addressesList: {
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     borderRadius: 10,
     padding: 12,
     backgroundColor: "#FFFFFF"
@@ -692,10 +692,10 @@ const styles = StyleSheet.create({
   addressName: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#1C1917"
+    color: "#132F2C"
   },
   tagBadge: {
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4
@@ -703,12 +703,12 @@ const styles = StyleSheet.create({
   tagBadgeText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#6B5B51",
+    color: "#536B65",
     letterSpacing: 0.5
   },
   addressLine: {
     fontSize: 11.5,
-    color: "#6B5B51",
+    color: "#536B65",
     lineHeight: 16
   },
   radioCircle: {
@@ -716,13 +716,13 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: "#D6C8BC",
+    borderColor: "#BCCDC3",
     alignItems: "center",
     justifyContent: "center"
   },
   radioCircleActive: {
-    backgroundColor: "#9F3C16",
-    borderColor: "#9F3C16"
+    backgroundColor: "#006959",
+    borderColor: "#006959"
   },
   noAddressesBox: {
     alignItems: "center",
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
   },
   noAddressesText: {
     fontSize: 13,
-    color: "#6B5B51",
+    color: "#536B65",
     marginTop: 6,
     marginBottom: 12
   },
@@ -746,28 +746,28 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   newAddressForm: {
-    backgroundColor: "#FCF9F8",
+    backgroundColor: "#F8F8F2",
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     marginVertical: 10
   },
   formTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#1C1917",
+    color: "#132F2C",
     marginBottom: 10
   },
   formInput: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 12.5,
-    color: "#1C1917",
+    color: "#132F2C",
     marginBottom: 8
   },
   tagSelectorRow: {
@@ -781,7 +781,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E8DDD2"
+    borderColor: "#D7E2DB"
   },
   tagBtnActive: {
     backgroundColor: theme.accent,
@@ -790,7 +790,7 @@ const styles = StyleSheet.create({
   tagBtnText: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#6B5B51"
+    color: "#536B65"
   },
   tagBtnTextActive: {
     color: "#FFFFFF"
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
   formCancelText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#6B5B51"
+    color: "#536B65"
   },
   formSaveBtn: {
     backgroundColor: theme.accent,

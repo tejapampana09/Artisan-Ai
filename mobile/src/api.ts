@@ -1,4 +1,5 @@
-import { getSession, AuthDomain } from "./storage";
+import { tokenForRequest } from "./sessionPolicy";
+import { expireSession, getSession, AuthDomain } from "./storage";
 
 const DEFAULT_BACKEND_URL = "https://jx5riwa808.execute-api.ap-south-1.amazonaws.com";
 const RAW_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_BACKEND_URL).trim();
@@ -19,12 +20,16 @@ export class ApiError extends Error {
 async function request<T>(
   path: string,
   options: RequestInit & { timeoutMs?: number } = {},
-  domain?: AuthDomain
+  domain?: AuthDomain,
+  expectedToken?: string
 ): Promise<T> {
   if (!BASE_URL) throw new Error("EXPO_PUBLIC_API_URL is not configured.");
 
   const session = await getSession(domain);
-  const token = session.token;
+  if (expectedToken !== undefined && expectedToken !== session.token) {
+    throw new Error("Your account changed. Please reopen this page.");
+  }
+  const token = tokenForRequest(path, session.token);
   const headers = new Headers(options.headers);
 
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
@@ -46,6 +51,10 @@ async function request<T>(
       signal: controller.signal
     });
     clearTimeout(timeoutId);
+
+    if (response.status === 401 && token && session.domain) {
+      await expireSession(session.domain, token);
+    }
 
     if (response.status === 204) {
       return null as unknown as T;
@@ -447,14 +456,14 @@ export const api = {
     return request<any[]>(`/marketplace/orders${q}`, {}, domain);
   },
 
-  async placeOrder(payload: Record<string, unknown>) {
+  async placeOrder(payload: Record<string, unknown>, expectedToken?: string) {
     return request<any>(
       "/marketplace/order",
       {
         method: "POST",
         body: JSON.stringify(payload)
       },
-      "MARKETPLACE"
+      "MARKETPLACE", expectedToken
     );
   },
 
@@ -669,22 +678,22 @@ export const api = {
     return request<any>("/sync/status");
   },
 
-  async batchSync(payload: { products: any[]; price_decisions: any[] }) {
+  async batchSync(payload: { products: any[]; price_decisions: any[] }, expectedToken?: string) {
     return request<any>(
       "/sync/batch",
       {
         method: "POST",
         body: JSON.stringify(payload)
       },
-      "STUDIO"
+      "STUDIO", expectedToken
     );
   },
 
   // -------------------------------------------------------------
   // DELIVERY ADDRESSES
   // -------------------------------------------------------------
-  async getAddresses() {
-    return request<any[]>("/marketplace/addresses", {}, "MARKETPLACE");
+  async getAddresses(expectedToken?: string) {
+    return request<any[]>("/marketplace/addresses", {}, "MARKETPLACE", expectedToken);
   },
 
   async createAddress(payload: {
@@ -696,11 +705,11 @@ export const api = {
     state?: string;
     tag?: string;
     is_default?: boolean;
-  }) {
+  }, expectedToken?: string) {
     return request<any>(
       "/marketplace/addresses",
       { method: "POST", body: JSON.stringify(payload) },
-      "MARKETPLACE"
+      "MARKETPLACE", expectedToken
     );
   },
 
@@ -715,28 +724,28 @@ export const api = {
       state: string;
       tag: string;
       is_default: boolean;
-    }>
+    }>, expectedToken?: string
   ) {
     return request<any>(
       `/marketplace/addresses/${id}`,
       { method: "PUT", body: JSON.stringify(payload) },
-      "MARKETPLACE"
+      "MARKETPLACE", expectedToken
     );
   },
 
-  async setDefaultAddress(id: number) {
+  async setDefaultAddress(id: number, expectedToken?: string) {
     return request<any>(
       `/marketplace/addresses/${id}/default`,
       { method: "POST" },
-      "MARKETPLACE"
+      "MARKETPLACE", expectedToken
     );
   },
 
-  async deleteAddress(id: number) {
+  async deleteAddress(id: number, expectedToken?: string) {
     return request<null>(
       `/marketplace/addresses/${id}`,
       { method: "DELETE" },
-      "MARKETPLACE"
+      "MARKETPLACE", expectedToken
     );
   },
 

@@ -50,6 +50,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
+    borderBottomLeftRadius: 12,
     backgroundColor: theme.colors.primaryLight,
     borderWidth: 1,
     borderColor: theme.colors.primaryMuted,
@@ -59,7 +60,8 @@ const styles = StyleSheet.create({
     ...theme.shadows.sm
   },
   title: {
-    fontSize: theme.typography.sizes.lg,
+    ...theme.typography.display,
+    fontSize: 21,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.ink,
     textAlign: "center",

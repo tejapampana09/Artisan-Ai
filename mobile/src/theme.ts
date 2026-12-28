@@ -1,56 +1,61 @@
 export const theme = {
   colors: {
-    primary: "#9F3C16", // Terracotta Heritage
-    primaryDark: "#7B2E10",
-    primaryLight: "#FBF0EA",
-    primaryMuted: "#E8C7B6",
+    forest: "#103F39",
+    gold: "#FFD688",
+    mint: "#A9E5CB",
+    primary: "#006959",
+    primaryDark: "#06463E",
+    primaryLight: "#DFF3EC",
+    primaryMuted: "#B9DDD2",
 
-    accent: "#E09F3E", // Heritage Warm Amber
-    accentLight: "#FFF6E5",
-    accentDark: "#835500",
+    accent: "#F8C367",
+    accentLight: "#FFF4DD",
+    accentDark: "#84520D",
     accentMuted: "#F3D9A4",
 
-    bg: "#FCF9F8", // Warm Linen (DESIGN.md)
-    cream: "#FAF7F2", // Soft Input Cream
+    bg: "#F8F8F2",
+    cream: "#F2F5EF",
     surface: "#FFFFFF",
-    surfaceMuted: "#F6F0E8",
+    surfaceMuted: "#EDF2EC",
     card: "#FFFFFF",
-    border: "#E8DDD2",
-    borderLight: "#F2EAE1",
-    borderDark: "#D6C8BC",
+    border: "#D7E2DB",
+    borderLight: "#E5EBE4",
+    borderDark: "#BCCDC3",
 
-    ink: "#1C1917", // Warm Charcoal Text
-    inkMuted: "#6B5B51", // Earthy Grey
-    inkSubtle: "#8A726A",
-    inkLight: "#A89A92",
+    ink: "#132F2C",
+    inkMuted: "#536B65",
+    inkSubtle: "#627873",
+    inkLight: "#859892",
 
-    success: "#15803D", // Heritage Emerald
+    success: "#15803D",
     successLight: "#ECFDF5",
     successBorder: "#A7F3D0",
 
-    warning: "#835500", // Warm Amber
+    warning: "#84520D",
     warningLight: "#FFF8E1",
     warningBorder: "#F3D9A4",
 
-    danger: "#C62828", // Warm Crimson
+    danger: "#C62828",
     dangerLight: "#FEF2F2",
     dangerBorder: "#FECACA",
     dangerMuted: "#FECACA",
 
-    info: "#1D4ED8", // Crisp Indigo
+    info: "#1D4ED8",
     infoLight: "#EFF6FF",
     infoBorder: "#BFDBFE",
 
     white: "#FFFFFF",
     black: "#000000",
 
-    // Aliases
-    background: "#FCF9F8",
-    surfaceVariant: "#F6F0E8",
+
+    background: "#F8F8F2",
+    surfaceVariant: "#EDF2EC",
     error: "#C62828"
   },
 
   typography: {
+    display: { fontFamily: "serif", fontWeight: "700" as const, letterSpacing: -0.5 },
+    eyebrow: { fontSize: 11, letterSpacing: 1.6, fontWeight: "800" as const },
     sizes: {
       xs: 11,
       sm: 12,
@@ -77,39 +82,39 @@ export const theme = {
     h1: {
       fontSize: 24,
       fontWeight: "800" as const,
-      color: "#1C1917",
+      color: "#132F2C",
       letterSpacing: -0.4
     },
     h2: {
       fontSize: 20,
       fontWeight: "700" as const,
-      color: "#1C1917",
+      color: "#132F2C",
       letterSpacing: -0.2
     },
     h3: {
       fontSize: 17,
       fontWeight: "700" as const,
-      color: "#1C1917"
+      color: "#132F2C"
     },
     subtitle: {
       fontSize: 15,
       fontWeight: "600" as const,
-      color: "#1C1917"
+      color: "#132F2C"
     },
     body: {
       fontSize: 14,
       fontWeight: "400" as const,
-      color: "#1C1917"
+      color: "#132F2C"
     },
     bodySmall: {
       fontSize: 12,
       fontWeight: "400" as const,
-      color: "#6B5B51"
+      color: "#536B65"
     },
     caption: {
       fontSize: 11,
       fontWeight: "500" as const,
-      color: "#8A726A"
+      color: "#627873"
     }
   },
 
@@ -128,9 +133,9 @@ export const theme = {
     xs: 6,
     sm: 8,
     md: 12,
-    lg: 16,
-    xl: 20,
-    xxl: 24,
+    lg: 18,
+    xl: 22,
+    xxl: 28,
     full: 9999
   },
 
@@ -141,48 +146,48 @@ export const theme = {
 
   shadows: {
     xs: {
-      shadowColor: "#2A1E17",
+      shadowColor: "#102F2A",
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.04,
       shadowRadius: 3,
       elevation: 1
     },
     sm: {
-      shadowColor: "#2A1E17",
+      shadowColor: "#102F2A",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.06,
       shadowRadius: 6,
       elevation: 2
     },
     md: {
-      shadowColor: "#2A1E17",
+      shadowColor: "#102F2A",
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.09,
       shadowRadius: 12,
       elevation: 4
     },
     lg: {
-      shadowColor: "#2A1E17",
+      shadowColor: "#102F2A",
       shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.14,
+      shadowOpacity: 0.11,
       shadowRadius: 20,
       elevation: 8
     }
   },
 
-  // Backward compatibility convenience properties
-  bg: "#FCF9F8",
+
+  bg: "#F8F8F2",
   surface: "#FFFFFF",
   card: "#FFFFFF",
-  ink: "#1C1917",
-  muted: "#6B5B51",
-  accent: "#9F3C16",
-  accentHover: "#7B2E10",
-  accentLight: "#FBF0EA",
-  border: "#E8DDD2",
+  ink: "#132F2C",
+  muted: "#536B65",
+  accent: "#006959",
+  accentHover: "#06463E",
+  accentLight: "#DFF3EC",
+  border: "#D7E2DB",
   success: "#15803D",
   successLight: "#ECFDF5",
-  warning: "#835500",
+  warning: "#84520D",
   rose: "#C62828",
   roseLight: "#FEF2F2"
 };

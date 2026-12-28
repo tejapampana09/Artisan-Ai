@@ -103,8 +103,8 @@ export const CustomAlertModal: React.FC = () => {
 
   // Smart Context Detection
   let iconName: keyof typeof Ionicons.glyphMap = "sparkles-outline";
-  let badgeBg = "#FBF0EA";
-  let iconColor = theme.colors.primary; // #9F3C16
+  let badgeBg = "#DFF3EC";
+  let iconColor = theme.colors.primary; // #006959
   let accentBarColor = theme.colors.primary;
 
   if (
@@ -113,9 +113,9 @@ export const CustomAlertModal: React.FC = () => {
     combined.includes("unavailable")
   ) {
     iconName = "cube-outline";
-    badgeBg = "#FBF0EA";
-    iconColor = "#9F3C16";
-    accentBarColor = "#9F3C16";
+    badgeBg = "#DFF3EC";
+    iconColor = "#006959";
+    accentBarColor = "#006959";
   } else if (
     combined.includes("review") ||
     combined.includes("published") ||
@@ -210,7 +210,7 @@ export const CustomAlertModal: React.FC = () => {
             onPress={handleDismiss}
             style={styles.closeButton}
           >
-            <Ionicons name="close" size={18} color="#8A726A" />
+            <Ionicons name="close" size={18} color="#627873" />
           </Pressable>
 
           {/* Icon Badge */}
@@ -298,12 +298,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     position: "relative",
     overflow: "hidden",
     ...Platform.select({
       ios: {
-        shadowColor: "#1C1917",
+        shadowColor: "#132F2C",
         shadowOffset: { width: 0, height: 12 },
         shadowOpacity: 0.22,
         shadowRadius: 24
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#1C1917",
+    color: "#132F2C",
     textAlign: "center",
     marginBottom: 8,
     paddingHorizontal: 12
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 14,
     lineHeight: 21,
-    color: "#6B5B51",
+    color: "#536B65",
     textAlign: "center",
     marginBottom: 20,
     paddingHorizontal: 6
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16
   },
   primaryButton: {
-    backgroundColor: theme.colors.primary, // Terracotta #9F3C16
+    backgroundColor: theme.colors.primary, // Terracotta #006959
     ...Platform.select({
       ios: {
         shadowColor: theme.colors.primary,
@@ -393,9 +393,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#C62828"
   },
   cancelButton: {
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     borderWidth: 1,
-    borderColor: "#E8DDD2"
+    borderColor: "#D7E2DB"
   },
   buttonText: {
     fontSize: 15,
@@ -406,6 +406,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF"
   },
   cancelButtonText: {
-    color: "#6B5B51"
+    color: "#536B65"
   }
 });

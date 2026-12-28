@@ -83,7 +83,7 @@ export const RecentlyViewedCarousel: React.FC<Props> = ({
           onPress={() => clearRecentlyViewed()}
           hitSlop={8}
         >
-          <Feather name="trash-2" size={13} color="#6B5B51" />
+          <Feather name="trash-2" size={13} color="#536B65" />
           <Text style={styles.clearText}>{isTelugu ? "క్లియర్" : "Clear"}</Text>
         </Pressable>
       </View>
@@ -155,7 +155,7 @@ export const RecentlyViewedCarousel: React.FC<Props> = ({
                 handleAddToCart(item);
               }}
             >
-              <Ionicons name="bag-handle-outline" size={12} color="#1C1917" />
+              <Ionicons name="bag-handle-outline" size={12} color="#132F2C" />
               <Text style={styles.addBtnText}>
                 {isTelugu ? "+ కార్ట్" : "+ Add"}
               </Text>
@@ -169,10 +169,10 @@ export const RecentlyViewedCarousel: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "#FCF9F8",
+    backgroundColor: "#F8F8F2",
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     paddingVertical: 14,
     marginHorizontal: 16,
     marginVertical: 12
@@ -193,20 +193,20 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E8C7B6"
+    borderColor: "#B9DDD2"
   },
   title: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#1C1917"
+    color: "#132F2C"
   },
   subtitle: {
     fontSize: 11,
-    color: "#6B5B51",
+    color: "#536B65",
     marginTop: 1
   },
   countBadge: {
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   clearText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#6B5B51"
+    color: "#536B65"
   },
   scrollList: {
     paddingHorizontal: 14,
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     overflow: "hidden",
     position: "relative"
   },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   imageBox: {
     width: "100%",
     height: 120,
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     position: "relative"
   },
   thumbImage: {
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   itemTitle: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#1C1917"
+    color: "#132F2C"
   },
   itemPrice: {
     fontSize: 12,
@@ -303,14 +303,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: "#FCF9F8",
+    backgroundColor: "#F8F8F2",
     borderTopWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     paddingVertical: 6
   },
   addBtnText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#1C1917"
+    color: "#132F2C"
   }
 });

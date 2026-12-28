@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { api, ApiError } from "../src/api";
 import { imageAssetToApiSource } from "../src/media";
 import { queueOfflineProduct } from "../src/offlineQueue";
+import { useRoleGuard } from "../src/authGuard";
 import { theme } from "../src/theme";
 import {
   Screen,
@@ -26,6 +27,7 @@ import {
 } from "../src/components";
 
 export default function ProductEditor() {
+  useRoleGuard("seller");
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditing = !!id;
 

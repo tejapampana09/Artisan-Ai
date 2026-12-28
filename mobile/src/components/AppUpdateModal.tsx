@@ -3,6 +3,7 @@ import {
   View,
   Text,
   Modal,
+  ScrollView,
   Pressable,
   StyleSheet,
   ActivityIndicator,
@@ -37,14 +38,14 @@ export function AppUpdateModal({
   const handleUpdate = async () => {
     setDownloading(true);
     try {
-      const opened = await openAppUpdate(updateInfo.release_url);
+      const opened = await openAppUpdate();
       if (opened) {
-        await dismissUpdateForNow(updateInfo.version_code, updateInfo.release_id);
+        await dismissUpdateForNow(updateInfo.version_code);
         onClose();
       } else {
         Alert.alert(
           "Update Download",
-          "Could not launch browser automatically. Please open: " + (updateInfo.release_url || "https://github.com/tejapampana09/Artisan-Ai/releases")
+          "Could not open GitHub. Check your connection and try again."
         );
       }
     } catch (e) {
@@ -55,29 +56,29 @@ export function AppUpdateModal({
   };
 
   const handleDismiss = async () => {
-    await dismissUpdateForNow(updateInfo.version_code, updateInfo.release_id);
+    await dismissUpdateForNow(updateInfo.version_code);
     onClose();
   };
 
   const title =
     language === "te"
-      ? "కొత్త అప్‌డేట్ అందుబాటులో ఉంది! 🚀"
+      ? "కొత్త అప్‌డేట్ అందుబాటులో ఉంది"
       : language === "hi"
-      ? "नया अपडेट उपलब्ध है! 🚀"
-      : "New Update Available! 🚀";
+      ? "नया अपडेट उपलब्ध है"
+      : "Update Artisan AI";
 
   const notes =
     (language === "te" && updateInfo.release_notes_te) ||
     (language === "hi" && updateInfo.release_notes_hi) ||
     updateInfo.release_notes ||
-    "Enhanced AI assistant, faster performance, and updated heritage craft catalog.";
+    "A newer Android version is available.";
 
   const updateBtnLabel =
     language === "te"
       ? "ఇప్పుడే అప్‌డేట్ చేయండి"
       : language === "hi"
       ? "अभी अपडेट करें"
-      : "Update Now";
+      : "Get APK";
 
   const laterBtnLabel =
     language === "te" ? "తరువాత" : language === "hi" ? "बाद में" : "Later";
@@ -93,7 +94,7 @@ export function AppUpdateModal({
         <View style={styles.card}>
           {/* Header Icon */}
           <View style={styles.iconCircle}>
-            <Ionicons name="sparkles" size={28} color="#D97706" />
+            <Ionicons name="download-outline" size={28} color={theme.colors.primary} />
           </View>
 
           {/* Title & Version Pills */}
@@ -102,19 +103,20 @@ export function AppUpdateModal({
             <View style={styles.versionBadgeOld}>
               <Text style={styles.versionBadgeOldText}>v{CURRENT_APP_VERSION}</Text>
             </View>
-            <Ionicons name="arrow-forward" size={14} color="#8A726A" style={{ marginHorizontal: 6 }} />
+            <Ionicons name="arrow-forward" size={14} color="#627873" style={{ marginHorizontal: 6 }} />
             <View style={styles.versionBadgeNew}>
               <Text style={styles.versionBadgeNewText}>v{updateInfo.version}</Text>
             </View>
           </View>
 
           {/* Release Notes */}
-          <View style={styles.notesBox}>
+          <Text style={styles.source}>GitHub · tejapampana09/Artisan-Ai</Text>
+          <ScrollView style={styles.notesBox}>
             <Text style={styles.notesTitle}>
               {language === "te" ? "కొత్త ఫీచర్లు & మార్పులు:" : language === "hi" ? "नई सुविधाएं:" : "What's New:"}
             </Text>
             <Text style={styles.notesText}>{notes}</Text>
-          </View>
+          </ScrollView>
 
           {/* Actions */}
           <View style={styles.btnRow}>
@@ -158,6 +160,7 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 380,
+    maxHeight: "96%",
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     padding: 24,
@@ -172,7 +175,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#DFF3EC",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16
@@ -180,7 +183,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#1C1917",
+    color: "#132F2C",
     textAlign: "center",
     marginBottom: 8
   },
@@ -190,7 +193,7 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   versionBadgeOld: {
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6
@@ -198,7 +201,7 @@ const styles = StyleSheet.create({
   versionBadgeOldText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#6B5B51"
+    color: "#536B65"
   },
   versionBadgeNew: {
     backgroundColor: "#ECFDF5",
@@ -211,19 +214,21 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#15803D"
   },
+  source: { fontSize: 12, color: theme.colors.inkMuted, textAlign: "center", marginBottom: 14 },
   notesBox: {
+    maxHeight: 160,
     width: "100%",
-    backgroundColor: "#FCF9F8",
+    backgroundColor: "#F8F8F2",
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     marginBottom: 20
   },
   notesTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#6B5B51",
+    color: "#536B65",
     marginBottom: 4,
     textTransform: "uppercase",
     letterSpacing: 0.5
@@ -234,16 +239,15 @@ const styles = StyleSheet.create({
     color: "#44403C"
   },
   btnRow: {
-    flexDirection: "row",
+    flexDirection: "column-reverse",
     gap: 12,
     width: "100%"
   },
   laterBtn: {
-    flex: 1,
-    height: 48,
+    minHeight: 48,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#FFFFFF"
@@ -251,18 +255,18 @@ const styles = StyleSheet.create({
   laterBtnText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#6B5B51"
+    color: "#536B65"
   },
   updateBtn: {
-    flex: 2,
-    height: 48,
+    minHeight: 48,
     borderRadius: 14,
-    backgroundColor: theme.accent || "#9F3C16",
+    backgroundColor: theme.colors.primary,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center"
   },
   updateBtnText: {
+    flexShrink: 1, textAlign: "center",
     fontSize: 15,
     fontWeight: "700",
     color: "#FFFFFF"

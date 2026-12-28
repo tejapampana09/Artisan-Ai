@@ -1,3 +1,5 @@
+import { getSession } from "./storage";
+import { accountScope, canOpenStudio } from "./sessionPolicy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "./api";
 
@@ -56,33 +58,42 @@ async function notifySyncChange() {
   syncListeners.forEach((l) => l(currentSyncState, count));
 }
 
-export async function getQueuedProducts(): Promise<QueuedProduct[]> {
-  try {
-    const raw = await AsyncStorage.getItem(QUEUED_PRODUCTS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+async function studioQueue() {
+  const session = await getSession("STUDIO");
+  const scope = accountScope(session);
+  if (!scope || !session.token || !canOpenStudio(session.token, session.user?.role)) return null;
+  return { products: QUEUED_PRODUCTS_KEY + "_" + scope, decisions: QUEUED_DECISIONS_KEY + "_" + scope,
+    lastSync: LAST_SYNC_KEY + "_" + scope, token: session.token };
 }
 
-export async function getQueuedDecisions(): Promise<QueuedDecision[]> {
-  try {
-    const raw = await AsyncStorage.getItem(QUEUED_DECISIONS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+async function readQueue<T>(key: string): Promise<T[]> {
+  const raw = await AsyncStorage.getItem(key);
+  const list = raw ? JSON.parse(raw) : [];
+  if (!Array.isArray(list)) throw new Error("Could not read pending changes.");
+  return list;
+}
+
+export async function getQueuedProducts() {
+  const queue = await studioQueue();
+  return queue ? readQueue<QueuedProduct>(queue.products) : [];
+}
+
+export async function getQueuedDecisions() {
+  const queue = await studioQueue();
+  return queue ? readQueue<QueuedDecision>(queue.decisions) : [];
 }
 
 export async function getQueueCount(): Promise<number> {
-  const [prods, decs] = await Promise.all([getQueuedProducts(), getQueuedDecisions()]);
-  return prods.length + decs.length;
+  const [products, decisions] = await Promise.all([getQueuedProducts(), getQueuedDecisions()]);
+  return products.length + decisions.length;
 }
 
 export async function queueOfflineProduct(
   product: Omit<QueuedProduct, "client_temp_id" | "client_operation_id" | "created_at_client">
 ): Promise<QueuedProduct> {
-  const list = await getQueuedProducts();
+  const queue = await studioQueue();
+  if (!queue) throw new Error("Sign in to your studio to save offline.");
+  const list = await readQueue<QueuedProduct>(queue.products);
   const timestamp = new Date().toISOString();
   const newItem: QueuedProduct = {
     ...product,
@@ -92,7 +103,7 @@ export async function queueOfflineProduct(
   };
 
   list.push(newItem);
-  await AsyncStorage.setItem(QUEUED_PRODUCTS_KEY, JSON.stringify(list));
+  await AsyncStorage.setItem(queue.products, JSON.stringify(list));
   await notifySyncChange();
   return newItem;
 }
@@ -100,7 +111,9 @@ export async function queueOfflineProduct(
 export async function queueOfflineDecision(
   decision: Omit<QueuedDecision, "client_operation_id" | "created_at_client">
 ): Promise<QueuedDecision> {
-  const list = await getQueuedDecisions();
+  const queue = await studioQueue();
+  if (!queue) throw new Error("Sign in to your studio to save offline.");
+  const list = await readQueue<QueuedDecision>(queue.decisions);
   const timestamp = new Date().toISOString();
   const newItem: QueuedDecision = {
     ...decision,
@@ -109,7 +122,7 @@ export async function queueOfflineDecision(
   };
 
   list.push(newItem);
-  await AsyncStorage.setItem(QUEUED_DECISIONS_KEY, JSON.stringify(list));
+  await AsyncStorage.setItem(queue.decisions, JSON.stringify(list));
   await notifySyncChange();
   return newItem;
 }
@@ -119,7 +132,11 @@ export async function processBatchSync(): Promise<{
   syncedCount: number;
   message: string;
 }> {
-  const [prods, decs] = await Promise.all([getQueuedProducts(), getQueuedDecisions()]);
+  const queue = await studioQueue();
+  if (!queue) return { success: false, syncedCount: 0, message: "Sign in to your studio to sync." };
+  const [prods, decs] = await Promise.all([
+    readQueue<QueuedProduct>(queue.products), readQueue<QueuedDecision>(queue.decisions)
+  ]);
 
   if (prods.length === 0 && decs.length === 0) {
     currentSyncState = "SYNCED";
@@ -134,7 +151,7 @@ export async function processBatchSync(): Promise<{
     const res = await api.batchSync({
       products: prods,
       price_decisions: decs
-    });
+    }, queue.token);
 
     // The API contract uses lowercase `success`; normalizing also keeps this
     // client compatible if another deployment returns uppercase values.
@@ -158,8 +175,14 @@ export async function processBatchSync(): Promise<{
         };
       }
 
-      await AsyncStorage.multiRemove([QUEUED_PRODUCTS_KEY, QUEUED_DECISIONS_KEY]);
-      await AsyncStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+      // Keep new items added while this request was in flight.
+      const ids = new Set([...prods, ...decs].map(item => item.client_operation_id));
+      for (const key of [queue.products, queue.decisions]) {
+        const current = await readQueue<QueuedProduct | QueuedDecision>(key);
+        const remaining = current.filter(item => !ids.has(item.client_operation_id));
+        await AsyncStorage.setItem(key, JSON.stringify(remaining));
+      }
+      await AsyncStorage.setItem(queue.lastSync, new Date().toISOString());
       currentSyncState = "SYNCED";
       await notifySyncChange();
       return {

@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const RECENTLY_VIEWED_KEY = "artisan_mobile_recently_viewed_crafts";
+import { collectionKey, readItems, RECENTLY_VIEWED_KEY } from "./buyerCollections";
 const MAX_RECENT_ITEMS = 12;
 
 export interface RecentlyViewedItem {
@@ -30,8 +30,7 @@ function notifyListeners() {
 
 export async function getRecentlyViewed(): Promise<RecentlyViewedItem[]> {
   try {
-    const raw = await AsyncStorage.getItem(RECENTLY_VIEWED_KEY);
-    return raw ? JSON.parse(raw) : [];
+    return await readItems<RecentlyViewedItem>(await collectionKey(RECENTLY_VIEWED_KEY));
   } catch {
     return [];
   }
@@ -40,7 +39,8 @@ export async function getRecentlyViewed(): Promise<RecentlyViewedItem[]> {
 export async function addRecentlyViewed(product: any): Promise<void> {
   if (!product || !product.id) return;
   try {
-    const list = await getRecentlyViewed();
+    const key = await collectionKey(RECENTLY_VIEWED_KEY);
+    const list = await readItems<RecentlyViewedItem>(key);
     const filtered = list.filter((i) => i.id !== Number(product.id));
 
     const item: RecentlyViewedItem = {
@@ -56,7 +56,7 @@ export async function addRecentlyViewed(product: any): Promise<void> {
     };
 
     const updated = [item, ...filtered].slice(0, MAX_RECENT_ITEMS);
-    await AsyncStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(updated));
+    await AsyncStorage.setItem(key, JSON.stringify(updated));
     notifyListeners();
   } catch (e) {
     console.warn("Failed to save recently viewed craft in mobile:", e);
@@ -65,9 +65,10 @@ export async function addRecentlyViewed(product: any): Promise<void> {
 
 export async function removeRecentlyViewed(productId: number): Promise<RecentlyViewedItem[]> {
   try {
-    const list = await getRecentlyViewed();
+    const key = await collectionKey(RECENTLY_VIEWED_KEY);
+    const list = await readItems<RecentlyViewedItem>(key);
     const filtered = list.filter((i) => i.id !== productId);
-    await AsyncStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(filtered));
+    await AsyncStorage.setItem(key, JSON.stringify(filtered));
     notifyListeners();
     return filtered;
   } catch {
@@ -77,7 +78,7 @@ export async function removeRecentlyViewed(productId: number): Promise<RecentlyV
 
 export async function clearRecentlyViewed(): Promise<void> {
   try {
-    await AsyncStorage.removeItem(RECENTLY_VIEWED_KEY);
+    await AsyncStorage.removeItem(await collectionKey(RECENTLY_VIEWED_KEY));
     notifyListeners();
   } catch (e) {
     console.warn("Failed to clear recently viewed crafts:", e);

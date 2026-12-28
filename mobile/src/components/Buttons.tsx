@@ -252,14 +252,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: theme.spacing.lg,
-    borderRadius: 14,
-    minHeight: 46
+    borderRadius: theme.radius.lg,
+    minHeight: 48
   },
   primaryButton: {
     backgroundColor: theme.colors.primary,
     ...theme.shadows.sm
   },
   primaryText: {
+    flexShrink: 1,
     color: theme.colors.white,
     fontWeight: theme.typography.weights.bold,
     textAlign: "center"
@@ -270,6 +271,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primaryMuted
   },
   secondaryText: {
+    flexShrink: 1,
     color: theme.colors.primary,
     fontWeight: theme.typography.weights.bold,
     textAlign: "center"

@@ -16,12 +16,7 @@ class ArtisanNotificationModule(reactContext: ReactApplicationContext) : ReactCo
     fun startBackgroundSync(token: String, domain: String, baseUrl: String, promise: Promise) {
         try {
             val context = reactApplicationContext
-            val prefs = context.getSharedPreferences(ArtisanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit()
-                .putString(ArtisanAlarmReceiver.KEY_TOKEN, token)
-                .putString(ArtisanAlarmReceiver.KEY_DOMAIN, domain)
-                .putString(ArtisanAlarmReceiver.KEY_BASE_URL, baseUrl)
-                .apply()
+            NotificationSession.save(context, token, domain, baseUrl)
 
             // Dismiss any old legacy sticky notification from previous foreground services
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
@@ -39,12 +34,7 @@ class ArtisanNotificationModule(reactContext: ReactApplicationContext) : ReactCo
     fun stopBackgroundSync(promise: Promise) {
         try {
             val context = reactApplicationContext
-            val prefs = context.getSharedPreferences(ArtisanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit()
-                .remove(ArtisanAlarmReceiver.KEY_TOKEN)
-                .apply()
-
-            ArtisanAlarmReceiver.cancelSchedule(context)
+            NotificationSession.clear(context)
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("STOP_SYNC_ERROR", e.message, e)
@@ -94,11 +84,7 @@ class ArtisanNotificationModule(reactContext: ReactApplicationContext) : ReactCo
     @ReactMethod
     fun updateSession(token: String, domain: String, promise: Promise) {
         try {
-            val prefs = reactApplicationContext.getSharedPreferences(ArtisanAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit()
-                .putString(ArtisanAlarmReceiver.KEY_TOKEN, token)
-                .putString(ArtisanAlarmReceiver.KEY_DOMAIN, domain)
-                .apply()
+            NotificationSession.save(reactApplicationContext, token, domain)
             promise.resolve(true)
         } catch (e: Exception) {
             promise.reject("UPDATE_SESSION_ERROR", e.message, e)

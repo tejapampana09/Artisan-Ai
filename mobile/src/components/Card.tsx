@@ -47,9 +47,9 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg
   },
   elevated: {
-    ...theme.shadows.sm,
+    ...theme.shadows.xs,
     borderWidth: 1,
-    borderColor: theme.colors.borderLight
+    borderColor: theme.colors.border
   },
   flat: {
     backgroundColor: theme.colors.surfaceMuted

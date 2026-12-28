@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useI18n } from "../src/i18n";
+import { rememberReceipt } from "../src/checkoutReceipt";
+import { useRef, useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -29,6 +31,8 @@ import { useRoleGuard } from "../src/authGuard";
 import { BottomNavigation, useAutoHideNav } from "../src/components";
 
 export default function BuyerCart() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("buyer");
   const { navVisible, onScroll, scrollEventThrottle } = useAutoHideNav();
   const [items, setItems] = useState<CartItem[]>([]);
@@ -39,7 +43,7 @@ export default function BuyerCart() {
   const [deliveryName, setDeliveryName] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryPhone, setDeliveryPhone] = useState("");
-  const [paymentMode, setPaymentMode] = useState<"COD" | "RAZORPAY">("COD");
+  const placing = useRef(false);
   const [detectingGps, setDetectingGps] = useState(false);
 
   const refreshCart = async () => {
@@ -54,17 +58,23 @@ export default function BuyerCart() {
     setLoading(false);
   };
 
+  const checkoutSession = useRef<string | null>(null);
   const checkAuth = async () => {
-    const s = await getSession();
+    const s = await getSession("MARKETPLACE");
     const guest =
       !s.token || s.token === "guest_buyer_token" || s.user?.email === "guest@artisanai.in";
+    checkoutSession.current = s.token;
     setIsGuest(guest);
+    setDeliveryName("");
+    setDeliveryPhone("");
+    setDeliveryAddress("");
     if (s.user && !guest) {
       if (s.user.name && s.user.name !== "Guest Explorer") setDeliveryName(s.user.name);
       if (s.user.phone) setDeliveryPhone(s.user.phone);
     }
     try {
       const activeAddr = await getActiveDeliveryAddress();
+      if (s.token !== checkoutSession.current) return;
       if (activeAddr) {
         if (activeAddr.name && (!deliveryName || deliveryName === "Guest Explorer")) {
           setDeliveryName(activeAddr.name);
@@ -173,6 +183,7 @@ export default function BuyerCart() {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const deliveryFee = 0; // Standard free delivery
   const grandTotal = subtotal + deliveryFee;
+  const amountDue = grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
   const handlePlaceOrder = async () => {
     if (items.length === 0) {
@@ -191,7 +202,7 @@ export default function BuyerCart() {
       return;
     }
 
-    const s = await getSession();
+    const s = await getSession("MARKETPLACE");
     const guest =
       !s.token || s.token === "guest_buyer_token" || s.user?.email === "guest@artisanai.in";
 
@@ -200,45 +211,49 @@ export default function BuyerCart() {
       return;
     }
 
+    if (s.token !== checkoutSession.current) {
+      await checkAuth();
+      Alert.alert("Account changed", "Check your delivery details before ordering.");
+      return;
+    }
     if (!deliveryAddress.trim()) {
       Alert.alert("Shipping Address", "Please enter your delivery address.");
       return;
     }
 
+    if (placing.current) return;
+    placing.current = true;
     setOrdering(true);
     try {
       // Place order for each item in cart
       const orderIds: string[] = [];
+      let confirmedTotal = 0;
       for (const item of items) {
         const order = await api.placeOrder({
           product_id: item.id,
           quantity: item.quantity,
           delivery_address: deliveryAddress.trim(),
           buyer_name: deliveryName.trim() || undefined,
-          buyer_phone: deliveryPhone.trim() || undefined
-        });
+          buyer_phone: deliveryPhone.trim() || undefined,
+          payment_method: "COD"
+        }, s.token!);
 
         if (!order?.order_id) throw new Error("Order confirmation is missing. Check My Orders before retrying.");
         orderIds.push(String(order.order_id));
+        confirmedTotal += Number(order.order_total ?? item.price * item.quantity);
+        if ((await getSession("MARKETPLACE")).token !== s.token) return;
         // COD is collected on delivery, never verified by a buyer-side request.
         const remaining = await removeFromCart(item.id);
         setItems(remaining);
       }
 
-      await clearCart();
-      setItems([]);
-      router.replace({
-        pathname: "/order-confirmation",
-        params: {
-          count: String(items.length),
-          total: String(grandTotal),
-          orderIds: orderIds.join(","),
-          paymentMode
-        }
-      });
+      if ((await getSession("MARKETPLACE")).token !== s.token) return;
+      rememberReceipt(orderIds, confirmedTotal);
+      router.replace("/order-confirmation");
     } catch (err: any) {
       Alert.alert("Order Failed", err?.detail || err?.message || "Could not place order.");
     } finally {
+      placing.current = false;
       setOrdering(false);
     }
   };
@@ -265,7 +280,7 @@ export default function BuyerCart() {
         >
           <Ionicons name="arrow-back" size={20} color={theme.ink} />
         </Pressable>
-        <Text style={styles.headerTitle}>Shopping Bag ({items.length})</Text>
+        <Text style={styles.headerTitle}>{tr("Bag", "బ్యాగ్")} ({items.length})</Text>
         <Pressable
           onPress={() => {
             if (items.length > 0) {
@@ -284,7 +299,7 @@ export default function BuyerCart() {
           }}
           hitSlop={10}
         >
-          <Text style={[styles.clearText, items.length === 0 && { opacity: 0.3 }]}>Clear</Text>
+          <Text style={[styles.clearText, items.length === 0 && { opacity: 0.3 }]}>{tr("Clear", "తొలగించు")}</Text>
         </Pressable>
       </View>
 
@@ -293,12 +308,12 @@ export default function BuyerCart() {
           <View style={styles.emptyIconCircle}>
             <Ionicons name="bag-handle-outline" size={48} color={theme.accent} />
           </View>
-          <Text style={styles.emptyTitle}>Your Bag is Empty</Text>
+          <Text style={styles.emptyTitle}>{tr("Your Bag is Empty", "మీ బ్యాగ్ ఖాళీగా ఉంది")}</Text>
           <Text style={styles.emptySub}>
-            Discover authentic handcrafted textiles, pottery, and metalwork from certified Indian artisans.
+            {tr("Explore handmade crafts and add your favourites here.", "మీకు నచ్చిన వస్తువులు బ్యాగ్‌లో జోడించండి.")}
           </Text>
           <Pressable style={styles.exploreBtn} onPress={() => router.replace("/buyer")}>
-            <Text style={styles.exploreBtnText}>Explore Marketplace</Text>
+            <Text style={styles.exploreBtnText}>{tr("Explore Marketplace", "వస్తువులు చూడండి")}</Text>
           </Pressable>
         </View>
       ) : (
@@ -347,7 +362,7 @@ export default function BuyerCart() {
                       <Text style={styles.itemCategory}>{item.category || "Handmade"}</Text>
                       {isOutOfStock && (
                         <View style={styles.outOfStockPill}>
-                          <Text style={styles.outOfStockPillText}>Sold Out</Text>
+                          <Text style={styles.outOfStockPillText}>{tr("Sold Out", "అమ్ముడైంది")}</Text>
                         </View>
                       )}
                     </View>
@@ -406,9 +421,9 @@ export default function BuyerCart() {
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                  <Text style={styles.guestAlertTitle}>Login to Place Order</Text>
+                  <Text style={styles.guestAlertTitle}>{tr("Login to Place Order", "ఆర్డర్ కోసం లాగిన్ అవ్వండి")}</Text>
                   <View style={styles.guestTag}>
-                    <Text style={styles.guestTagText}>Sign In</Text>
+                    <Text style={styles.guestTagText}>{tr("Sign In", "లాగిన్")}</Text>
                   </View>
                 </View>
                 <Text style={styles.guestAlertSub}>
@@ -416,7 +431,7 @@ export default function BuyerCart() {
                 </Text>
               </View>
               <View style={styles.guestAlertBtn}>
-                <Text style={styles.guestAlertBtnText}>Sign In →</Text>
+                <Text style={styles.guestAlertBtnText}>{tr("Sign In →", "లాగిన్ →")}</Text>
               </View>
             </Pressable>
           )}
@@ -426,7 +441,7 @@ export default function BuyerCart() {
             <View style={[styles.cardHeaderRow, { justifyContent: "space-between" }]}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Ionicons name="location-outline" size={19} color={theme.accent} style={{ marginRight: 6 }} />
-                <Text style={styles.cardTitle}>Delivery Details</Text>
+                <Text style={styles.cardTitle}>{tr("Delivery Details", "డెలివరీ వివరాలు")}</Text>
               </View>
               <Pressable
                 onPress={handleCartDetectGps}
@@ -434,115 +449,77 @@ export default function BuyerCart() {
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  backgroundColor: "#FAF7F2",
+                  backgroundColor: "#F2F5EF",
                   paddingHorizontal: 8,
                   paddingVertical: 5,
                   borderRadius: 6,
                   borderWidth: 1,
-                  borderColor: "#E8DDD2"
+                  borderColor: "#D7E2DB"
                 }}
               >
                 {detectingGps ? (
-                  <ActivityIndicator size="small" color="#9F3C16" style={{ marginRight: 4 }} />
+                  <ActivityIndicator size="small" color="#006959" style={{ marginRight: 4 }} />
                 ) : (
-                  <Ionicons name="locate" size={13} color="#9F3C16" style={{ marginRight: 4 }} />
+                  <Ionicons name="locate" size={13} color="#006959" style={{ marginRight: 4 }} />
                 )}
-                <Text style={{ fontSize: 11, fontWeight: "700", color: "#9F3C16" }}>
-                  {detectingGps ? "Detecting..." : "GPS Auto-Fill"}
+                <Text style={{ fontSize: 11, fontWeight: "700", color: "#006959" }}>
+                  {detectingGps ? "..." : tr("GPS Auto-Fill", "GPS")}
                 </Text>
               </Pressable>
             </View>
 
             <TextInput
               style={styles.inputField}
-              placeholder="Recipient Name"
-              placeholderTextColor="#9C8D7E"
+              placeholder={tr("Recipient name", "పేరు")}
+              placeholderTextColor="#6C837E"
               value={deliveryName}
               onChangeText={setDeliveryName}
             />
             <TextInput
               style={[styles.inputField, { height: 74, textAlignVertical: "top" }]}
-              placeholder="Full Shipping Address (House no, Street, City, Pincode)"
-              placeholderTextColor="#9C8D7E"
+              placeholder={tr("House no., street, city and PIN", "ఇంటి నంబర్, వీధి, ఊరు, పిన్ కోడ్")}
+              placeholderTextColor="#6C837E"
               value={deliveryAddress}
               onChangeText={setDeliveryAddress}
               multiline
             />
             <TextInput
               style={styles.inputField}
-              placeholder="Contact Phone Number"
-              placeholderTextColor="#9C8D7E"
+              placeholder={tr("Phone number", "ఫోన్ నంబర్")}
+              placeholderTextColor="#6C837E"
               value={deliveryPhone}
               onChangeText={setDeliveryPhone}
               keyboardType="phone-pad"
             />
           </View>
 
-          {/* Payment Method Selector Card */}
-          <View style={styles.sectionCard}>
-            <View style={styles.cardHeaderRow}>
-              <Ionicons name="card-outline" size={19} color={theme.accent} style={{ marginRight: 6 }} />
-              <Text style={styles.cardTitle}>Payment Method</Text>
+          <View style={styles.cod}>
+            <Ionicons name="cash-outline" size={26} color={theme.colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>{tr("Cash on Delivery (COD)", "డెలివరీపై నగదు (COD)")}</Text>
+              <Text style={styles.codNote}>{tr(`Pay ₹${amountDue} in cash when your order arrives.`, `ఆర్డర్ అందుకున్నప్పుడు ₹${amountDue} నగదు చెల్లించండి.`)}</Text>
             </View>
-
-            {/* COD Option */}
-            <Pressable
-              style={[
-                styles.paymentOptionRow,
-                paymentMode === "COD" && styles.paymentOptionActive
-              ]}
-              onPress={() => setPaymentMode("COD")}
-            >
-              <View style={styles.radioOuter}>
-                {paymentMode === "COD" && <View style={styles.radioInner} />}
-              </View>
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={styles.paymentOptionTitle}>Cash on Delivery (COD)</Text>
-                <Text style={styles.paymentOptionSub}>Pay directly upon receiving your handcrafted package</Text>
-              </View>
-              <Ionicons name="cash-outline" size={20} color={theme.accent} />
-            </Pressable>
-
-            {/* Online UPI / Razorpay Option */}
-            <Pressable
-              style={[
-                styles.paymentOptionRow,
-                { opacity: 0.55 },
-                paymentMode === "RAZORPAY" && styles.paymentOptionActive
-              ]}
-              disabled
-              accessibilityState={{ disabled: true }}
-            >
-              <View style={styles.radioOuter}>
-                {paymentMode === "RAZORPAY" && <View style={styles.radioInner} />}
-              </View>
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={styles.paymentOptionTitle}>Instant Online Payment</Text>
-                <Text style={styles.paymentOptionSub}>Currently unavailable — please use Cash on Delivery</Text>
-              </View>
-              <Ionicons name="shield-checkmark-outline" size={20} color="#15803D" />
-            </Pressable>
           </View>
 
           {/* Bill Summary Card */}
           <View style={styles.sectionCard}>
-            <Text style={[styles.cardTitle, { marginBottom: 12 }]}>Price Breakdown</Text>
+            <Text style={[styles.cardTitle, { marginBottom: 12 }]}>{tr("Price Breakdown", "ధర వివరాలు")}</Text>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Items Subtotal</Text>
+              <Text style={styles.summaryLabel}>{tr("Items Subtotal", "వస్తువుల ధర")}</Text>
               <Text style={styles.summaryValue}>₹{Number(subtotal || 0).toLocaleString("en-IN")}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Artisan Packaging & Insurance</Text>
-              <Text style={[styles.summaryValue, { color: "#15803D" }]}>FREE</Text>
+              <Text style={styles.summaryLabel}>{tr("Artisan Packaging & Insurance", "ప్యాకింగ్, బీమా")}</Text>
+              <Text style={[styles.summaryValue, { color: "#15803D" }]}>{tr("FREE", "ఉచితం")}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Standard Artisan Delivery</Text>
-              <Text style={[styles.summaryValue, { color: "#15803D" }]}>FREE</Text>
+              <Text style={styles.summaryLabel}>{tr("Standard Artisan Delivery", "డెలివరీ")}</Text>
+              <Text style={[styles.summaryValue, { color: "#15803D" }]}>{tr("FREE", "ఉచితం")}</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Total Amount</Text>
-              <Text style={styles.totalValue}>₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
+              <Text style={styles.totalLabel}>{tr("Total Amount", "మొత్తం")}</Text>
+              <Text style={styles.totalValue}>₹{amountDue}</Text>
             </View>
           </View>
 
@@ -554,7 +531,7 @@ export default function BuyerCart() {
             >
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Ionicons name="log-in-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
-                <Text style={styles.checkoutBtnText}>Sign In to Place Order · ₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
+                <Text style={styles.checkoutBtnText}>{tr("Sign in", "లాగిన్")} · ₹{amountDue}</Text>
               </View>
             </Pressable>
           ) : (
@@ -566,12 +543,12 @@ export default function BuyerCart() {
               {ordering ? (
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <ActivityIndicator color="#fff" size="small" style={{ marginRight: 8 }} />
-                  <Text style={styles.checkoutBtnText}>Confirming Order…</Text>
+                  <Text style={styles.checkoutBtnText}>{tr("Confirming Order…", "నిర్ధారిస్తున్నాం…")}</Text>
                 </View>
               ) : (
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <Ionicons name="shield-checkmark" size={18} color="#fff" style={{ marginRight: 8 }} />
-                  <Text style={styles.checkoutBtnText}>Place Order · ₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
+                  <Text style={styles.checkoutBtnText}>{tr("Place Order", "ఆర్డర్ చేయండి")} · ₹{amountDue}</Text>
                 </View>
               )}
             </Pressable>
@@ -614,44 +591,15 @@ export default function BuyerCart() {
               </View>
             </View>
 
-            <Text style={styles.sheetTitle}>Sign In to Place Order</Text>
+            <Text style={styles.sheetTitle}>{tr("Sign In to Place Order", "ఆర్డర్ కోసం లాగిన్ అవ్వండి")}</Text>
             <Text style={styles.sheetSubtitle}>
-              Please sign in to complete your checkout and receive dispatch updates
+              Sign in to confirm your address and track your order. Pay in cash on delivery.
             </Text>
-
-            <Text style={styles.sheetDescription}>
-              Sign in with your account to verify delivery details, connect directly with master artisans, and receive real-time order status updates.
-            </Text>
-
-            {/* Value Props Checklist */}
-            <View style={styles.sheetBenefitsBox}>
-              <View style={styles.benefitRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginTop: 1 }} />
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.benefitTitle}>Direct Artisan Fair-Trade</Text>
-                  <Text style={styles.benefitSubtitle}>Orders placed directly with registered craft makers</Text>
-                </View>
-              </View>
-              <View style={styles.benefitRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginTop: 1 }} />
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.benefitTitle}>Order Status Updates & SMS</Text>
-                  <Text style={styles.benefitSubtitle}>Real-time dispatch updates and delivery notifications</Text>
-                </View>
-              </View>
-              <View style={styles.benefitRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginTop: 1 }} />
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.benefitTitle}>Authentic Craft Guarantee</Text>
-                  <Text style={styles.benefitSubtitle}>Secure delivery & verified artisan creations</Text>
-                </View>
-              </View>
-            </View>
 
             {/* Order total pill */}
             <View style={styles.orderSummaryPill}>
               <Text style={styles.orderSummaryLabel}>Cart Total:</Text>
-              <Text style={styles.orderSummaryValue}>₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
+              <Text style={styles.orderSummaryValue}>₹{amountDue}</Text>
             </View>
 
             {/* Action Buttons */}
@@ -666,14 +614,14 @@ export default function BuyerCart() {
               }}
             >
               <Ionicons name="log-in-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
-              <Text style={styles.modalPrimaryBtnText}>Sign In to Continue →</Text>
+              <Text style={styles.modalPrimaryBtnText}>{tr("Sign In to Continue →", "లాగిన్ అవ్వండి →")}</Text>
             </Pressable>
 
             <Pressable
               style={styles.modalSecondaryBtn}
               onPress={() => setShowLoginModal(false)}
             >
-              <Text style={styles.modalSecondaryBtnText}>Review Bag</Text>
+              <Text style={styles.modalSecondaryBtnText}>{tr("Review Bag", "బ్యాగ్ చూడండి")}</Text>
             </Pressable>
             </ScrollView>
           </Pressable>
@@ -713,12 +661,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...theme.shadows.xs
   },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.3
-  },
+  headerTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 23, flexShrink: 1 },
   clearText: {
     fontSize: 13,
     fontWeight: "700",
@@ -734,7 +677,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18
@@ -783,7 +726,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 12,
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     overflow: "hidden",
     marginRight: 14
   },
@@ -825,7 +768,7 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 8,
     borderWidth: 1,
     borderColor: theme.border
@@ -864,7 +807,7 @@ const styles = StyleSheet.create({
     color: theme.ink
   },
   inputField: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderWidth: 1,
     borderColor: theme.border,
     borderRadius: 12,
@@ -874,45 +817,11 @@ const styles = StyleSheet.create({
     color: theme.ink,
     marginBottom: 10
   },
-  paymentOptionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FAF7F2",
-    borderWidth: 1.5,
-    borderColor: theme.border,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10
+  cod: {
+    flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 18,
+    padding: 16, marginBottom: 14, backgroundColor: theme.colors.primaryLight,
   },
-  paymentOptionActive: {
-    backgroundColor: "#FBF0EA",
-    borderColor: theme.accent
-  },
-  radioOuter: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: theme.accent,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.accent
-  },
-  paymentOptionTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: theme.ink
-  },
-  paymentOptionSub: {
-    fontSize: 11,
-    color: theme.muted,
-    marginTop: 2
-  },
+  codNote: { fontSize: 13, lineHeight: 19, color: theme.colors.forest, marginTop: 4 },
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -964,22 +873,22 @@ const styles = StyleSheet.create({
   guestAlertBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     marginBottom: 16
   },
   guestAlertIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: "#B9DDD2"
   },
   guestAlertTitle: {
     fontSize: 14,
@@ -987,25 +896,25 @@ const styles = StyleSheet.create({
     color: "#1C1C1C"
   },
   guestTag: {
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: "#B9DDD2"
   },
   guestTagText: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#9F3C16"
+    color: "#006959"
   },
   guestAlertSub: {
     fontSize: 12,
-    color: "#6E5D52",
+    color: "#536B65",
     lineHeight: 16
   },
   guestAlertBtn: {
-    backgroundColor: "#9F3C16",
+    backgroundColor: "#006959",
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -1022,20 +931,20 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end"
   },
   modalSheet: {
-    backgroundColor: "#FCF9F8",
+    backgroundColor: "#F8F8F2",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 22,
     paddingTop: 12,
     paddingBottom: Platform.OS === "ios" ? 36 : 24,
     borderWidth: 1,
-    borderColor: "#F2EAE1"
+    borderColor: "#E5EBE4"
   },
   sheetHandle: {
     width: 44,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#D6C8B8",
+    backgroundColor: "#BBCEC4",
     alignSelf: "center",
     marginBottom: 16
   },
@@ -1049,24 +958,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: "#B9DDD2"
   },
   sheetBadgeText: {
     fontSize: 10.5,
     fontWeight: "800",
-    color: "#9F3C16",
+    color: "#006959",
     letterSpacing: 0.5
   },
   sheetCloseBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -1078,11 +987,11 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#DEC0B7"
+    borderColor: "#B9DDD2"
   },
   sheetTitle: {
     fontSize: 21,
@@ -1094,47 +1003,16 @@ const styles = StyleSheet.create({
   sheetSubtitle: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#9F3C16",
+    color: "#006959",
     textAlign: "center",
     marginTop: 3,
     marginBottom: 8
-  },
-  sheetDescription: {
-    fontSize: 13,
-    color: "#6E5D52",
-    textAlign: "center",
-    lineHeight: 18,
-    paddingHorizontal: 8,
-    marginBottom: 16
-  },
-  sheetBenefitsBox: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "#F2EAE1",
-    marginBottom: 14
-  },
-  benefitRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    marginBottom: 8
-  },
-  benefitTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#1C1C1C"
-  },
-  benefitSubtitle: {
-    fontSize: 11,
-    color: "#6E5D52",
-    marginTop: 1
   },
   orderSummaryPill: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -1143,15 +1021,15 @@ const styles = StyleSheet.create({
   orderSummaryLabel: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#6E5D52"
+    color: "#536B65"
   },
   orderSummaryValue: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#9F3C16"
+    color: "#006959"
   },
   modalPrimaryBtn: {
-    backgroundColor: "#9F3C16",
+    backgroundColor: "#006959",
     borderRadius: 16,
     paddingVertical: 15,
     flexDirection: "row",
@@ -1173,7 +1051,7 @@ const styles = StyleSheet.create({
   modalSecondaryBtnText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#6E5D52"
+    color: "#536B65"
   },
   outOfStockBanner: {
     flexDirection: "row",

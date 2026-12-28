@@ -11,13 +11,14 @@
     "splash": {
       "image": "./assets/clean-logo-mark.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FBF8F3"
+      "backgroundColor": "#F8F8F2"
     },
     "android": {
+      "allowBackup": false,
       "package": "com.artisanai.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F8F2E8"
+        "backgroundColor": "#F8F8F2"
       }
     },
     "plugins": [
@@ -37,7 +38,7 @@
         "expo-notifications",
         {
           "icon": "./assets/clean-logo-mark.png",
-          "color": "#9F3C16"
+          "color": "#006959"
         }
       ]
     ],

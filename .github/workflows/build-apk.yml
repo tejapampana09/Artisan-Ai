@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -67,17 +69,11 @@ jobs:
           cd mobile
           npm ci --prefer-offline || npm install --legacy-peer-deps
 
-      - name: Inject Environment Variables
+      - name: Check app and session policies
+        working-directory: mobile
         run: |
-          cat << EOF > mobile/.env
-          EXPO_PUBLIC_API_URL=${{ github.event.inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://jx5riwa808.execute-api.ap-south-1.amazonaws.com' }}
-          EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=${{ vars.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '26058075206-0jbhgsg44uh3irp9l4ucs3krv1adibng.apps.googleusercontent.com' }}
-          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '26058075206-on14bkf0hlrenshpogiglj07ftb8qgba.apps.googleusercontent.com' }}
-          EXPO_PUBLIC_APP_VERSION_CODE=${{ github.run_number }}
-          EXPO_PUBLIC_APP_VERSION=1.0.${{ github.run_number }}
-          EOF
-          echo "Generated mobile/.env with version metadata:"
-          cat mobile/.env
+          npm run typecheck
+          npm test
 
       - name: Make Gradle Wrapper Executable
         run: chmod +x mobile/android/gradlew
@@ -85,9 +81,12 @@ jobs:
       - name: Build Android Release APK (Fast Cached Build)
         env:
           EXPO_PUBLIC_API_URL: ${{ github.event.inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://jx5riwa808.execute-api.ap-south-1.amazonaws.com' }}
+          EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '26058075206-0jbhgsg44uh3irp9l4ucs3krv1adibng.apps.googleusercontent.com' }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '26058075206-on14bkf0hlrenshpogiglj07ftb8qgba.apps.googleusercontent.com' }}
           EXPO_PUBLIC_APP_VERSION_CODE: ${{ github.run_number }}
           EXPO_PUBLIC_APP_VERSION: 1.0.${{ github.run_number }}
         run: |
+          node -e 'const url = new URL(process.env.EXPO_PUBLIC_API_URL); if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw new Error("Expected an HTTPS API URL")'
           cd mobile/android
           ./gradlew assembleRelease \
             -PappVersionCode=${{ github.run_number }} \
@@ -95,6 +94,27 @@ jobs:
             --build-cache \
             --parallel \
             -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+
+      # Opt in only after coordinating the certificate migration for existing installs.
+      # Keep the signing credentials out of Gradle, npm, and the Expo bundle.
+      - name: Apply private release signature
+        if: vars.ARTISAN_PRIVATE_SIGNING == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ARTISAN_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ARTISAN_KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.ARTISAN_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ARTISAN_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?}" "${KEY_ALIAS:?}" "${STORE_PASSWORD:?}" "${KEY_PASSWORD:?}"
+          keyfile="$(mktemp "$RUNNER_TEMP/artisan.XXXXXXXX")"
+          trap 'rm -f "$keyfile"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keyfile"
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          apk=mobile/android/app/build/outputs/apk/release/app-release.apk
+          "$signer" sign --ks "$keyfile" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD "$apk"
+          "$signer" verify "$apk"
 
       - name: Prepare APK Artifact & Release Metadata
         run: |
@@ -106,9 +126,9 @@ jobs:
             "version_code": ${{ github.run_number }},
             "min_supported_version_code": 1,
             "release_url": "https://github.com/tejapampana09/Artisan-Ai/releases/download/latest/ArtisanAI-Release.apk",
-            "release_notes": "Build #${{ github.run_number }}: AI assistant enhancements, faster catalog navigation, and performance improvements.",
-            "release_notes_te": "బిల్డ్ #${{ github.run_number }}: సరికొత్త AI అసిస్టెంట్, వేగవంతమైన శోధన మరియు మెరుగైన స్థిరత్వం.",
-            "release_notes_hi": "बिल्ड #${{ github.run_number }}: बेहतर AI असिस्टेंट और नए अपडेट उपलब्ध हैं।"
+            "release_notes": "New marketplace and studio design, Gemini Live listings, cash on delivery and improved account privacy.",
+            "release_notes_te": "కొత్త డిజైన్, జెమినీ లైవ్‌తో లిస్టింగ్, డెలివరీపై నగదు, ఖాతా గోప్యతకు మెరుగైన రక్షణ.",
+            "release_notes_hi": "नया डिज़ाइन, Gemini Live से लिस्टिंग, कैश ऑन डिलीवरी और बेहतर खाता गोपनीयता।"
           }
           EOF
           ls -lh build-output/

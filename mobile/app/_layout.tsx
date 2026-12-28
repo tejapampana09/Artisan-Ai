@@ -11,7 +11,8 @@ import {
   addNotificationResponseReceivedListener,
   syncPushTokenWithBackend
 } from "../src/notifications";
-import { getSession } from "../src/storage";
+import { isSignedIn } from "../src/sessionPolicy";
+import { getSession, onSessionExpired } from "../src/storage";
 import { startNativeForegroundService } from "../src/nativeForegroundService";
 import { CustomAlertModal, AppUpdateModal, RouteLogoTransition } from "../src/components";
 import { checkForAppUpdate, AppUpdateInfo } from "../src/services/appUpdater";
@@ -22,6 +23,11 @@ export default function Layout() {
   const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   useEffect(() => {
+    const removeExpiryListener = onSessionExpired(domain => {
+      router.replace({ pathname: "/login", params: {
+        role: domain === "STUDIO" ? "seller" : "buyer", expired: "1"
+      } });
+    });
     // Register push notification permissions & Android channels
     registerForPushNotificationsAsync().catch(() => {});
     syncPushTokenWithBackend().catch(() => {});
@@ -47,7 +53,9 @@ export default function Layout() {
         const role = data.role ? String(data.role).toLowerCase() : null;
 
         const session = await getSession();
-        const isStudio = role === "seller" || (!role && session?.domain === "STUDIO");
+        if (!isSignedIn(session.token)) return;
+        const isStudio = session.domain === "STUDIO";
+        if (role && role !== (isStudio ? "seller" : "buyer")) return;
 
         if (type.includes("ENQUIRY")) {
           if (isStudio) {
@@ -84,6 +92,7 @@ export default function Layout() {
     }, 2500);
 
     return () => {
+      removeExpiryListener();
       clearTimeout(updateTimer);
       stopPolling();
       responseSubscription.remove();

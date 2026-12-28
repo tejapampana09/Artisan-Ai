@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
+import { CraftBanner } from "../src/components/CraftBanner";
 import { theme } from "../src/theme";
 import { ArtisanLogoLoader } from "../src/components";
 import { useI18n } from "../src/i18n";
@@ -192,7 +193,7 @@ export default function SearchScreen() {
           </View>
 
           <Pressable
-            style={[styles.viewCraftBtn, isOutOfStock && { backgroundColor: "#8F7E70" }]}
+            style={[styles.viewCraftBtn, isOutOfStock && { backgroundColor: "#5B736C" }]}
             onPress={(e) => {
               e.stopPropagation();
               router.push({ pathname: "/product", params: { id: String(item.id) } } as any);
@@ -218,7 +219,7 @@ export default function SearchScreen() {
           onPress={() => { if (router.canGoBack()) router.back(); else router.replace("/buyer"); }}
           hitSlop={10}
         >
-          <Ionicons name="arrow-back" size={22} color="#1C1917" />
+          <Ionicons name="arrow-back" size={22} color="#132F2C" />
         </Pressable>
 
         {/* Search bar with mic embedded on the right */}
@@ -226,14 +227,14 @@ export default function SearchScreen() {
           <Ionicons
             name="search"
             size={18}
-            color={isListening ? theme.accent : "#8F7E70"}
+            color={isListening ? theme.accent : "#5B736C"}
             style={{ marginRight: 8 }}
           />
           <TextInput
             ref={inputRef}
             style={styles.searchInput}
             placeholder={isListening ? "Listening... speak now" : t("searchCraftsPlaceholder")}
-            placeholderTextColor={isListening ? theme.accent : "#8F7E70"}
+            placeholderTextColor={isListening ? theme.accent : "#5B736C"}
             value={query}
             onChangeText={setQuery}
             returnKeyType="search"
@@ -245,7 +246,7 @@ export default function SearchScreen() {
           {/* Clear button — only when text typed and not listening */}
           {query.length > 0 && !isListening && (
             <Pressable onPress={handleClear} hitSlop={8} style={{ marginRight: 4 }}>
-              <Ionicons name="close-circle" size={18} color="#6E5D52" />
+              <Ionicons name="close-circle" size={18} color="#536B65" />
             </Pressable>
           )}
 
@@ -259,7 +260,7 @@ export default function SearchScreen() {
             <Ionicons
               name={isListening ? "mic" : "mic-outline"}
               size={19}
-              color={isListening ? "#FFFFFF" : "#6E5D52"}
+              color={isListening ? "#FFFFFF" : "#536B65"}
             />
           </Pressable>
         </View>
@@ -284,15 +285,15 @@ export default function SearchScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.voicePromptTitle}>Search by Voice</Text>
-                <Text style={styles.voicePromptSub}>Tap mic and say what you're looking for</Text>
+                <Text style={styles.voicePromptSub}>Describe the craft you have in mind</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color="#9C8D7E" />
+              <Ionicons name="chevron-forward" size={16} color="#6C837E" />
             </Pressable>
           )}
 
           <View style={styles.sectionBlock}>
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionHeaderTitle}>Popular Heritage Searches</Text>
+              <Text style={styles.sectionHeaderTitle}>Popular searches</Text>
             </View>
             <View style={styles.tagWrap}>
               {POPULAR_SEARCHES.map((term) => (
@@ -308,20 +309,14 @@ export default function SearchScreen() {
             </View>
           </View>
 
-          <View style={styles.heritageNoteBox}>
-            <Ionicons name="shield-checkmark" size={24} color="#15803D" style={{ marginBottom: 6 }} />
-            <Text style={styles.heritageNoteTitle}>100% Authentic Indian Craft Guarantee</Text>
-            <Text style={styles.heritageNoteSub}>
-              Direct connection to verified master artisans across India with zero middlemen markup.
-            </Text>
-          </View>
+          <CraftBanner eyebrow="CRAFT ATLAS" title="Browse by region" action="Open map" onPress={() => router.push("/craft-map")} />
         </ScrollView>
       ) : loading ? (
         <ArtisanLogoLoader fullscreen size={64} />
       ) : filteredProducts.length === 0 ? (
         <View style={styles.emptyBox}>
           <View style={styles.emptyIconCircle}>
-            <Ionicons name="search-outline" size={38} color="#9C8D7E" />
+            <Ionicons name="search-outline" size={38} color="#6C837E" />
           </View>
           <Text style={styles.emptyTitle}>No Crafts Found</Text>
           <Text style={styles.emptySub}>
@@ -356,7 +351,7 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FCF9F8" },
+  safe: { flex: 1, backgroundColor: "#F8F8F2" },
 
   // ── Header ─────────────────────────────────────────────────────────
   header: {
@@ -430,35 +425,17 @@ const styles = StyleSheet.create({
   },
 
   // ── Voice prompt card ───────────────────────────────────────────────
-  voicePromptCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderRadius: 20,
-    padding: 15,
-    marginBottom: 18,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    gap: 12,
-    ...theme.shadows.sm
-  },
-  voicePromptIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#FFF0EB",
-    alignItems: "center",
-    justifyContent: "center"
-  },
+  voicePromptCard: { flexDirection: "row", gap: 10, alignItems: "center", backgroundColor: theme.colors.primaryLight, borderRadius: 20, marginBottom: 22, padding: 16 },
+  voicePromptIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center" },
   voicePromptTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1C1917",
+    color: "#132F2C",
     marginBottom: 2
   },
   voicePromptSub: {
     fontSize: 12,
-    color: "#6E5D52"
+    color: "#536B65"
   },
 
   // ── Discovery Scroll ────────────────────────────────────────────────
@@ -474,13 +451,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 10
   },
-  sectionHeaderTitle: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: "#6E5D52",
-    letterSpacing: 0.8,
-    textTransform: "uppercase"
-  },
+  sectionHeaderTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1 },
   tagWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   popularChip: {
     flexDirection: "row",
@@ -490,47 +461,23 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#DEC0B7",
+    borderColor: "#B9DDD2",
     elevation: 1,
-    shadowColor: "#2A1E17",
+    shadowColor: "#102F2A",
     shadowOpacity: 0.02,
     shadowRadius: 3
   },
-  popularChipText: { fontSize: 12, fontWeight: "700", color: "#1C1917" },
+  popularChipText: { fontSize: 12, fontWeight: "700", color: "#132F2C" },
 
   // ── Heritage note ───────────────────────────────────────────────────
-  heritageNoteBox: {
-    backgroundColor: "#ECFDF5",
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#A7F3D0",
-    alignItems: "center",
-    marginTop: 10
-  },
-  heritageNoteTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#15803D",
-    marginBottom: 3,
-    textAlign: "center"
-  },
-  heritageNoteSub: {
-    fontSize: 12,
-    color: "#15803D",
-    textAlign: "center",
-    lineHeight: 17
-  },
-
-  // ── Results ─────────────────────────────────────────────────────────
   resultsInfoRow: {
     paddingHorizontal: 16,
     paddingVertical: 10,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1"
+    borderBottomColor: "#E5EBE4"
   },
-  resultsCountText: { fontSize: 13, color: "#5C4B40", fontWeight: "600" },
+  resultsCountText: { fontSize: 13, color: "#395650", fontWeight: "600" },
   columnWrapper: { paddingHorizontal: 12, justifyContent: "space-between" },
   listContent: { paddingTop: 10, paddingBottom: 40 },
   productCard: {
@@ -538,20 +485,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#F2EAE1",
+    borderColor: "#E5EBE4",
     marginBottom: 12,
     overflow: "hidden",
     elevation: 1,
-    shadowColor: "#2A1E17",
+    shadowColor: "#102F2A",
     shadowOpacity: 0.03,
     shadowRadius: 4
   },
-  imageWrapper: {
-    position: "relative",
-    width: "100%",
-    height: 160,
-    backgroundColor: "#FAF7F2"
-  },
+  imageWrapper: { position: "relative", width: "100%", aspectRatio: 1, backgroundColor: theme.colors.cream, overflow: "hidden" },
   productImage: { width: "100%", height: "100%" },
   categoryPill: {
     position: "absolute",
@@ -584,7 +526,7 @@ const styles = StyleSheet.create({
   productTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#1C1917",
+    color: "#132F2C",
     lineHeight: 16,
     minHeight: 32
   },
@@ -596,8 +538,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
     marginBottom: 8
   },
-  priceText: { fontSize: 14, fontWeight: "800", color: "#1C1917" },
-  mrpText: { fontSize: 10.5, color: "#9C8D7E", textDecorationLine: "line-through" },
+  priceText: { fontSize: 14, fontWeight: "800", color: "#132F2C" },
+  mrpText: { fontSize: 10.5, color: "#6C837E", textDecorationLine: "line-through" },
   viewCraftBtn: {
     backgroundColor: theme.accent,
     borderRadius: 12,
@@ -608,21 +550,21 @@ const styles = StyleSheet.create({
 
   // ── Empty / center ──────────────────────────────────────────────────
   centerBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
-  centerText: { marginTop: 12, fontSize: 13, color: "#6E5D52", fontWeight: "600" },
+  centerText: { marginTop: 12, fontSize: 13, color: "#536B65", fontWeight: "600" },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: 36 },
   emptyIconCircle: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14
   },
-  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#1C1917", marginBottom: 4 },
+  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#132F2C", marginBottom: 4 },
   emptySub: {
     fontSize: 13,
-    color: "#6E5D52",
+    color: "#536B65",
     textAlign: "center",
     lineHeight: 18,
     marginBottom: 18

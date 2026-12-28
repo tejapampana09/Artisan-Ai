@@ -5,10 +5,10 @@ import {
   StyleSheet,
   FlatList,
   Image,
-  ImageBackground,
   Pressable,
   ScrollView,
   StatusBar,
+  useWindowDimensions,
   Share,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,6 +16,7 @@ import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, BASE_URL } from "../src/api";
+import { CraftBanner } from "../src/components/CraftBanner";
 import { theme } from "../src/theme";
 import { getSession, getUserProfilePhoto } from "../src/storage";
 import { addToCart, getCartCount, subscribeCart } from "../src/cart";
@@ -35,7 +36,6 @@ import { useRoleGuard } from "../src/authGuard";
 import { getActiveDeliveryAddress } from "../src/address";
 
 const CACHE_KEY = "artisan_cached_marketplace_products";
-const HERO_BANNER = require("../assets/buyer-hero-banner.jpg");
 const FALLBACK_CATEGORIES = [
   "All Crafts",
   "Handicraft",
@@ -67,8 +67,10 @@ function getLocalizedProductTitle(item: any, lang: string): string {
 
 export default function BuyerScreen() {
   useRoleGuard("buyer");
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 365 || fontScale > 1.15;
   const { navVisible, onScroll, scrollEventThrottle } = useAutoHideNav();
-  const { language, setLanguage, t, getCategory } = useI18n();
+  const { language, t, getCategory } = useI18n();
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const params = useLocalSearchParams<{ category?: string; search?: string }>();
@@ -97,13 +99,13 @@ export default function BuyerScreen() {
   }, [products]);
 
   useEffect(() => {
-    if (params.category) {
+    if (typeof params.category === "string" && params.category) {
       const match = categories.find(
         (c) => c.toLowerCase() === (params.category || "").toLowerCase()
       );
       setSelectedCategory(match || params.category);
     }
-    if (params.search) {
+    if (typeof params.search === "string" && params.search) {
       setSearchQuery(params.search);
     }
   }, [params.category, params.search, categories]);
@@ -111,7 +113,9 @@ export default function BuyerScreen() {
   const loadUserProfileAndAddress = async () => {
     try {
       const photo = await getUserProfilePhoto();
-      const sess = await getSession();
+      const sess = await getSession("MARKETPLACE");
+      setUserAddress("");
+      setUserName("Explorer");
       if (photo) {
         setUserPhoto(photo);
       } else if (sess?.user?.avatar_url && !String(sess.user.avatar_url).includes(".svg")) {
@@ -130,9 +134,6 @@ export default function BuyerScreen() {
         setUserAddress(
           `${activeAddr.addressLine}${activeAddr.pincode ? `, ${activeAddr.pincode}` : ""}`
         );
-      } else {
-        const addr = await AsyncStorage.getItem("artisan_saved_delivery_address");
-        if (addr) setUserAddress(addr);
       }
     } catch {}
   };
@@ -141,6 +142,7 @@ export default function BuyerScreen() {
     useCallback(() => {
       loadUserProfileAndAddress();
       updateCart();
+      getWishlist().then(items => setSavedProductIds(new Set(items.map(item => item.id)))).catch(() => {});
     }, [])
   );
 
@@ -416,52 +418,15 @@ export default function BuyerScreen() {
                   style={styles.brandLogo}
                   resizeMode="contain"
                 />
-                <Text style={styles.brandTitle}>Artisan AI</Text>
+                <Text style={[styles.brandTitle, compact && { fontSize: 19 }]} adjustsFontSizeToFit numberOfLines={1}>Artisan AI</Text>
               </View>
 
               <View style={styles.topActions}>
-                <View style={styles.langSwitch}>
-                  <Pressable
-                    onPress={() => setLanguage("en")}
-                    style={[
-                      styles.langSeg,
-                      language === "en" && styles.langSegActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.langSegText,
-                        language === "en" && styles.langSegTextActive,
-                      ]}
-                    >
-                      EN
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() =>
-                      language === "te" ? setLangModalVisible(true) : setLanguage("te")
-                    }
-                    style={[
-                      styles.langSeg,
-                      language !== "en" && styles.langSegActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.langSegText,
-                        language !== "en" && styles.langSegTextActive,
-                      ]}
-                    >
-                      {language === "hi"
-                        ? "हिन्दी"
-                        : language === "ta"
-                        ? "தமிழ்"
-                        : language === "bn"
-                        ? "বাংলা"
-                        : "తెలుగు"}
-                    </Text>
-                  </Pressable>
-                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("appLanguage")}
+                  onPress={() => setLangModalVisible(true)} style={styles.langSwitch}>
+                  {!compact && <Ionicons name="globe-outline" size={17} color={theme.colors.primary} />}
+                  <Text style={styles.langText}>{language.toUpperCase()}</Text>
+                </Pressable>
 
                 <Pressable
                   style={({ pressed }) => [styles.iconCircleBtn, pressed && { opacity: 0.75 }]}
@@ -515,7 +480,7 @@ export default function BuyerScreen() {
               <Text style={styles.addressStripText} numberOfLines={1}>
                 {userAddress
                   ? `${userName} · ${userAddress}`
-                  : `Deliver to ${userName} · Set location`}
+                  : language === "te" ? `${userName} · చిరునామా ఎంచుకోండి` : `Deliver to ${userName} · Set location`}
               </Text>
               <Ionicons
                 name="chevron-down"
@@ -524,7 +489,7 @@ export default function BuyerScreen() {
               />
             </Pressable>
 
-            {/* Search Input + Terracotta Filter Button */}
+            {/* Search and filters */}
             <View style={styles.searchBarRow}>
               <Pressable
                 style={({ pressed }) => [
@@ -540,13 +505,8 @@ export default function BuyerScreen() {
                   style={{ marginRight: 10 }}
                 />
                 <Text style={styles.searchPlaceholder} numberOfLines={1}>
-                  Search crafts, artisans, villages...
+                  {language === "en" ? "Search crafts and artisans" : t("searchCraftsPlaceholder")}
                 </Text>
-                <Ionicons
-                  name="mic-outline"
-                  size={18}
-                  color={theme.colors.inkSubtle}
-                />
               </Pressable>
 
               <Pressable
@@ -605,7 +565,18 @@ export default function BuyerScreen() {
               </ScrollView>
             )}
 
-            {/* Rounded Category Pill Chips */}
+            {!searchQuery && selectedCategory === "All Crafts" && (
+              <View style={styles.hero}>
+                <CraftBanner
+                  eyebrow={language === "te" ? "కళల పటం" : "CRAFT ATLAS"}
+                  title={language === "te" ? "భారతీయ హస్తకళలు" : "Handmade in India"}
+                  action={language === "te" ? "పటం చూడండి" : "Explore map"}
+                  onPress={() => router.push("/craft-map")}
+                />
+              </View>
+            )}
+
+            {/* Categories */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -614,16 +585,18 @@ export default function BuyerScreen() {
               {categories.map((c) => {
                 const isSelected =
                   selectedCategory.toLowerCase() === c.toLowerCase();
-                const label = c === "All Crafts" ? "All" : getCategory(c);
+                const label = c === "All Crafts" ? t("allCrafts") : getCategory(c);
                 return (
                   <Pressable
                     key={"cat-" + c}
+                    accessibilityRole="tab" accessibilityState={{ selected: isSelected }}
                     onPress={() => setSelectedCategory(c)}
                     style={[
                       styles.catPill,
                       isSelected && styles.catPillActive,
                     ]}
                   >
+                    {isSelected && <Ionicons name={c === "All Crafts" ? "grid" : "checkmark"} size={14} color={theme.colors.white} />}
                     <Text
                       style={[
                         styles.catPillText,
@@ -637,55 +610,14 @@ export default function BuyerScreen() {
               })}
             </ScrollView>
 
-            {/* Editorial Heritage Hero Banner with Real Generated Artwork */}
-            {!searchQuery && selectedCategory === "All Crafts" && (
-              <Pressable
-                style={({ pressed }) => [
-                  styles.heroBannerOuter,
-                  pressed && { opacity: 0.95, transform: [{ scale: 0.99 }] },
-                ]}
-                onPress={() => router.push("/craft-map" as any)}
-              >
-                <ImageBackground
-                  source={HERO_BANNER}
-                  style={styles.heroBannerImg}
-                  imageStyle={styles.heroBannerImageRadius}
-                  resizeMode="cover"
-                >
-                  <View style={styles.heroScrim}>
-                    <View style={styles.heroPillBadge}>
-                      <Text style={styles.heroPillBadgeText}>
-                        GI REGISTRY COLLECTION
-                      </Text>
-                    </View>
-                    <Text style={styles.heroTitle}>
-                      Direct from Master Artisans
-                    </Text>
-                    <Text style={styles.heroSub} numberOfLines={2}>
-                      Support heritage craft communities across India
-                    </Text>
-                    <View style={styles.heroCtaBtn}>
-                      <Text style={styles.heroCtaText}>Explore Crafts</Text>
-                      <Ionicons
-                        name="arrow-forward"
-                        size={14}
-                        color={theme.colors.primary}
-                      />
-                    </View>
-                  </View>
-                </ImageBackground>
-              </Pressable>
-            )}
-
             {/* Featured Crafts Header */}
             <View style={styles.sectionHeader}>
               <View style={styles.sectionTitleRow}>
-                <Text style={styles.sectionTitle}>
+                <Text style={styles.sectionTitle} numberOfLines={2}>
                   {selectedCategory === "All Crafts"
-                    ? "Featured Crafts"
+                    ? (language === "te" ? "ఎంచుకున్న కళలు" : "Featured crafts")
                     : `${getCategory(selectedCategory)}`}
                 </Text>
-                <View style={styles.sectionDot} />
               </View>
               <Pressable
                 onPress={() => router.push("/search" as any)}
@@ -693,7 +625,7 @@ export default function BuyerScreen() {
               >
                 <Text style={styles.sectionAction}>
                   {selectedCategory === "All Crafts"
-                    ? `See All (${filteredProducts.length})`
+                    ? `${language === "te" ? "అన్నీ" : "See all"} (${filteredProducts.length})`
                     : `${filteredProducts.length} items`}
                 </Text>
               </Pressable>
@@ -710,7 +642,7 @@ export default function BuyerScreen() {
                   <View style={styles.trendingSection}>
                     <View style={styles.sectionHeader}>
                       <View style={styles.sectionTitleRow}>
-                        <Text style={styles.sectionTitle}>
+                        <Text style={styles.sectionTitle} numberOfLines={2}>
                           {t("trendingAcrossIndia")}
                         </Text>
                       </View>
@@ -815,70 +747,15 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.bg,
   },
   topHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 4,
+    flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 10, gap: 8,
   },
-  brandGroup: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  brandLogo: {
-    width: 30,
-    height: 30,
-  },
-  brandTitle: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.5,
-  },
-  topActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  langSwitch: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.full,
-    padding: 2,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  langSeg: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: theme.radius.full,
-  },
-  langSegActive: {
-    backgroundColor: theme.colors.primaryLight,
-  },
-  langSegText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: theme.colors.inkMuted,
-  },
-  langSegTextActive: {
-    color: theme.colors.primary,
-    fontWeight: "800",
-  },
-  iconCircleBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: theme.colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    ...theme.shadows.xs,
-  },
+  brandGroup: { flexDirection: "row", flex: 1, gap: 7, alignItems: "center" },
+  brandLogo: { width: 34, height: 38 },
+  brandTitle: { ...theme.typography.display, fontSize: 24, color: theme.colors.forest, flexShrink: 1 },
+  topActions: { flexDirection: "row", alignItems: "center", gap: 6 },
+  langSwitch: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, height: 40, backgroundColor: theme.colors.primaryLight, borderRadius: 20 },
+  langText: { fontSize: 12, fontWeight: "800", color: theme.colors.primary },
+  iconCircleBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.colors.border },
   notifDot: {
     position: "absolute",
     top: 8,
@@ -905,20 +782,8 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  addressStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 18,
-    paddingBottom: 10,
-    paddingTop: 2,
-  },
-  addressStripText: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: theme.colors.inkMuted,
-    flexShrink: 1,
-  },
+  addressStrip: { flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 17, minHeight: 40, marginBottom: 5 },
+  addressStripText: { fontSize: 12.5, fontWeight: "600", flexShrink: 1, color: theme.colors.inkMuted },
   searchBarRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -926,17 +791,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 14,
   },
-  searchInputPill: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: theme.colors.cream,
-    borderRadius: 16,
-    height: 48,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
+  searchInputPill: { flex: 1, flexDirection: "row", alignItems: "center", backgroundColor: theme.colors.surface, borderRadius: 16, minHeight: 48, paddingHorizontal: 14, borderWidth: 1, borderColor: theme.colors.border },
   searchPlaceholder: {
     flex: 1,
     fontSize: 13.5,
@@ -981,128 +836,22 @@ const styles = StyleSheet.create({
     color: theme.colors.white,
     fontWeight: "700",
   },
-  catScroll: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    gap: 8,
-  },
+  hero: { paddingHorizontal: 16, marginBottom: 18 },
+  catScroll: { paddingHorizontal: 16, gap: 8, paddingBottom: 20 },
   catPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    ...theme.shadows.xs,
+    flexDirection: "row", gap: 6, alignItems: "center", minHeight: 38,
+    paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface, borderRadius: 22,
   },
-  catPillActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  catPillText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: theme.colors.inkMuted,
-  },
-  catPillTextActive: {
-    color: theme.colors.white,
-    fontWeight: "700",
-  },
-  heroBannerOuter: {
-    marginHorizontal: 16,
-    marginBottom: 22,
-    borderRadius: 24,
-    ...theme.shadows.md,
-  },
-  heroBannerImg: {
-    width: "100%",
-    minHeight: 174,
-    justifyContent: "center",
-    overflow: "hidden",
-    borderRadius: 24,
-    backgroundColor: theme.colors.primaryDark,
-  },
-  heroBannerImageRadius: {
-    borderRadius: 24,
-  },
-  heroScrim: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    justifyContent: "center",
-    backgroundColor: "rgba(92, 30, 10, 0.22)",
-  },
-  heroPillBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: theme.colors.accent,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: theme.radius.full,
-    marginBottom: 10,
-  },
-  heroPillBadgeText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: theme.colors.white,
-    letterSpacing: 0.7,
-  },
-  heroTitle: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: theme.colors.white,
-    letterSpacing: -0.4,
-    maxWidth: "74%",
-    lineHeight: 26,
-  },
-  heroSub: {
-    fontSize: 12.5,
-    color: "rgba(255, 246, 238, 0.92)",
-    marginTop: 5,
-    maxWidth: "70%",
-    lineHeight: 17,
-    fontWeight: "500",
-  },
-  heroCtaBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 6,
-    backgroundColor: theme.colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: theme.radius.full,
-    marginTop: 14,
-  },
-  heroCtaText: {
-    fontSize: 12.5,
-    fontWeight: "800",
-    color: theme.colors.primary,
-  },
+  catPillActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  catPillText: { fontSize: 13, color: theme.colors.inkMuted, fontWeight: "600" },
+  catPillTextActive: { color: theme.colors.white },
   sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    marginBottom: 12,
+    flexDirection: "row", alignItems: "center", gap: 8,
+    justifyContent: "space-between", paddingHorizontal: 16, marginBottom: 12,
   },
-  sectionTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.3,
-  },
-  sectionDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: theme.colors.accent,
-    marginTop: -10,
-  },
+  sectionTitleRow: { flex: 1 },
+  sectionTitle: { ...theme.typography.display, fontSize: 22, color: theme.colors.forest },
   sectionAction: {
     fontSize: 13,
     fontWeight: "700",
@@ -1125,18 +874,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     ...theme.shadows.sm,
   },
-  imageWrap: {
-    padding: 8,
-    paddingBottom: 0,
-  },
-  imageBox: {
-    position: "relative",
-    width: "100%",
-    aspectRatio: 1.04,
-    borderRadius: 14,
-    overflow: "hidden",
-    backgroundColor: theme.colors.cream,
-  },
+  imageWrap: { padding: 0 },
+  imageBox: { position: "relative", width: "100%", aspectRatio: 1, overflow: "hidden", backgroundColor: theme.colors.surfaceMuted },
   productImg: {
     width: "100%",
     height: "100%",
@@ -1197,13 +936,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: theme.colors.ink,
   },
-  cardTitle: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    color: theme.colors.ink,
-    lineHeight: 18,
-    minHeight: 36,
-  },
+  cardTitle: { fontSize: 15, fontWeight: "700", color: theme.colors.ink, lineHeight: 20, minHeight: 40 },
   priceFooter: {
     flexDirection: "row",
     alignItems: "center",
@@ -1217,27 +950,14 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     flex: 1,
   },
-  priceText: {
-    fontSize: 15.5,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    fontVariant: ["tabular-nums"],
-  },
+  priceText: { fontSize: 16, fontWeight: "800", color: theme.colors.primary, fontVariant: ["tabular-nums"], flexShrink: 1 },
   origPriceText: {
     fontSize: 11,
     color: theme.colors.inkLight,
     textDecorationLine: "line-through",
     fontVariant: ["tabular-nums"],
   },
-  quickAddBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: theme.colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    ...theme.shadows.xs,
-  },
+  quickAddBtn: { width: 36, height: 36, borderRadius: 13, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" },
   footerWrap: {
     paddingTop: 10,
     paddingBottom: 24,

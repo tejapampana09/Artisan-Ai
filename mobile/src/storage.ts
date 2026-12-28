@@ -1,3 +1,5 @@
+import { clearReceipt } from "./checkoutReceipt";
+import { accountScope, canOpenStudio, isSignedIn } from "./sessionPolicy";
 import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -15,163 +17,138 @@ export interface UserSession {
   user: any | null;
 }
 
-export async function saveSession(
-  token: string,
-  domain: AuthDomain,
-  user: unknown
-): Promise<void> {
-  try {
-    const { resetNotificationHistory } = require("./notifications");
-    resetNotificationHistory();
-  } catch {}
+const keys = {
+  STUDIO: { token: STUDIO_TOKEN_KEY, user: STUDIO_USER_KEY },
+  MARKETPLACE: { token: MARKETPLACE_TOKEN_KEY, user: MARKETPLACE_USER_KEY }
+};
+const expiryListeners = new Set<(domain: AuthDomain) => void>();
+export function onSessionExpired(listener: (domain: AuthDomain) => void) {
+  expiryListeners.add(listener);
+  return () => { expiryListeners.delete(listener); };
+}
 
-  if (domain === "STUDIO") {
-    // Purge any opposing marketplace/buyer session (strict mutual exclusion)
-    await SecureStore.deleteItemAsync(MARKETPLACE_TOKEN_KEY).catch(() => {});
-    await AsyncStorage.removeItem(MARKETPLACE_USER_KEY).catch(() => {});
+// Serialize login/logout with late 401s. Readers only observe completed writes.
+let pending: Promise<void> = Promise.resolve();
+function changeSession(write: () => Promise<void>): Promise<void> {
+  const next = pending.then(write);
+  pending = next.catch(() => {});
+  return next;
+}
 
-    await SecureStore.setItemAsync(STUDIO_TOKEN_KEY, token);
-    await AsyncStorage.setItem(STUDIO_USER_KEY, JSON.stringify(user ?? null));
-  } else {
-    // Purge any opposing studio/seller session (strict mutual exclusion)
-    await SecureStore.deleteItemAsync(STUDIO_TOKEN_KEY).catch(() => {});
-    await AsyncStorage.removeItem(STUDIO_USER_KEY).catch(() => {});
+async function activeDomain(): Promise<AuthDomain> {
+  return (await AsyncStorage.getItem(ACTIVE_DOMAIN_KEY)) === "STUDIO" ? "STUDIO" : "MARKETPLACE";
+}
 
-    await SecureStore.setItemAsync(MARKETPLACE_TOKEN_KEY, token);
-    await AsyncStorage.setItem(MARKETPLACE_USER_KEY, JSON.stringify(user ?? null));
-  }
-  await AsyncStorage.setItem(ACTIVE_DOMAIN_KEY, domain);
+async function removeDomain(domain: AuthDomain) {
+  await SecureStore.deleteItemAsync(keys[domain].token);
+  await AsyncStorage.removeItem(keys[domain].user);
+}
 
-  try {
-    const { syncPushTokenWithBackend } = require("./notifications");
-    syncPushTokenWithBackend(domain).catch(() => {});
-  } catch {}
+async function stopNotifications() {
+  clearReceipt();
+  const { stopNativeForegroundService } = require("./nativeForegroundService");
+  await stopNativeForegroundService();
+  const { resetNotificationHistory } = require("./notifications");
+  resetNotificationHistory();
+}
 
-  try {
-    const { startNativeForegroundService } = require("./nativeForegroundService");
-    startNativeForegroundService(domain).catch(() => {});
-  } catch {}
+export function saveSession(token: string, domain: AuthDomain, user: unknown): Promise<void> {
+  return changeSession(async () => {
+    if (!token || (domain === "STUDIO" && !canOpenStudio(token, (user as any)?.role))) {
+      throw new Error("Sign in with an active artisan account.");
+    }
+    await stopNotifications();
+    await removeDomain(domain === "STUDIO" ? "MARKETPLACE" : "STUDIO");
+    await removeDomain(domain);
+    await AsyncStorage.setItem(keys[domain].user, JSON.stringify(user ?? null));
+    await AsyncStorage.setItem(ACTIVE_DOMAIN_KEY, domain);
+    await SecureStore.setItemAsync(keys[domain].token, token);
+    if (domain === "MARKETPLACE" && isSignedIn(token)) {
+      const scope = accountScope({ domain, token, user: user as { id?: unknown } });
+      if (scope) await require("./buyerCollections").moveGuestSelections(scope).catch(() => {});
+    }
+    if (isSignedIn(token)) {
+      require("./notifications").syncPushTokenWithBackend(domain).catch(() => {});
+      require("./nativeForegroundService").startNativeForegroundService(domain).catch(() => {});
+    }
+  });
 }
 
 export async function getSession(requestedDomain?: AuthDomain): Promise<UserSession> {
-  const activeDomain = (await AsyncStorage.getItem(ACTIVE_DOMAIN_KEY)) as AuthDomain | null;
-  const targetDomain = requestedDomain || activeDomain || "MARKETPLACE";
-
-  if (targetDomain === "STUDIO") {
-    const token = await SecureStore.getItemAsync(STUDIO_TOKEN_KEY);
-    const rawUser = await AsyncStorage.getItem(STUDIO_USER_KEY);
-    return {
-      token,
-      domain: "STUDIO",
-      user: rawUser ? JSON.parse(rawUser) : null
-    };
-  } else {
-    const token = await SecureStore.getItemAsync(MARKETPLACE_TOKEN_KEY);
-    const rawUser = await AsyncStorage.getItem(MARKETPLACE_USER_KEY);
-    return {
-      token,
-      domain: "MARKETPLACE",
-      user: rawUser ? JSON.parse(rawUser) : null
-    };
+  // If a login starts between native storage reads, discard that snapshot.
+  while (true) {
+    const version = pending;
+    await version;
+    const session = await readSession(requestedDomain);
+    if (version === pending) return session;
   }
+}
+
+async function readSession(requestedDomain?: AuthDomain): Promise<UserSession> {
+  const domain = requestedDomain || await activeDomain();
+  const token = await SecureStore.getItemAsync(keys[domain].token);
+  const raw = token && await AsyncStorage.getItem(keys[domain].user);
+  let user = null;
+  try { user = raw ? JSON.parse(raw) : null; } catch { /* Invalid local profiles never grant Studio access. */ }
+  return { domain, token, user };
 }
 
 export async function setActiveDomain(domain: AuthDomain): Promise<void> {
-  await AsyncStorage.setItem(ACTIVE_DOMAIN_KEY, domain);
+  return changeSession(() => AsyncStorage.setItem(ACTIVE_DOMAIN_KEY, domain));
 }
 
-export async function clearSession(domain?: AuthDomain): Promise<void> {
-  try {
-    const { resetNotificationHistory } = require("./notifications");
-    resetNotificationHistory();
-  } catch {}
-  if (!domain || domain === "STUDIO") {
-    await SecureStore.deleteItemAsync(STUDIO_TOKEN_KEY).catch(() => {});
-    await AsyncStorage.removeItem(STUDIO_USER_KEY).catch(() => {});
-  }
-  if (!domain || domain === "MARKETPLACE") {
-    await SecureStore.deleteItemAsync(MARKETPLACE_TOKEN_KEY).catch(() => {});
-    await AsyncStorage.removeItem(MARKETPLACE_USER_KEY).catch(() => {});
-  }
-  if (!domain) {
-    await AsyncStorage.removeItem(ACTIVE_DOMAIN_KEY).catch(() => {});
-  } else {
-    const activeDomain = await AsyncStorage.getItem(ACTIVE_DOMAIN_KEY);
-    if (activeDomain === domain) {
-      await AsyncStorage.removeItem(ACTIVE_DOMAIN_KEY).catch(() => {});
-    }
-  }
-  try {
-    const { stopNativeForegroundService } = require("./nativeForegroundService");
-    stopNativeForegroundService().catch(() => {});
-  } catch {}
-
-  // Disconnect / Sign out from Google Play Services to ensure Account Picker modal is shown on next login
-  try {
-    const { TurboModuleRegistry, NativeModules } = require("react-native");
-    const isAvailable =
-      (TurboModuleRegistry?.get && TurboModuleRegistry.get("RNGoogleSignin")) ||
-      NativeModules?.RNGoogleSignin;
-    if (isAvailable) {
+async function clear(domain?: AuthDomain) {
+  const active = await activeDomain();
+  if (!domain || active === domain) await stopNotifications();
+  if (!domain || domain === "STUDIO") await removeDomain("STUDIO");
+  if (!domain || domain === "MARKETPLACE") await removeDomain("MARKETPLACE");
+  if (domain && active !== domain) return;
+  await AsyncStorage.removeItem(ACTIVE_DOMAIN_KEY);
+  if (active === "MARKETPLACE") {
+    try {
       const { GoogleSignin } = require("@react-native-google-signin/google-signin");
-      if (GoogleSignin) {
-        await GoogleSignin.signOut().catch(() => {});
-      }
-    }
-  } catch {}
+      await GoogleSignin.signOut().catch(() => {});
+    } catch { /* Not available in Expo Go. */ }
+  }
 }
 
-/**
- * Strict role and view boundary enforcement:
- * - When targetRole is "seller":
- *   - Auto-logouts any buyer/marketplace session.
- *   - Checks for active, valid STUDIO token with ARTISAN/ADMIN role.
- *   - If not authenticated, redirects strictly to /login?role=seller.
- * - When targetRole is "buyer":
- *   - Auto-logouts any active STUDIO/seller session on view change.
- */
+export function clearSession(domain?: AuthDomain): Promise<void> {
+  return changeSession(() => clear(domain));
+}
+
+export function expireSession(domain: AuthDomain, rejectedToken: string): Promise<void> {
+  return changeSession(async () => {
+    if (!isSignedIn(rejectedToken) || await activeDomain() !== domain) return;
+    if (await SecureStore.getItemAsync(keys[domain].token) !== rejectedToken) return;
+    await clear(domain);
+    for (const notify of expiryListeners) notify(domain);
+  });
+}
+
 export async function enforceRoleBoundary(
   targetRole: "seller" | "buyer",
   routerInstance: any
 ): Promise<boolean> {
   try {
-    if (targetRole === "seller") {
-      // Auto logout any buyer session
-      await clearSession("MARKETPLACE");
-
-      const studioSess = await getSession("STUDIO");
-      if (!studioSess.token) {
-        routerInstance.replace({ pathname: "/login", params: { role: "seller" } });
-        return false;
-      }
-
-      const role = (studioSess.user?.role || "").toUpperCase();
-      if (role && role !== "ARTISAN" && role !== "ADMIN" && role !== "SELLER") {
-        await clearSession("STUDIO");
-        routerInstance.replace({ pathname: "/login", params: { role: "seller" } });
-        return false;
-      }
-      return true;
-    } else {
-      // Auto logout any seller session when switching to buyer view
-      const studioSess = await getSession("STUDIO");
-      if (studioSess.token) {
-        console.log("[RoleBoundary] Switched to buyer view: auto-logging out seller session");
-        await clearSession("STUDIO");
-      }
-      return true;
-    }
-  } catch (err) {
-    console.warn("[RoleBoundary] Error enforcing role boundary:", err);
-    return true;
+    const opposite = targetRole === "seller" ? "MARKETPLACE" : "STUDIO";
+    if ((await getSession(opposite)).token) await clearSession(opposite);
+    if (targetRole === "buyer") return true;
+    const studio = await getSession("STUDIO");
+    if (canOpenStudio(studio.token, studio.user?.role)) return true;
+    if (studio.token) await clearSession("STUDIO");
+  } catch {
+    if (targetRole === "buyer") return true;
   }
+  routerInstance.replace({ pathname: "/login", params: { role: "seller" } });
+  return false;
 }
 
 const USER_PROFILE_PHOTO_KEY = "artisan_ai_user_profile_photo";
 
 export async function getUserProfilePhoto(): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(USER_PROFILE_PHOTO_KEY);
+    const scope = accountScope(await getSession());
+    return scope ? await AsyncStorage.getItem(USER_PROFILE_PHOTO_KEY + scope) : null;
   } catch {
     return null;
   }
@@ -179,10 +156,12 @@ export async function getUserProfilePhoto(): Promise<string | null> {
 
 export async function setUserProfilePhoto(uri: string | null): Promise<void> {
   try {
+    const scope = accountScope(await getSession());
+    if (!scope) return;
     if (uri) {
-      await AsyncStorage.setItem(USER_PROFILE_PHOTO_KEY, uri);
+      await AsyncStorage.setItem(USER_PROFILE_PHOTO_KEY + scope, uri);
     } else {
-      await AsyncStorage.removeItem(USER_PROFILE_PHOTO_KEY);
+      await AsyncStorage.removeItem(USER_PROFILE_PHOTO_KEY + scope);
     }
   } catch {}
 }

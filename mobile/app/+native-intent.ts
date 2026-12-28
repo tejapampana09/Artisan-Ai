@@ -6,7 +6,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     // The platform decoder fails immediately instead of recursively repairing bad UTF-8.
     decodeURIComponent(path);
     // Preserve the existing Google OAuth custom-scheme callback normalization.
-    if (path.includes('oauth2redirect')) {
+    if (/^(?:(?:artisanai|com\.artisanai\.mobile|com\.googleusercontent\.apps\.[a-z0-9-]+):)?\/{1,2}oauth2redirect(?:\?|$)/i.test(path)) {
       const queryIndex = path.indexOf('?');
       const query = queryIndex !== -1 ? path.substring(queryIndex) : '';
       return `/oauth2redirect${query}`;

@@ -1,3 +1,5 @@
+import { Flower } from "./components/CraftBanner";
+import { isVoiceDocument } from "./sessionPolicy";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -889,10 +891,12 @@ export default function StudioConversation({
             mixedContentMode="never"
             allowFileAccess={false}
             allowUniversalAccessFromFileURLs={false}
-            originWhitelist={["https://localhost*", "about:blank"]}
+            setSupportMultipleWindows={false}
+            javaScriptCanOpenWindowsAutomatically={false}
+            originWhitelist={["https://localhost", "about:blank"]}
             onShouldStartLoadWithRequest={(req: any) => {
               const url = String(req?.url || "");
-              return url === "about:blank" || url.startsWith("https://localhost");
+              return isVoiceDocument(url);
             }}
             onMessage={handleBridgeMessage}
             onRenderProcessGone={handleBridgeReset}
@@ -910,14 +914,7 @@ export default function StudioConversation({
               <View style={s.brandIcon}>
                 <Ionicons name="sparkles" size={18} color="#FFFFFF" />
               </View>
-              <View>
-                <Text style={s.headerTitle}>{tr("Gemini Live", "జెమినీ లైవ్")}</Text>
-                <Text style={s.headerSubtitle}>
-                  {activeStep === "PHOTO"
-                    ? tr("Step 1 · Craft Photo", "దశ 1 · ఫోటో")
-                    : tr("Step 2 · Voice & Auto-fill", "దశ 2 · వాయిస్ & ఆటో-ఫిల్")}
-                </Text>
-              </View>
+              <Text style={s.headerTitle}>{tr("Gemini Live", "జెమినీ లైవ్")}</Text>
             </View>
             <View style={s.headerRight}>
               <Pressable
@@ -1017,12 +1014,13 @@ export default function StudioConversation({
               ) : (
                 <View style={s.photoCardEmpty}>
                   <View style={s.dropzoneIcon}>
-                    <Ionicons name="camera" size={34} color={theme.colors.primary} />
+                    <Image source={require("../assets/login-hero-craft.jpg")} style={s.samplePhoto} resizeMode="cover" />
+                    <View style={s.flower}><Flower size={32} /></View>
                   </View>
-                  <Text style={s.photoHeading}>{tr("Show us your craft", "మీ వస్తువు ఫోటో పెట్టండి")}</Text>
+                  <Text style={s.photoHeading}>{tr("Start with a photo", "మీ వస్తువు ఫోటో పెట్టండి")}</Text>
                   <Text style={s.photoDesc}>
                     {tr(
-                      "Snap or choose a clear photo, then talk naturally in your language to auto-fill product name, materials & costs.",
+                      "Choose a clear photo. Then describe the materials and costs in your language.",
                       "స్పష్టమైన ఫోటో పెట్టి మీ భాషలో సహజంగా మాట్లాడండి — పేరు, మెటీరియల్, ఖర్చులు ఆటోమేటిక్‌గా నిండుతాయి."
                     )}
                   </Text>
@@ -1062,7 +1060,7 @@ export default function StudioConversation({
               )}
 
               <Pressable disabled={photoBusy} onPress={handleClassicForm} style={s.classicLink}>
-                <Text style={s.classicLinkText}>{tr("Switch to classic manual form", "పాత ఫారం వాడండి")}</Text>
+                <Text style={s.classicLinkText}>{tr("Fill in the details manually", "వివరాలు మీరే నమోదు చేయండి")}</Text>
               </Pressable>
             </ScrollView>
           ) : (
@@ -1442,7 +1440,7 @@ export default function StudioConversation({
                           keyboardType="numeric"
                           value={costs[key]}
                           placeholder="0"
-                          placeholderTextColor="#A89A92"
+                          placeholderTextColor="#859892"
                           onFocus={() => setFocusedField(key)}
                           onBlur={() => setFocusedField(null)}
                           onChangeText={(text) => {
@@ -1473,7 +1471,7 @@ export default function StudioConversation({
                       keyboardType="numeric"
                       value={costs.selling_price}
                       placeholder="0"
-                      placeholderTextColor="#A89A92"
+                      placeholderTextColor="#859892"
                       onFocus={() => setFocusedField("selling_price")}
                       onBlur={() => setFocusedField(null)}
                       onChangeText={(text) => {
@@ -1553,7 +1551,7 @@ export default function StudioConversation({
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FCF9F8" },
+  safe: { flex: 1, backgroundColor: "#F8F8F2" },
   flex: { flex: 1 },
   // Kept at tiny non-zero size & opacity 0.01 so Android WebView does not throttle media/audio capture.
   hiddenBridge: { position: "absolute", left: 0, bottom: 0, width: 2, height: 2, opacity: 0.01, overflow: "hidden" },
@@ -1568,7 +1566,7 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#EFE6DC",
+    borderBottomColor: "#E1EAE4",
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
   brandIcon: {
@@ -1579,8 +1577,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: theme.colors.ink, letterSpacing: -0.2 },
-  headerSubtitle: { fontSize: 11, fontWeight: "600", color: theme.colors.inkSubtle, marginTop: 1 },
+  headerTitle: { ...theme.typography.display, fontSize: 21, flexShrink: 1, color: theme.colors.forest },
+  flower: { position: "absolute", right: -14, bottom: -6, padding: 7, borderRadius: 28, backgroundColor: theme.colors.forest },
+  samplePhoto: { width: "100%", height: "100%", borderTopLeftRadius: 80, borderTopRightRadius: 80, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   langPill: {
     flexDirection: "row",
@@ -1590,8 +1589,8 @@ const s = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
-    backgroundColor: "#FAF7F2",
+    borderColor: "#D7E2DB",
+    backgroundColor: "#F2F5EF",
   },
   langPillText: { fontSize: 12, fontWeight: "700", color: theme.colors.ink },
   closeCircle: {
@@ -1599,10 +1598,10 @@ const s = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
   },
 
   stepper: {
@@ -1612,7 +1611,7 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#F2EAE1",
+    borderBottomColor: "#E5EBE4",
     gap: 8,
   },
   stepPill: {
@@ -1623,41 +1622,31 @@ const s = StyleSheet.create({
     gap: 7,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: "#F7F2EC",
+    backgroundColor: "#EDF2EC",
   },
-  stepPillActive: { backgroundColor: "#FBF0EA", borderWidth: 1, borderColor: "#E9C7B7" },
+  stepPillActive: { backgroundColor: theme.colors.primaryLight },
   stepNum: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#D8CBC0",
+    backgroundColor: "#D7E2DB",
     alignItems: "center",
     justifyContent: "center",
   },
   stepNumActive: { backgroundColor: theme.colors.primary },
-  stepNumText: { fontSize: 11, fontWeight: "800", color: "#58483B" },
+  stepNumText: { fontSize: 11, fontWeight: "800", color: "#395650" },
   stepNumTextActive: { color: "#FFFFFF" },
-  stepPillLabel: { fontSize: 12, fontWeight: "700", color: theme.colors.inkMuted },
+  stepPillLabel: { fontSize: 13, flexShrink: 1, fontWeight: "700", color: theme.colors.inkMuted },
   stepPillLabelActive: { color: theme.colors.primary },
-  stepConnector: { width: 12, height: 2, borderRadius: 1, backgroundColor: "#E6DBD0" },
+  stepConnector: { width: 12, height: 2, borderRadius: 1, backgroundColor: "#D7E2DB" },
 
   photoContainer: { flexGrow: 1, padding: 20, justifyContent: "center", gap: 14 },
-  photoCardEmpty: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: "#DEC8B8",
-    padding: 24,
-    alignItems: "center",
-    gap: 12,
-    ...theme.shadows.sm,
-  },
+  photoCardEmpty: { padding: 16, alignItems: "center", gap: 14 },
   photoCardReady: {
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#ECE3D8",
+    borderColor: "#DFEAE4",
     padding: 16,
     alignItems: "center",
     gap: 12,
@@ -1678,19 +1667,9 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(28, 25, 23, 0.72)",
   },
   photoCountText: { fontSize: 11, fontWeight: "800", color: "#FFFFFF" },
-  dropzoneIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
-    backgroundColor: "#FBF0EA",
-    borderWidth: 1,
-    borderColor: "#EED5C7",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
-  },
-  photoHeading: { fontSize: 21, fontWeight: "800", color: theme.colors.ink, textAlign: "center", letterSpacing: -0.3 },
-  photoDesc: { fontSize: 13, lineHeight: 20, color: theme.colors.inkMuted, textAlign: "center", maxWidth: 310 },
+  dropzoneIcon: { width: 136, height: 156, marginBottom: 6 },
+  photoHeading: { ...theme.typography.display, color: theme.colors.forest, fontSize: 26, textAlign: "center" },
+  photoDesc: { fontSize: 15, lineHeight: 22, color: theme.colors.inkMuted, maxWidth: 340, textAlign: "center" },
   photoBtnGrid: { flexDirection: "row", gap: 10, width: "100%", marginTop: 4 },
   photoTilePrimary: {
     flex: 1,
@@ -1704,12 +1683,12 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     ...theme.shadows.sm,
   },
-  photoTilePrimaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  photoTilePrimaryText: { flexShrink: 1, textAlign: "center", color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   photoTile: {
     flex: 1,
     minHeight: 54,
     borderRadius: 16,
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderWidth: 1,
     borderColor: "#DFD3C6",
     flexDirection: "row",
@@ -1718,7 +1697,7 @@ const s = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
   },
-  photoTileText: { color: theme.colors.primary, fontSize: 14, fontWeight: "800" },
+  photoTileText: { flexShrink: 1, textAlign: "center", color: theme.colors.primary, fontSize: 14, fontWeight: "800" },
   skipPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -1726,7 +1705,7 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 999,
-    backgroundColor: "#F7F2EC",
+    backgroundColor: "#EDF2EC",
     marginTop: 4,
   },
   skipPillText: { fontSize: 13, fontWeight: "700", color: theme.colors.inkMuted },
@@ -1742,7 +1721,7 @@ const s = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#ECE3D8",
+    borderColor: "#DFEAE4",
     ...theme.shadows.sm,
   },
   stripThumb: { width: 48, height: 48, borderRadius: 12 },
@@ -1750,7 +1729,7 @@ const s = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 12,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1759,23 +1738,13 @@ const s = StyleSheet.create({
   stripSub: { fontSize: 11, color: theme.colors.inkSubtle, marginTop: 2 },
   stripAction: {
     borderRadius: 999,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   stripActionText: { fontSize: 11, fontWeight: "800", color: theme.colors.primary },
 
-  heroVoiceCard: {
-    borderRadius: 24,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#EEDFD2",
-    paddingHorizontal: 18,
-    paddingVertical: 18,
-    alignItems: "center",
-    gap: 10,
-    ...theme.shadows.md,
-  },
+  heroVoiceCard: { paddingVertical: 20, paddingHorizontal: 16, gap: 12, alignItems: "center", borderRadius: 26, borderWidth: 1, borderColor: theme.colors.primaryMuted, backgroundColor: theme.colors.primaryLight },
   heroVoiceCardLive: { borderColor: "#86EFAC", backgroundColor: "#F6FEF9" },
   heroVoiceCardBusy: { borderColor: "#FCD34D", backgroundColor: "#FFFDF5" },
   statusBadgeRow: { alignSelf: "center" },
@@ -1786,17 +1755,17 @@ const s = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "#F7EFE8",
+    backgroundColor: "#FFFFFF",
   },
   statusChipLive: { backgroundColor: "#DCFCE7" },
   statusChipBusy: { backgroundColor: "#FEF3C7" },
   statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.primary },
   statusDotLive: { backgroundColor: "#15803D" },
   statusDotBusy: { backgroundColor: "#B45309" },
-  statusChipText: { fontSize: 10.5, fontWeight: "800", letterSpacing: 0.9, color: "#7B2E10" },
+  statusChipText: { fontSize: 10.5, fontWeight: "800", letterSpacing: 0.9, color: "#06463E" },
   statusChipTextLive: { color: "#15803D" },
 
-  orbStage: { width: 112, height: 112, alignItems: "center", justifyContent: "center", marginVertical: 2 },
+  orbStage: { width: 112, height: 112, backgroundColor: theme.colors.mint, borderRadius: 56, alignItems: "center", justifyContent: "center", marginVertical: 6 },
   orbRing: {
     position: "absolute",
     width: 78,
@@ -1817,19 +1786,19 @@ const s = StyleSheet.create({
   orbButtonMuted: { backgroundColor: "#57534E" },
   orbButtonBusy: { backgroundColor: "#B45309" },
 
-  orbTitle: { fontSize: 18, fontWeight: "800", color: theme.colors.ink, textAlign: "center", letterSpacing: -0.2 },
+  orbTitle: { ...theme.typography.display, fontSize: 23, color: theme.colors.forest, textAlign: "center" },
   orbHint: { fontSize: 13, lineHeight: 19, color: theme.colors.inkMuted, textAlign: "center", maxWidth: 290 },
   captionBubble: {
     width: "100%",
     borderRadius: 16,
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderWidth: 1,
-    borderColor: "#E8DDD2",
+    borderColor: "#D7E2DB",
     padding: 12,
     gap: 6,
   },
   speakerPill: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  speakerUser: { backgroundColor: "#FBF0EA" },
+  speakerUser: { backgroundColor: "#DFF3EC" },
   speakerGemini: { backgroundColor: "#E0F2FE" },
   speakerText: { fontSize: 10.5, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase" },
   speakerUserText: { color: theme.colors.primary },
@@ -1905,7 +1874,7 @@ const s = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#ECE3D8",
+    borderColor: "#DFEAE4",
     padding: 16,
     gap: 12,
     ...theme.shadows.sm,
@@ -1918,7 +1887,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 3,
     borderRadius: 999,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -1951,8 +1920,8 @@ const s = StyleSheet.create({
   fieldInput: {
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#E4D9CE",
-    backgroundColor: "#FAF7F2",
+    borderColor: "#D3DFD7",
+    backgroundColor: "#F2F5EF",
     paddingHorizontal: 13,
     paddingVertical: 11,
     fontSize: 14,
@@ -1963,8 +1932,8 @@ const s = StyleSheet.create({
   textareaWrap: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E4D9CE",
-    backgroundColor: "#FAF7F2",
+    borderColor: "#D3DFD7",
+    backgroundColor: "#F2F5EF",
     overflow: "hidden",
   },
   textareaInput: {
@@ -1983,8 +1952,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: "#EDE3D8",
-    backgroundColor: "#F6F0E8",
+    borderTopColor: "#E1EAE4",
+    backgroundColor: "#EDF2EC",
   },
   toolChip: {
     flexDirection: "row",
@@ -2005,9 +1974,9 @@ const s = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "#FBF0EA",
+    backgroundColor: "#DFF3EC",
     borderWidth: 1,
-    borderColor: "#E9C7B7",
+    borderColor: "#B9DDD2",
   },
   toolChipText: { fontSize: 12, fontWeight: "700", color: theme.colors.primary },
   toolChipTextActive: { color: "#FFFFFF" },
@@ -2020,8 +1989,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E4D9CE",
-    backgroundColor: "#FAF7F2",
+    borderColor: "#D3DFD7",
+    backgroundColor: "#F2F5EF",
     paddingHorizontal: 10,
   },
   rupeeSign: { fontSize: 14, fontWeight: "700", color: theme.colors.inkSubtle, marginRight: 4 },
@@ -2052,7 +2021,7 @@ const s = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 10,
   },
-  sellingRupee: { fontSize: 15, fontWeight: "800", color: "#835500", marginRight: 4 },
+  sellingRupee: { fontSize: 15, fontWeight: "800", color: "#84520D", marginRight: 4 },
   sellingInput: { flex: 1, paddingVertical: 8, fontSize: 15, fontWeight: "800", color: theme.colors.ink, textAlign: "right" },
 
   footer: {
@@ -2061,7 +2030,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: "#EDE3D8",
+    borderTopColor: "#E1EAE4",
     backgroundColor: "#FFFFFF",
     gap: 8,
   },
@@ -2070,8 +2039,8 @@ const s = StyleSheet.create({
     height: 46,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E4D9CE",
-    backgroundColor: "#FAF7F2",
+    borderColor: "#D3DFD7",
+    backgroundColor: "#F2F5EF",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2079,7 +2048,7 @@ const s = StyleSheet.create({
     minHeight: 46,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E4D9CE",
+    borderColor: "#D3DFD7",
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
     alignItems: "center",
@@ -2115,7 +2084,7 @@ const s = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
   },
-  sheetRowActive: { backgroundColor: "#FBF0EA" },
+  sheetRowActive: { backgroundColor: "#DFF3EC" },
   sheetRowText: { fontSize: 15, fontWeight: "600", color: theme.colors.ink },
   sheetRowTextActive: { color: theme.colors.primary, fontWeight: "800" },
 });

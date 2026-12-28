@@ -146,7 +146,7 @@ export const BottomNavigation: React.FC<BottomNavProps> = ({ role, scrollY, visi
     <Animated.View
       style={[
         styles.container,
-        { bottom: Math.max(insets.bottom, 12) },
+        { bottom: 0, paddingBottom: Math.max(insets.bottom, 6) },
         { transform: [{ translateY }] },
       ]}
       pointerEvents="box-none"
@@ -190,22 +190,23 @@ const NavTab: React.FC<{
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      accessibilityRole="button"
-      accessibilityLabel={item.label}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: isActive }}
+      accessibilityLabel={item.badge ? `${item.label}, ${item.badge}` : item.label}
     >
       <Animated.View
         style={[
           styles.tabInner,
-          isActive && styles.tabInnerActive,
+
           { transform: [{ scale }] },
         ]}
       >
         {/* Icon + badge */}
-        <View style={styles.iconWrap}>
+        <View style={[styles.iconWrap, isActive && styles.activeIcon]}>
           <Ionicons
             name={isActive ? item.activeIcon : item.icon}
-            size={20}
-            color={isActive ? theme.colors.white : theme.colors.inkMuted}
+            size={22}
+            color={isActive ? theme.colors.forest : theme.colors.inkMuted}
           />
           {typeof item.badge === "number" && item.badge > 0 && (
             <View style={[styles.badge, isActive && styles.badgeActive]}>
@@ -222,6 +223,7 @@ const NavTab: React.FC<{
             styles.label,
             isActive && styles.labelActive,
           ]}
+          adjustsFontSizeToFit minimumFontScale={0.78}
           numberOfLines={1}
         >
           {item.label}
@@ -233,61 +235,23 @@ const NavTab: React.FC<{
 
 const styles = StyleSheet.create({
   container: {
-    position: "absolute",
-    left: 12,
-    right: 12,
-    zIndex: 999,
+    position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 999,
+    backgroundColor: theme.colors.surface, borderTopWidth: 1, borderColor: theme.colors.border,
   },
   pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.98)",
-    borderRadius: 34,
-    borderWidth: 1,
-    borderColor: "#EFE6DC",
-    paddingVertical: 6,
-    paddingHorizontal: 6,
-    ...theme.shadows.lg,
+    flexDirection: "row", alignItems: "center", alignSelf: "center",
+    width: "100%", maxWidth: 600, paddingHorizontal: 5, paddingTop: 5,
   },
-  tabOuter: {
-    flex: 1,
-    alignItems: "center",
-  },
-  tabInner: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 28,
-    width: "100%",
-    minHeight: 54,
-  },
-  tabInnerActive: {
-    backgroundColor: theme.colors.primary,
-    ...theme.shadows.sm,
-  },
-  iconWrap: {
-    position: "relative",
-    width: 26,
-    height: 24,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  label: {
-    fontSize: 10.5,
-    color: theme.colors.inkMuted,
-    fontWeight: theme.typography.weights.semibold,
-    marginTop: 2,
-    textAlign: "center",
-  },
-  labelActive: {
-    color: theme.colors.white,
-    fontWeight: theme.typography.weights.bold,
-  },
+  tabOuter: { flex: 1, alignItems: "center" },
+  tabInner: { alignItems: "center", justifyContent: "center", width: "100%", minHeight: 54 },
+  iconWrap: { width: 50, height: 30, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  activeIcon: { backgroundColor: theme.colors.mint },
+  label: { fontSize: 11, color: theme.colors.inkMuted, fontWeight: "600", marginTop: 3, textAlign: "center" },
+  labelActive: { color: theme.colors.forest, fontWeight: "800" },
   badge: {
     position: "absolute",
     top: -4,
-    right: -7,
+    right: 0,
     backgroundColor: theme.colors.primary,
     borderRadius: 10,
     borderWidth: 1.5,
@@ -300,7 +264,7 @@ const styles = StyleSheet.create({
   },
   badgeActive: {
     backgroundColor: theme.colors.accent,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.surface,
   },
   badgeText: {
     color: theme.colors.white,

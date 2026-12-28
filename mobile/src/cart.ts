@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const CART_KEY = "artisan_mobile_cart_items";
+import { collectionKey, readItems, CART_KEY } from "./buyerCollections";
 
 export interface CartItem {
   id: number;
@@ -27,15 +27,15 @@ function notifyListeners() {
 
 export async function getCart(): Promise<CartItem[]> {
   try {
-    const raw = await AsyncStorage.getItem(CART_KEY);
-    return raw ? JSON.parse(raw) : [];
+    return await readItems<CartItem>(await collectionKey(CART_KEY));
   } catch {
     return [];
   }
 }
 
 export async function addToCart(product: any, qty = 1): Promise<CartItem[]> {
-  const cart = await getCart();
+  const key = await collectionKey(CART_KEY);
+  const cart = await readItems<CartItem>(key);
   const existingIndex = cart.findIndex((i) => i.id === product.id);
   const stockVal = product.stock !== undefined ? Number(product.stock) : undefined;
 
@@ -56,13 +56,14 @@ export async function addToCart(product: any, qty = 1): Promise<CartItem[]> {
     });
   }
 
-  await AsyncStorage.setItem(CART_KEY, JSON.stringify(cart));
+  await AsyncStorage.setItem(key, JSON.stringify(cart));
   notifyListeners();
   return cart;
 }
 
 export async function syncCartWithLatestStock(products: any[]): Promise<CartItem[]> {
-  const cart = await getCart();
+  const key = await collectionKey(CART_KEY);
+  const cart = await readItems<CartItem>(key);
   if (!Array.isArray(products) || products.length === 0) return cart;
   let changed = false;
   const prodMap = new Map(products.map((p) => [p.id, p]));
@@ -74,40 +75,43 @@ export async function syncCartWithLatestStock(products: any[]): Promise<CartItem
     }
   }
   if (changed) {
-    await AsyncStorage.setItem(CART_KEY, JSON.stringify(cart));
+    await AsyncStorage.setItem(key, JSON.stringify(cart));
     notifyListeners();
   }
   return cart;
 }
 
 export async function updateQuantity(id: number, delta: number): Promise<CartItem[]> {
-  const cart = await getCart();
+  const key = await collectionKey(CART_KEY);
+  const cart = await readItems<CartItem>(key);
   const item = cart.find((i) => i.id === id);
   if (item) {
     item.quantity += delta;
     if (item.quantity <= 0) {
-      return removeFromCart(id);
+      cart.splice(cart.indexOf(item), 1);
     }
-    await AsyncStorage.setItem(CART_KEY, JSON.stringify(cart));
+    await AsyncStorage.setItem(key, JSON.stringify(cart));
     notifyListeners();
   }
   return cart;
 }
 
 export async function removeFromCart(id: number): Promise<CartItem[]> {
-  const cart = await getCart();
+  const key = await collectionKey(CART_KEY);
+  const cart = await readItems<CartItem>(key);
   const filtered = cart.filter((i) => i.id !== id);
-  await AsyncStorage.setItem(CART_KEY, JSON.stringify(filtered));
+  await AsyncStorage.setItem(key, JSON.stringify(filtered));
   notifyListeners();
   return filtered;
 }
 
 export async function clearCart(): Promise<void> {
-  await AsyncStorage.removeItem(CART_KEY);
+  await AsyncStorage.removeItem(await collectionKey(CART_KEY));
   notifyListeners();
 }
 
 export async function getCartCount(): Promise<number> {
-  const cart = await getCart();
+  const key = await collectionKey(CART_KEY);
+  const cart = await readItems<CartItem>(key);
   return cart.reduce((total, item) => total + item.quantity, 0);
 }

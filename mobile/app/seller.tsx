@@ -5,13 +5,13 @@ import {
   StyleSheet,
   Pressable,
   Image,
-  ImageBackground,
   Modal,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { getSession, clearSession } from "../src/storage";
+import { CraftBanner } from "../src/components/CraftBanner";
 import { theme } from "../src/theme";
 import {
   Screen,
@@ -26,7 +26,6 @@ import { useI18n } from "../src/i18n";
 import { subscribeNotifications } from "../src/notifications";
 import { useRoleGuard } from "../src/authGuard";
 
-const SELLER_HERO_MOTIF = require("../assets/seller-hero-motif.jpg");
 
 export default function SellerDashboard() {
   useRoleGuard("seller");
@@ -151,15 +150,11 @@ export default function SellerDashboard() {
             style={styles.headerLeft}
             onPress={() => router.push("/seller-profile" as any)}
           >
-            <View style={styles.titleRow}>
-              <Text style={styles.studioTitle}>Artisan Studio</Text>
-              <View style={styles.studioPill}>
-                <Text style={styles.studioPillText}>STUDIO</Text>
-              </View>
-            </View>
-            <Text style={styles.greetingSub} numberOfLines={1}>
-              {tr(`Namaste, ${firstName}`, `నమస్కారం, ${firstName}`)} • {locationOrCraft}
+            <Text style={styles.studioLabel}>{tr("ARTISAN STUDIO", "కళాకారుల స్టూడియో")}</Text>
+            <Text style={styles.studioTitle} numberOfLines={2}>
+              {tr(`Hi, ${firstName}`, `నమస్కారం, ${firstName}`)}
             </Text>
+            {Boolean(locationOrCraft) && <Text style={styles.greetingSub} numberOfLines={1}>{locationOrCraft}</Text>}
           </Pressable>
 
           <View style={styles.headerRight}>
@@ -170,15 +165,7 @@ export default function SellerDashboard() {
             >
               <Ionicons name="globe-outline" size={14} color={theme.colors.ink} />
               <Text style={styles.langPillText}>
-                {language === "te"
-                  ? "తెలుగు"
-                  : language === "hi"
-                  ? "हिन्दी"
-                  : language === "ta"
-                  ? "தமிழ்"
-                  : language === "bn"
-                  ? "বাংলা"
-                  : "EN / తె"}
+                {language.toUpperCase()}
               </Text>
             </Pressable>
 
@@ -206,83 +193,34 @@ export default function SellerDashboard() {
           <ErrorState message={errorMessage} onRetry={loadData} />
         ) : (
           <>
-            {/* Bespoke Terracotta Craft-Motif Gemini Live Hero Card */}
-            <Pressable
-              style={({ pressed }) => [
-                styles.heroOuter,
-                pressed && { opacity: 0.94, transform: [{ scale: 0.99 }] },
-              ]}
-              onPress={() =>
-                router.push({ pathname: "/seller-ai", params: { talk: "1" } })
-              }
-            >
-              <ImageBackground
-                source={SELLER_HERO_MOTIF}
-                style={styles.heroCard}
-                imageStyle={styles.heroCardRadius}
-                resizeMode="cover"
-              >
-                <View style={styles.heroTopRow}>
-                  <View style={styles.heroMicBadge}>
-                    <Ionicons name="mic-outline" size={22} color="#FFFFFF" />
-                  </View>
-                  <Text style={styles.heroHeadline} numberOfLines={2}>
-                    {tr("Gemini Live · Talk to List", "జెమిని లైవ్ · మాట్లాడి లిస్ట్ చేయండి")}
-                  </Text>
-                </View>
-
-                <Text style={styles.heroDesc}>
-                  {tr(
-                    "Add photo & speak to auto-fill details",
-                    "ఫోటో పెట్టి మాట్లాడితే వివరాలు ఆటో-ఫిల్ అవుతాయి"
-                  )}
-                </Text>
-
-                <View style={styles.heroBottomRow}>
-                  <View style={styles.heroStartPill}>
-                    <Ionicons
-                      name="camera-outline"
-                      size={15}
-                      color={theme.colors.white}
-                    />
-                    <Text style={styles.heroStartText}>
-                      {tr("Start Listing →", "లిస్టింగ్ ప్రారంభించండి →")}
-                    </Text>
-                  </View>
-
-                  <View style={styles.heroArrowCircle}>
-                    <Ionicons
-                      name="arrow-forward"
-                      size={18}
-                      color={theme.colors.primary}
-                    />
-                  </View>
-                </View>
-              </ImageBackground>
-            </Pressable>
-
-            {/* 2x2 Clean Horizontal Action Tiles */}
+            <CraftBanner studio
+              eyebrow="GEMINI LIVE"
+              title={tr("List a craft by voice", "మీ కళ గురించి చెప్పండి")}
+              action={tr("Add a photo", "ఫోటో జోడించండి")}
+              onPress={() => router.push({ pathname: "/seller-ai", params: { talk: "1" } })}
+            />
+            <Text style={styles.shortcutTitle}>{t("quickActions")}</Text>
             <View style={styles.quickGrid}>
               {(
                 [
                   [
-                    "camera-outline",
-                    tr("Sell product", "వస్తువు అమ్మండి"),
-                    () => router.push("/seller-ai"),
+                    "create-outline",
+                    tr("Manual", "ఫారమ్"),
+                    () => router.push({ pathname: "/seller-ai", params: { talk: "0" } }),
                   ],
                   [
                     "cube-outline",
-                    tr("My orders", "నా ఆర్డర్లు"),
+                    tr("Orders", "ఆర్డర్లు"),
                     () => router.push("/seller-orders"),
                   ],
                   [
                     "grid-outline",
-                    tr("My products", "నా వస్తువులు"),
+                    tr("Products", "వస్తువులు"),
                     () => router.push("/seller-products"),
                   ],
                   [
                     "wallet-outline",
-                    tr("My earnings", "నా ఆదాయం"),
+                    tr("Earnings", "ఆదాయం"),
                     () => setEarnings((v) => !v),
                   ],
                 ] as const
@@ -295,14 +233,14 @@ export default function SellerDashboard() {
                   ]}
                   onPress={action}
                 >
-                  <View style={styles.quickTileIcon}>
+                  <View style={[styles.quickTileIcon, icon === "wallet-outline" && { backgroundColor: theme.colors.accentLight }, icon === "cube-outline" && { backgroundColor: "#E4EAF8" }, icon === "grid-outline" && { backgroundColor: "#FAE6D9" }]}>
                     <Ionicons
                       name={icon}
                       size={20}
                       color={theme.colors.primary}
                     />
                   </View>
-                  <Text style={styles.quickTileLabel} numberOfLines={1}>
+                  <Text style={styles.quickTileLabel} numberOfLines={2} adjustsFontSizeToFit>
                     {label}
                   </Text>
                 </Pressable>
@@ -377,7 +315,7 @@ export default function SellerDashboard() {
 
             {/* Always-Visible "Today at a glance" KPI Section */}
             <Text style={styles.sectionHeading}>
-              {tr("Today at a glance", "ఈరోజు వివరాలు")}
+              {tr("Shop overview", "అమ్మకాల వివరాలు")}
             </Text>
             <View style={styles.kpiRow}>
               <Pressable
@@ -404,7 +342,7 @@ export default function SellerDashboard() {
                 <Text style={styles.kpiValue}>{openOrderCount}</Text>
                 <View style={styles.kpiFooter}>
                   <Text style={styles.kpiLabel}>
-                    {tr("Open Orders", "ఆర్డర్లు")}
+                    {tr("Open orders", "ఆర్డర్లు")}
                   </Text>
                   <View
                     style={[
@@ -430,7 +368,7 @@ export default function SellerDashboard() {
             {/* Always-Visible Recent Creations Section */}
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionHeadingFlush}>
-                {tr("Recent Creations", "ఇటీవలి కళాఖండాలు")}
+                {tr("Recent creations", "ఇటీవలి కళాఖండాలు")}
               </Text>
               <Pressable
                 onPress={() => router.push("/seller-products")}
@@ -786,7 +724,6 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
     paddingTop: 6,
-    paddingBottom: 28,
   },
   topHeader: {
     flexDirection: "row",
@@ -799,29 +736,8 @@ const styles = StyleSheet.create({
   headerLeft: {
     flex: 1,
   },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  studioTitle: {
-    fontSize: 23,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.5,
-  },
-  studioPill: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.full,
-  },
-  studioPillText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: theme.colors.primary,
-    letterSpacing: 0.6,
-  },
+  studioLabel: { ...theme.typography.eyebrow, color: theme.colors.primary, marginBottom: 4 },
+  studioTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 26 },
   greetingSub: {
     fontSize: 12.5,
     color: theme.colors.inkMuted,
@@ -876,116 +792,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  heroOuter: {
-    borderRadius: 24,
-    marginBottom: 18,
-    ...theme.shadows.md,
-  },
-  heroCard: {
-    borderRadius: 24,
-    overflow: "hidden",
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    backgroundColor: theme.colors.primaryDark,
-  },
-  heroCardRadius: {
-    borderRadius: 24,
-  },
-  heroTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 10,
-  },
-  heroMicBadge: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: "rgba(255,255,255,0.22)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.28)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroHeadline: {
-    flex: 1,
-    fontSize: 19,
-    fontWeight: "800",
-    color: theme.colors.white,
-    letterSpacing: -0.3,
-    lineHeight: 24,
-  },
-  heroDesc: {
-    fontSize: 13,
-    color: "rgba(255,246,238,0.92)",
-    fontWeight: "500",
-    marginBottom: 16,
-    lineHeight: 18,
-  },
-  heroBottomRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  heroStartPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    backgroundColor: "rgba(255,255,255,0.18)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-    paddingHorizontal: 15,
-    paddingVertical: 9,
-    borderRadius: theme.radius.full,
-  },
-  heroStartText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: theme.colors.white,
-  },
-  heroArrowCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: theme.colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  shortcutTitle: { ...theme.typography.display, fontSize: 21, color: theme.colors.forest, marginTop: 20, marginBottom: 10 },
   quickGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 11,
-    marginBottom: 20,
+    flexDirection: "row", alignItems: "stretch", borderRadius: 22, backgroundColor: theme.colors.surface,
+    borderWidth: 1, borderColor: theme.colors.border, paddingHorizontal: 4, marginBottom: 16,
   },
-  quickTile: {
-    width: "48.3%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    paddingHorizontal: 13,
-    paddingVertical: 14,
-    minHeight: 62,
-    ...theme.shadows.sm,
-  },
-  quickTileIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quickTileLabel: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "700",
-    color: theme.colors.ink,
-  },
+  quickTile: { flex: 1, gap: 7, paddingVertical: 14, paddingHorizontal: 2, alignItems: "center" },
+  quickTileIcon: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 17, backgroundColor: theme.colors.primaryLight },
+  quickTileLabel: { textAlign: "center", fontSize: 12, fontWeight: "700", color: theme.colors.ink },
   earningsCard: {
     backgroundColor: theme.colors.surface,
     marginBottom: 18,
@@ -1042,19 +856,8 @@ const styles = StyleSheet.create({
     color: theme.colors.inkMuted,
     marginTop: 4,
   },
-  sectionHeading: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.3,
-    marginBottom: 11,
-  },
-  sectionHeadingFlush: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.3,
-  },
+  sectionHeading: { ...theme.typography.display, fontSize: 21, color: theme.colors.forest, marginBottom: 12, marginTop: 14 },
+  sectionHeadingFlush: { ...theme.typography.display, fontSize: 21, color: theme.colors.forest, flexShrink: 1 },
   sectionHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",

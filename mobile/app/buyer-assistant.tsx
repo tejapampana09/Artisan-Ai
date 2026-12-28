@@ -241,9 +241,9 @@ export default function BuyerAssistant() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FCF9F8" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F8F8F2" />
 
-      {/* Top App Bar (Exact Stitch Design) */}
+      {/* Guide header */}
       <View style={styles.topBar}>
         <View style={styles.topBarLeft}>
           <Pressable
@@ -257,8 +257,8 @@ export default function BuyerAssistant() {
             <Ionicons name="arrow-back" size={20} color={theme.accent} />
           </Pressable>
           <View style={styles.brandGroup}>
-            <MaterialIcons name="storefront" size={24} color={theme.accent} />
-            <Text style={styles.brandTitle}>Artisan-Ai</Text>
+            <MaterialIcons name="auto-awesome" size={22} color={theme.accent} />
+            <Text style={styles.brandTitle}>Craft guide</Text>
           </View>
         </View>
 
@@ -286,7 +286,7 @@ export default function BuyerAssistant() {
         >
           {/* Date Divider */}
           <View style={styles.dateDivider}>
-            <Text style={styles.dateDividerText}>Heritage Companion</Text>
+            <Text style={styles.dateDividerText}>Artisan AI</Text>
           </View>
 
           {/* Messages Feed */}
@@ -492,7 +492,7 @@ export default function BuyerAssistant() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FCF9F8"
+    backgroundColor: "#F8F8F2"
   },
   topBar: {
     flexDirection: "row",
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#F6F3F2",
+    backgroundColor: "#F2F5EF",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#F6F3F2",
+    backgroundColor: "#F2F5EF",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -534,12 +534,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginLeft: 4
   },
-  brandTitle: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#9F3C16",
-    letterSpacing: -0.5
-  },
+  brandTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1 },
   scrollContent: {
     paddingHorizontal: 20,
     paddingVertical: 14,
@@ -553,11 +548,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 16
   },
-  dateDividerText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#57423B"
-  },
+  dateDividerText: { ...theme.typography.eyebrow, color: theme.colors.primary, textTransform: "uppercase" },
   messageRow: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -574,10 +565,10 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#9F3C16",
+    backgroundColor: "#006959",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#9F3C16",
+    shadowColor: "#006959",
     shadowOpacity: 0.2,
     shadowRadius: 3,
     elevation: 2
@@ -586,7 +577,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#835500",
+    backgroundColor: "#84520D",
     alignItems: "center",
     justifyContent: "center",
     elevation: 2
@@ -600,16 +591,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1
   },
-  aiBubble: {
-    backgroundColor: "#F6F3F2",
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
-    borderColor: "rgba(222, 192, 183, 0.4)"
-  },
-  userBubble: {
-    backgroundColor: "#BF542C",
-    borderBottomRightRadius: 4
-  },
+  aiBubble: { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1, borderTopLeftRadius: 4 },
+  userBubble: { backgroundColor: theme.colors.forest, borderTopRightRadius: 4 },
   bubbleText: {
     fontSize: 14,
     lineHeight: 21
@@ -631,7 +614,7 @@ const styles = StyleSheet.create({
   speakBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(159, 60, 22, 0.08)",
+    backgroundColor: "rgba(0, 105, 89, 0.08)",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -640,7 +623,7 @@ const styles = StyleSheet.create({
   speakBtnText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#8A726A"
+    color: "#627873"
   },
   timestamp: {
     fontSize: 10.5,

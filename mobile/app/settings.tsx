@@ -12,7 +12,6 @@ import {
   Modal,
   ActivityIndicator,
   Image,
-  ImageBackground,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
@@ -20,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
+import { Flower } from "../src/components/CraftBanner";
 import { theme } from "../src/theme";
 import {
   getSession,
@@ -35,9 +35,9 @@ import {
   CURRENT_APP_VERSION,
 } from "../src/services/appUpdater";
 
-const SETTINGS_ADDR_KEY = "artisan_saved_delivery_address";
+import { savedDeliveryLine, setDeliveryLine } from "../src/address";
 const SETTINGS_NOTIFS_KEY = "artisan_notifications_settings";
-const HERO_MOTIF = require("../assets/seller-hero-motif.jpg");
+
 
 export default function SettingsScreen() {
   const { language, setLanguage, t } = useI18n();
@@ -133,7 +133,9 @@ export default function SettingsScreen() {
     setCheckingUpdate(true);
     const res = await checkForAppUpdate(false);
     setCheckingUpdate(false);
-    if (res.hasUpdate && res.updateInfo) {
+    if (res.unavailable) {
+      Alert.alert("Update check unavailable", "Please check your connection and try again.");
+    } else if (res.hasUpdate && res.updateInfo) {
       setManualUpdateInfo(res.updateInfo);
       setShowManualUpdateModal(true);
     } else {
@@ -162,6 +164,9 @@ export default function SettingsScreen() {
     try {
       const sess = await getSession();
       setSession(sess);
+      setProfilePhoto(null);
+      setSavedAddress("");
+      setTempAddress("");
 
       const savedPhoto = await getUserProfilePhoto();
       if (savedPhoto) {
@@ -173,7 +178,7 @@ export default function SettingsScreen() {
         setProfilePhoto(sess.user.avatar_url);
       }
 
-      const addr = await AsyncStorage.getItem(SETTINGS_ADDR_KEY);
+      const addr = await savedDeliveryLine();
       if (addr) {
         setSavedAddress(addr);
         setTempAddress(addr);
@@ -201,7 +206,7 @@ export default function SettingsScreen() {
       return;
     }
     setSavedAddress(tempAddress.trim());
-    await AsyncStorage.setItem(SETTINGS_ADDR_KEY, tempAddress.trim());
+    await setDeliveryLine(tempAddress.trim());
     setEditingAddress(false);
     Alert.alert("Saved", "Your delivery address has been updated.");
   };
@@ -379,14 +384,9 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Terracotta Motif Hero Profile Card */}
         <View style={styles.heroOuter}>
-          <ImageBackground
-            source={HERO_MOTIF}
-            style={styles.heroCard}
-            imageStyle={styles.heroCardRadius}
-            resizeMode="cover"
-          >
+          <View style={styles.heroCard}>
+            <View pointerEvents="none" style={styles.decoration}><Flower size={158} /></View>
             <View style={styles.heroProfileRow}>
               <Pressable
                 style={styles.avatarWrap}
@@ -449,7 +449,7 @@ export default function SettingsScreen() {
                 />
               </Pressable>
             )}
-          </ImageBackground>
+          </View>
         </View>
 
         {/* 4 Floating Quick Action Tiles */}
@@ -1152,12 +1152,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     ...theme.shadows.xs,
   },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    letterSpacing: -0.3,
-  },
+  headerTitle: { ...theme.typography.display, color: theme.colors.forest, fontSize: 22, flexShrink: 1 },
   scrollContent: {
     paddingHorizontal: 16,
     paddingBottom: 42,
@@ -1167,15 +1162,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     ...theme.shadows.md,
   },
-  heroCard: {
-    borderRadius: 24,
-    overflow: "hidden",
-    padding: 20,
-    backgroundColor: theme.colors.primaryDark,
-  },
-  heroCardRadius: {
-    borderRadius: 24,
-  },
+  heroCard: { borderRadius: 24, overflow: "hidden", padding: 18, backgroundColor: theme.colors.forest },
+  decoration: { position: "absolute", right: -38, bottom: -48, opacity: 0.12 },
   heroProfileRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1222,12 +1210,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 3,
   },
-  heroName: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: theme.colors.white,
-    letterSpacing: -0.3,
-  },
+  heroName: { ...theme.typography.display, fontSize: 22, color: theme.colors.white },
   heroSub: {
     fontSize: 12.5,
     color: "rgba(255,246,238,0.88)",
@@ -1298,14 +1281,7 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 18,
   },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: "800",
-    color: theme.colors.inkMuted,
-    letterSpacing: 0.9,
-    marginLeft: 6,
-    marginBottom: 8,
-  },
+  sectionLabel: { ...theme.typography.eyebrow, color: theme.colors.primary, marginBottom: 10, paddingHorizontal: 4 },
   groupCard: {
     backgroundColor: theme.colors.surface,
     borderRadius: 20,

@@ -1,3 +1,5 @@
+import { accountScope, isSignedIn } from "./sessionPolicy";
+import * as SecureStore from "expo-secure-store";
 import "./init";
 import { Platform, AppState, AppStateStatus } from "react-native";
 import * as Notifications from "expo-notifications";
@@ -163,12 +165,14 @@ function notifyListeners() {
  */
 export async function registerForPushNotificationsAsync(): Promise<string | null> {
   try {
+    await AsyncStorage.removeItem(PUSH_TOKEN_KEY).catch(() => {});
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
         name: "Artisan AI Alerts",
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: "#9F3C16",
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+        lightColor: "#006959",
         sound: "default",
         enableVibrate: true,
         showBadge: true,
@@ -179,7 +183,8 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
         name: "Orders & Enquiries",
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: "#9F3C16",
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+        lightColor: "#006959",
         sound: "default",
         enableVibrate: true,
         showBadge: true,
@@ -190,7 +195,8 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
         name: "Artisan Updates",
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 200, 200],
-        lightColor: "#9F3C16",
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+        lightColor: "#006959",
         sound: "default",
         enableVibrate: true,
         showBadge: true,
@@ -232,14 +238,13 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     }
 
     if (token) {
-      await AsyncStorage.setItem(PUSH_TOKEN_KEY, token);
+      await SecureStore.setItemAsync(PUSH_TOKEN_KEY, token);
       const session = await getSession();
-      if (session?.token) {
+      if (isSignedIn(session?.token)) {
         try {
           await api.registerPushToken(token, session.domain || "MARKETPLACE");
-          console.log("[Push] Registered device push token with backend:", token);
         } catch (regErr) {
-          console.warn("[Push] Could not sync push token with backend:", regErr);
+          console.warn("[Push] Could not sync push token with backend.");
         }
       }
       return token;
@@ -257,23 +262,16 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
  */
 export async function syncPushTokenWithBackend(domainOverride?: AuthDomain): Promise<boolean> {
   try {
-    let domain = domainOverride;
-    if (!domain) {
-      const session = await getSession();
-      if (!session || !session.token) {
-        return false;
-      }
-      domain = session.domain || "MARKETPLACE";
-    }
-
-    let token = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
+    const session = await getSession(domainOverride);
+    if (!session.domain || !isSignedIn(session.token)) return false;
+    const domain = session.domain;
+    let token = await SecureStore.getItemAsync(PUSH_TOKEN_KEY);
     if (!token) {
       token = await registerForPushNotificationsAsync();
     }
 
-    if (token) {
+    if (token && (await getSession(domain)).token === session.token) {
       await api.registerPushToken(token, domain);
-      console.log(`[Push] Successfully registered push token for domain ${domain}:`, token);
       return true;
     }
     return false;
@@ -325,22 +323,18 @@ export async function sendLocalNotification(
  * Fetch notifications from the backend for the current user session
  */
 export async function fetchNotifications(domainOverride?: AuthDomain): Promise<NotificationItem[]> {
+  const session = await getSession(domainOverride).catch(() => null);
+  const domain = session?.domain;
+  const scope = session && accountScope(session);
+  if (!domain || !scope) return [];
+  const cacheKey = NOTIFICATIONS_CACHE_KEY + "_" + scope;
+  activeDomain = domain;
+  const cache = domainCaches[domain];
   try {
-    let domain = domainOverride;
-    if (!domain) {
-      const session = await getSession();
-      if (!session || !session.token) {
-        return domainCaches[activeDomain].items;
-      }
-      domain = session.domain || "MARKETPLACE";
-    }
-    activeDomain = domain;
-    const cache = domainCaches[domain];
-
     // Seed knownIds from local cache on cold start before network fetch
     if (!cache.hasInitializedHistory && cache.knownIds.size === 0) {
       try {
-        const local = await AsyncStorage.getItem(`${NOTIFICATIONS_CACHE_KEY}_${domain.toLowerCase()}`);
+        const local = await AsyncStorage.getItem(cacheKey);
         if (local) {
           const parsed: NotificationItem[] = JSON.parse(local);
           if (Array.isArray(parsed)) {
@@ -352,7 +346,9 @@ export async function fetchNotifications(domainOverride?: AuthDomain): Promise<N
       } catch {}
     }
 
+    if (cache !== domainCaches[domain]) return [];
     const res = await api.notifications(domain);
+    if (cache !== domainCaches[domain] || (await getSession(domain)).token !== session?.token) return [];
     if (Array.isArray(res)) {
       // Check if new unread items appeared compared to previous cache
       const newlyReceived = res.filter((n) => !n.is_read && !cache.knownIds.has(n.id));
@@ -387,6 +383,7 @@ export async function fetchNotifications(domainOverride?: AuthDomain): Promise<N
             }
           } catch {}
 
+          if (cache !== domainCaches[domain]) return [];
           if (allowLocal) {
             await sendLocalNotification(
               item.title,
@@ -408,16 +405,17 @@ export async function fetchNotifications(domainOverride?: AuthDomain): Promise<N
       }
       cache.hasInitializedHistory = true;
 
-      await AsyncStorage.setItem(`${NOTIFICATIONS_CACHE_KEY}_${domain.toLowerCase()}`, JSON.stringify(res));
+      await AsyncStorage.setItem(cacheKey, JSON.stringify(res));
       return res;
     }
     return cache.items;
   } catch (err) {
-    const cache = domainCaches[activeDomain];
-    // Return cached list if offline
+    if (cache !== domainCaches[domain]) return [];
+    // Return only the current account’s offline list.
     if (cache.items.length === 0) {
       try {
-        const local = await AsyncStorage.getItem(`${NOTIFICATIONS_CACHE_KEY}_${activeDomain.toLowerCase()}`);
+        const local = await AsyncStorage.getItem(cacheKey);
+        if (cache !== domainCaches[domain]) return [];
         if (local) {
           cache.items = JSON.parse(local);
           cache.unreadCount = cache.items.filter((n) => !n.is_read).length;
@@ -485,11 +483,11 @@ export function stopNotificationPolling(): void {
  */
 export async function markAsRead(notificationId: number, domainOverride?: AuthDomain): Promise<boolean> {
   try {
-    let domain = domainOverride;
-    if (!domain) {
-      const session = await getSession();
-      domain = session.domain || activeDomain;
-    }
+    const session = await getSession(domainOverride);
+    const domain = session.domain;
+    const scope = accountScope(session);
+    if (!domain || !scope) return false;
+    const cacheKey = NOTIFICATIONS_CACHE_KEY + "_" + scope;
     const cache = domainCaches[domain];
 
     // Optimistically update in domain cache
@@ -500,7 +498,7 @@ export async function markAsRead(notificationId: number, domainOverride?: AuthDo
     notifyListeners();
 
     await api.markNotificationRead(notificationId, domain);
-    await AsyncStorage.setItem(`${NOTIFICATIONS_CACHE_KEY}_${domain.toLowerCase()}`, JSON.stringify(cache.items));
+    await AsyncStorage.setItem(cacheKey, JSON.stringify(cache.items));
     return true;
   } catch (err) {
     console.warn("Failed to mark notification read:", err);

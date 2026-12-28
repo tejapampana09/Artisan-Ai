@@ -149,7 +149,7 @@ export default function SellerAICatalogStudio() {
   useRoleGuard("seller");
   // Main workflow steps: 'INPUT' (1) -> 'PROCESSING' (2) -> 'REVIEW' (3)
   const params = useLocalSearchParams<{talk?:string}>();
-  const [talk,setTalk] = useState(params.talk==="1");
+  const [talk,setTalk] = useState(params.talk !== "0");
   const [step, setStep] = useState<"INPUT" | "PROCESSING" | "REVIEW">("INPUT");
 
   // Input sub-steps: 'PHOTO' -> 'QNA' -> 'COSTS'
@@ -605,8 +605,7 @@ export default function SellerAICatalogStudio() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
-        title="AI Catalog Studio"
-        subtitle="Voice-First Multimodal AI Cataloging"
+        title={selectedLang === "te" ? "కొత్త వస్తువు" : "New listing"}
         showBack
         roleBadge="ARTISAN"
       />
@@ -676,20 +675,20 @@ export default function SellerAICatalogStudio() {
             marginBottom:4,
             padding:14,
             borderRadius:20,
-            backgroundColor:theme.colors.primary,
+            backgroundColor:theme.colors.forest,
             opacity:pressed?0.9:1,
             ...theme.shadows.md,
           })}
         >
-          <View style={{width:44,height:44,borderRadius:14,backgroundColor:"rgba(255,255,255,0.18)",alignItems:"center",justifyContent:"center"}}>
-            <Ionicons name="mic" size={22} color="#FFFFFF"/>
+          <View style={{width:44,height:44,borderRadius:14,backgroundColor:theme.colors.gold,alignItems:"center",justifyContent:"center"}}>
+            <Ionicons name="mic" size={22} color={theme.colors.forest}/>
           </View>
           <View style={{flex:1}}>
             <Text style={{color:"#FFFFFF",fontSize:16,fontWeight:"800"}}>
-              {selectedLang==="te"?"జెమినీ లైవ్ · మాట్లాడి నింపండి":"Gemini Live · Talk to List"}
+              {selectedLang==="te"?"జెమినీ లైవ్ · మాట్లాడి నింపండి":"List with Gemini Live"}
             </Text>
-            <Text style={{color:"#FDECE3",fontSize:12,fontWeight:"500",marginTop:2}}>
-              {selectedLang==="te"?"ఫోటో పెట్టి మాట్లాడండి — వివరాలు ఆటో-ఫిల్ అవుతాయి":"Add a photo & speak — fields auto-fill live"}
+            <Text style={{color:theme.colors.mint,fontSize:12,fontWeight:"500",marginTop:2}}>
+              {selectedLang==="te"?"ఫోటో పెట్టి మాట్లాడండి — వివరాలు ఆటో-ఫిల్ అవుతాయి":"Describe a photo in your language."}
             </Text>
           </View>
           <View style={{width:32,height:32,borderRadius:16,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center"}}>
@@ -813,7 +812,7 @@ export default function SellerAICatalogStudio() {
                     </Pressable>)}
                   </View>
                   {photoBusy?<ActivityIndicator/>:extraPhotos.length<3&&<Pressable onPress={addPhotos} style={{padding:10}}>
-                    <Text style={{fontWeight:"600",color:"#9F3C16"}}>+ {selectedLang==="te"?"ఫోటోలు జోడించండి":"Add photos"} ({extraPhotos.length+1}/4)</Text>
+                    <Text style={{fontWeight:"600",color:"#006959"}}>+ {selectedLang==="te"?"ఫోటోలు జోడించండి":"Add photos"} ({extraPhotos.length+1}/4)</Text>
                   </Pressable>}
                 </View>}
                 {imagePreviewUri ? (
@@ -1396,7 +1395,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#E8DDD2",
+    backgroundColor: "#D7E2DB",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -1414,7 +1413,7 @@ const styles = StyleSheet.create({
   stepLine: {
     flex: 1,
     height: 2,
-    backgroundColor: "#E8DDD2",
+    backgroundColor: "#D7E2DB",
     marginHorizontal: 8
   },
   stepLineActive: {
@@ -1422,7 +1421,7 @@ const styles = StyleSheet.create({
   },
   subStepTabs: {
     flexDirection: "row",
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     padding: 3,
     borderRadius: 14,
     marginBottom: 16
@@ -1480,7 +1479,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 24,
     alignItems: "center",
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     marginTop: 8
   },
   photoPickerTitle: {
@@ -1545,7 +1544,7 @@ const styles = StyleSheet.create({
   },
   sampleCard: {
     width: 140,
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 14,
     overflow: "hidden",
     marginRight: 10,
@@ -1619,7 +1618,7 @@ const styles = StyleSheet.create({
   speakerBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -1645,7 +1644,7 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   answerInput: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 14,
     padding: 12,
     fontSize: 14,
@@ -1692,7 +1691,7 @@ const styles = StyleSheet.create({
     marginBottom: 5
   },
   costInput: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -1731,7 +1730,7 @@ const styles = StyleSheet.create({
   },
   pipelineSteps: {
     width: "100%",
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
@@ -1749,7 +1748,7 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: "row",
-    backgroundColor: "#F6F0E8",
+    backgroundColor: "#EDF2EC",
     padding: 3,
     borderRadius: 14,
     marginBottom: 16
@@ -1808,7 +1807,7 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   pricingCard: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -1933,7 +1932,7 @@ const styles = StyleSheet.create({
     marginBottom: 4
   },
   textInput: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: "#F2F5EF",
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,

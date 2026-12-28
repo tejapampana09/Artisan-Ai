@@ -408,12 +408,7 @@ const styles = StyleSheet.create({
   itemTopRow: {
     flexDirection: "row"
   },
-  thumbnail: {
-    width: 76,
-    height: 76,
-    borderRadius: 14,
-    backgroundColor: theme.colors.cream
-  },
+  thumbnail: { width: 86, height: 96, borderRadius: 16, backgroundColor: theme.colors.surfaceMuted, marginRight: 12 },
   itemMeta: {
     flex: 1,
     marginLeft: 12
@@ -434,12 +429,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5
   },
-  itemTitle: {
-    fontSize: 14.5,
-    fontWeight: "700",
-    color: theme.colors.ink,
-    lineHeight: 19
-  },
+  itemTitle: { fontSize: 16, fontWeight: "700", color: theme.colors.ink, marginBottom: 6 },
   itemPriceRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -448,12 +438,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 6
   },
-  itemPrice: {
-    fontSize: 15.5,
-    fontWeight: "800",
-    color: theme.colors.primary,
-    fontVariant: ["tabular-nums"]
-  },
+  itemPrice: { fontSize: 18, color: theme.colors.primary, fontWeight: "800" },
   stockBadge: {
     backgroundColor: theme.colors.cream,
     paddingHorizontal: 9,

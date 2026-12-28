@@ -49,8 +49,9 @@ const styles = StyleSheet.create({
     flex: 1
   },
   title: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.extrabold,
+    ...theme.typography.display,
+    fontSize: 21,
+    fontWeight: "700",
     color: theme.colors.ink,
     letterSpacing: -0.3
   },

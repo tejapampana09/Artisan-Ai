@@ -88,22 +88,21 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md
   },
   label: {
-    fontSize: theme.typography.sizes.xs,
+    fontSize: 13,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.inkMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.7,
+    letterSpacing: 0.1,
     marginBottom: 6
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: theme.colors.cream,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
+    borderRadius: 16,
     paddingHorizontal: theme.spacing.md,
-    minHeight: 48
+    minHeight: 52
   },
   multilineContainer: {
     alignItems: "flex-start"
@@ -136,13 +135,13 @@ const styles = StyleSheet.create({
     padding: 4
   },
   errorText: {
-    fontSize: theme.typography.sizes.xs,
+    fontSize: 13,
     color: theme.colors.danger,
     marginTop: 4,
     fontWeight: theme.typography.weights.medium
   },
   helperText: {
-    fontSize: theme.typography.sizes.xs,
+    fontSize: 13,
     color: theme.colors.inkSubtle,
     marginTop: 4
   }
