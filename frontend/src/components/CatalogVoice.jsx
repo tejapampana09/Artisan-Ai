@@ -295,11 +295,11 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {[
-                ['material', 'Material', '450'],
-                ['labour', 'Labour', '400'],
-                ['packaging', 'Packaging', '60'],
-                ['other', 'Other', '40'],
-                ['selling_price', 'Selling', '1200'],
+                ['material', 'Material', '0'],
+                ['labour', 'Labour', '0'],
+                ['packaging', 'Packaging', '0'],
+                ['other', 'Other', '0'],
+                ['selling_price', 'Selling', '0'],
               ].map(([key, label, ph]) => (
                 <label key={key} className="text-[11px] font-semibold text-[#6B5B51]">{label} (₹)
                   <input type="number" min="0" readOnly={busy} placeholder={ph}

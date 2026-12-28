@@ -153,9 +153,12 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
     triggerImageEnhancement(dataUrl);
   };
 
+  const isSampleText = (c) => SAMPLE_PHOTOS.some(
+    (p) => (c.name && c.name === p.name) || (c.notes && [p.te, p.hi, p.en].includes(c.notes))
+  );
   const hasSample = () => selectedPhoto && craft.name === selectedPhoto.name && !craft.materials && Object.values(selectedPhoto).includes(craft.notes);
   const clearSample = () => {
-    if (hasSample()) setCraft(emptyCraft);
+    if (hasSample() || isSampleText(craft)) setCraft(emptyCraft);
   };
 
   const removePhoto = () => {
@@ -448,7 +451,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
               <p className="text-xs text-[#6B5B51]">Add a photo and tell Gemini about your craft.</p>
             </div>
           </div>
-          <button aria-label="Close catalog" onClick={onClose} className="p-1.5 text-[#9E8E83] hover:text-[#6B5B51] rounded-lg cursor-pointer">
+          <button aria-label="Close catalog" onClick={() => { resetForm(); onClose(); }} className="p-1.5 text-[#9E8E83] hover:text-[#6B5B51] rounded-lg cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
