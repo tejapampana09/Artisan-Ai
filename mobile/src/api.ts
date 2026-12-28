@@ -1,9 +1,9 @@
 import { getSession, AuthDomain } from "./storage";
 
-const DEFAULT_BACKEND_URL = "https://artisan-ai-rpw7.onrender.com";
+const DEFAULT_BACKEND_URL = "https://jx5riwa808.execute-api.ap-south-1.amazonaws.com";
 const RAW_URL = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_BACKEND_URL).trim();
 
-// Use configured URL or production Render URL
+// Use configured URL or AWS HTTPS API Gateway URL
 export const BASE_URL = (RAW_URL || DEFAULT_BACKEND_URL).replace(/\/api\/?$/, "").replace(/\/$/, "");
 
 export class ApiError extends Error {
