@@ -47,6 +47,8 @@
   },
   "overrides": {
     "postcss": "8.5.32",
+    "decode-uri-component": "0.5.1",
+    "tar": "8.2.3",
     "metro": "0.83.8",
     "metro-babel-transformer": "0.83.8",
     "metro-cache": "0.83.8",
