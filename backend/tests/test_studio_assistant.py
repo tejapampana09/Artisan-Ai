@@ -152,3 +152,30 @@ def test_gemini_request_and_fallback_model(client, artisan_headers, monkeypatch)
     photo = "data:image/jpeg;base64,"+base64.b64encode(jpeg.getvalue()).decode()
     result = turn(client,artisan_headers,"I made a cotton scarf",use_ai=True,language="en",photo=photo)
     assert len(attempts)==2 and result["source"]=="gemini" and result["draft"]["title"]=="Scarf"
+
+
+def test_gemini_fallback_on_400_thought_parts_and_normalization(client, artisan_headers, monkeypatch):
+    import json
+    import httpx
+
+    attempts = []
+    def reply(request):
+        attempts.append(request.url.path)
+        if len(attempts) == 1:
+            return httpx.Response(400, json={"error": {"message": "bad model arg"}})
+        data = {"reply": "Got it!", "changes": {"materials": ["Plastic", "Wire"], "material": "₹1,200"}}
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [
+            {"text": json.dumps(data)},
+            {"thought": True, "text": "internal thought"},
+        ]}}]})
+
+    original = httpx.AsyncClient
+    monkeypatch.setattr(studio.config, "GEMINI_API_KEY", "mock-key")
+    monkeypatch.setattr(studio, "get_models_to_try", lambda: ["bad-model", "good-model"])
+    monkeypatch.setattr(studio.httpx, "AsyncClient", lambda **kw: original(transport=httpx.MockTransport(reply), **kw))
+    result = turn(client, artisan_headers, "plastic basket 1200", use_ai=True, language="en")
+    assert len(attempts) == 2
+    assert result["source"] == "gemini"
+    assert result["draft"]["materials"] == "Plastic, Wire"
+    assert Decimal(str(result["draft"]["material"])) == Decimal("1200")
+

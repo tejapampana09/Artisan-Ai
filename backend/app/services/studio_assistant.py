@@ -178,6 +178,29 @@ def guided(req, te):
     return dict(reply=prompt, draft=d, skipped=skipped, source='guided')
 
 
+def _normalize_changes(updates: object) -> dict:
+    if not isinstance(updates, dict):
+        return {}
+    cleaned = {}
+    for k, v in updates.items():
+        if v is None:
+            continue
+        if k == 'materials' and isinstance(v, list):
+            items = [str(item).strip() for item in v if isinstance(item, str) and item.strip()]
+            if items:
+                cleaned[k] = ', '.join(items)
+            continue
+        if k in ('material', 'labour', 'packaging', 'other', 'price', 'stock') and isinstance(v, str):
+            val = v.replace('₹', '').replace(',', '').strip()
+            if val:
+                cleaned[k] = val
+            continue
+        if isinstance(v, str) and not v.strip():
+            continue
+        cleaned[k] = v
+    return cleaned
+
+
 async def gemini_turn(req):
     """No tools or writes. Send only this conversation and explicitly attached image."""
     instruction = """Help an Indian artisan prepare one handmade product listing.
@@ -192,19 +215,35 @@ material, labour, packaging, other (per-unit INR costs), price (seller's own INR
 Do not give invented prices, earnings or orders. No write actions. Never say submitted or approved.
 If asked for an account summary return {"intent":"sales"}. If asked to calculate price or profit
 for this item return {"intent":"price", "changes":{}} with any new explicit costs."""
-    parts = [{'text':req.model_dump_json(exclude={'photo','use_ai'})}]
+    parts = [{'text': req.model_dump_json(exclude={'photo', 'use_ai'})}]
     if req.photo:
-        parts.append({'inline_data':{'mime_type':'image/jpeg','data':req.photo.split(',',1)[1]}})
-    payload = {'system_instruction':{'parts':[{'text':instruction}]},'contents':[{'role':'user','parts':parts}],
-               'generationConfig':{'responseMimeType':'application/json','temperature':0.2,'maxOutputTokens':1200}}
-    async with httpx.AsyncClient(timeout=8) as client:
-        for model in get_models_to_try()[:4]:
-            r = await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
-                                  headers={'x-goog-api-key':config.GEMINI_API_KEY}, json=payload)
-            if r.status_code in (404,429,503):
+        parts.append({'inline_data': {'mime_type': 'image/jpeg', 'data': req.photo.split(',', 1)[1]}})
+    payload = {
+        'system_instruction': {'parts': [{'text': instruction}]},
+        'contents': [{'role': 'user', 'parts': parts}],
+        'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.2, 'maxOutputTokens': 2048},
+    }
+    models = get_models_to_try()[:4]
+    async with httpx.AsyncClient(timeout=6.5) as client:
+        for model in models:
+            try:
+                r = await client.post(
+                    f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+                    headers={'x-goog-api-key': config.GEMINI_API_KEY},
+                    json=payload,
+                )
+                if r.status_code != 200:
+                    logger.warning('Studio Gemini non-200 model=%s status=%s', model, r.status_code)
+                    continue
+                content_parts = r.json()['candidates'][0]['content']['parts']
+                text_parts = [p['text'] for p in content_parts if isinstance(p, dict) and isinstance(p.get('text'), str) and not p.get('thought')]
+                raw_text = text_parts[-1] if text_parts else content_parts[-1]['text']
+                parsed = extract_json_payload(raw_text)
+                if isinstance(parsed, dict):
+                    return parsed
+            except (httpx.HTTPError, KeyError, IndexError, ValueError, TypeError, AttributeError) as exc:
+                logger.warning('Studio Gemini attempt failed model=%s err=%s', model, type(exc).__name__)
                 continue
-            r.raise_for_status()
-            return extract_json_payload(r.json()['candidates'][0]['content']['parts'][-1]['text'])
     raise ValueError('model unavailable')
 
 
@@ -222,11 +261,10 @@ async def answer(req, db, seller_id):
         try:
             if not config.GEMINI_API_KEY:
                 raise ValueError('model unavailable')
-            data = await asyncio.wait_for(gemini_turn(req), timeout=14)
+            data = await asyncio.wait_for(gemini_turn(req), timeout=22)
             if data.get('intent') == 'sales':
                 return result(sales_answer(summary(db,seller_id),te))
-            updates = data.get('changes') or {}
-            changes = {k:v for k,v in updates.items() if v is not None and str(v).strip()}
+            changes = _normalize_changes(data.get('changes'))
             d = Draft.model_validate({**req.draft.model_dump(), **changes})
             if data.get('intent') == 'price':
                 return result(pricing(d,te),d,'calculator')
@@ -234,8 +272,8 @@ async def answer(req, db, seller_id):
             if not text:
                 raise ValueError('empty reply')
             return result(text,d,'gemini')
-        except (httpx.HTTPError, asyncio.TimeoutError, KeyError, IndexError, ValueError, TypeError, AttributeError):
-            logger.warning('Studio model unavailable or returned invalid data')
+        except (httpx.HTTPError, asyncio.TimeoutError, KeyError, IndexError, ValueError, TypeError, AttributeError) as exc:
+            logger.warning('Studio model unavailable or returned invalid data err=%s', type(exc).__name__)
             # A provider failure must not silently turn a free-form question into draft data.
             return result('సమాధానం రాలేదు. మళ్లీ ప్రయత్నించండి లేదా గైడెడ్ మోడ్ ఎంచుకోండి.' if te else
                           'No AI reply. Retry or switch to guided mode.', source='unavailable')
