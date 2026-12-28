@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { getProducts } from '../api/index.js';
 import { getLocalizedProductField } from '../utils/multilingual.js';
+import DesktopLandingPage from './DesktopLandingPage';
 import './landing.css';
 
 const paths = [
@@ -11,20 +12,25 @@ const paths = [
   ['CRAFT_MAP', 'Craft map', 'Discover traditions by region.', 6],
 ];
 
-export default function LandingPage({ onSelectMode, onProduct }) {
+export default function LandingPage({ onSelectMode, onOpenAuth, user, onProduct }) {
   const isPhone = usePhoneLayout();
   const { language } = useLanguage();
   const [items, setItems] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (!isPhone) return;
     let active = true;
     getProducts({ status: 'PUBLISHED' }).then(data => {
       if (!Array.isArray(data)) throw new Error('Expected a product list');
       if (active) setItems(data.slice(0, 8));
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, isPhone]);
+
+  if (!isPhone) {
+    return <DesktopLandingPage onSelectMode={onSelectMode} onOpenAuth={onOpenAuth} user={user} />;
+  }
 
   const links = <div className="loom-paths">{paths.map(([mode, label, detail, frame]) =>
     <button key={mode} onClick={() => onSelectMode(mode)}>
