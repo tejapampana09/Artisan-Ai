@@ -93,6 +93,25 @@ async function readSession(requestedDomain?: AuthDomain): Promise<UserSession> {
   return { domain, token, user };
 }
 
+// Profile edits are limited to the same signed-in artisan. They must not
+// change the authentication role or revive a session that has ended.
+export function saveStudioProfile(token: string, updated: { id: number; name: string; craft?: string; location?: string }) {
+  return changeSession(async () => {
+    const session = await readSession("STUDIO");
+    if (session.token !== token || !canOpenStudio(token, session.user?.role) ||
+        !updated?.id || updated.id !== session.user?.id || await activeDomain() !== "STUDIO") {
+      throw new Error("Your account changed. Reopen your studio.");
+    }
+    const profile = {
+      ...session.user,
+      name: updated.name,
+      craft: updated.craft,
+      location: updated.location,
+    };
+    await AsyncStorage.setItem(STUDIO_USER_KEY, JSON.stringify(profile));
+  });
+}
+
 export async function setActiveDomain(domain: AuthDomain): Promise<void> {
   return changeSession(() => AsyncStorage.setItem(ACTIVE_DOMAIN_KEY, domain));
 }

@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -24,6 +25,8 @@ import {
 import { useRoleGuard } from "../src/authGuard";
 
 export default function SellerChannelsScreen() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("seller");
   const [loading, setLoading] = useState(true);
   const [ondc, setOndc] = useState<any>(null);
@@ -97,8 +100,8 @@ export default function SellerChannelsScreen() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
-        title="Sales Channels"
-        subtitle="ONDC Foundation & Open Networks"
+        title={tr("Sales Channels", "అమ్మకాల మార్గాలు")}
+        subtitle={tr("Marketplace connections", "ONDC అనుసంధానం")}
         showBack={true}
         onBack={() => {
           if (router.canGoBack()) router.back();
@@ -121,16 +124,14 @@ export default function SellerChannelsScreen() {
                 <Ionicons name="globe-outline" size={24} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.ondcTitle}>ONDC Seller-Side Foundation</Text>
-                <Text style={styles.ondcSub}>Beckn Protocol & Open Network Discovery</Text>
+                <Text style={styles.ondcTitle}>ONDC connection</Text>
+                <Text style={styles.ondcSub}>Seller network status</Text>
               </View>
               <StatusBadge status={ondcStatus} />
             </View>
 
             <Text style={styles.ondcStatement}>
-              This screen reports the current ONDC connection honestly. Only approved, published
-              crafts can be considered for discovery, and availability to buyer apps depends on the
-              verification status shown above.
+              {tr("Only approved, published crafts are eligible for ONDC. Buyer apps can discover them once your network connection is verified.", "ఆమోదించి ప్రచురించిన వస్తువులే ONDCకి అర్హమైనవి. నెట్‌వర్క్ ధృవీకరణ తర్వాత అవి కొనుగోలుదారుల యాప్‌లలో కనిపించవచ్చు.")}
             </Text>
 
             <View style={styles.truthBox}>
@@ -160,7 +161,7 @@ export default function SellerChannelsScreen() {
 
           {/* Channels List */}
           <SectionHeader
-            title="Active Channels"
+            title={tr("Active Channels", "అందుబాటులో ఉన్న మార్గాలు")}
             subtitle="Current availability and verified channel eligibility"
           />
 

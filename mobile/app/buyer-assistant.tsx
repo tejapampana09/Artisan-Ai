@@ -86,7 +86,7 @@ export default function BuyerAssistant() {
 
   const getGreeting = () => {
     if (language === "te") {
-      return "నమస్కారం! 🙏 నేను మీ ఆర్టిసన్ AI గైడ్. సంప్రదాయ భారతీయ హస్తకళలు, ప్రామాణిక మాస్టర్ కళారూపాలు, సహజసిద్ధమైన ఉత్పత్తుల గురించి నన్ను అడగండి.";
+      return "నమస్కారం! ఏం వెతుకుతున్నారు? ₹2,000 లోపు బహుమతుల గురించి లేదా కలంకారీ ఎలా తయారు చేస్తారో అడగండి.";
     }
     if (language === "hi") {
       return "नमस्ते! 🙏 मैं आपका कारीगर AI साथी हूँ। पारंपरिक भारतीय हस्तशिल्प, प्रामाणिक कलाकृतियों और प्राकृतिक उत्पादों के बारे में मुझसे पूछें।";
@@ -97,7 +97,7 @@ export default function BuyerAssistant() {
     if (language === "bn") {
       return "নমস্কার! 🙏 আমি আপনার কারিগর AI সহায়ক। ভারতের ঐতিহ্যবাহী হস্তশিল্প এবং প্রামাণিক শিল্পকর্ম সম্পর্কে যেকোনো প্রশ্ন করতে পারেন।";
     }
-    return "Namaste! 🙏 I am your Artisan AI Companion. I can help you discover authentic traditional Indian craft forms, explore master artisan heritages, find the perfect handmade creations, or answer questions about natural materials and artisans.";
+    return "Namaste! What would you like to find? Try asking for a handmade gift under ₹2,000 or how Kalamkari is made.";
   };
 
   const [messages, setMessages] = useState<ChatMessage[]>([

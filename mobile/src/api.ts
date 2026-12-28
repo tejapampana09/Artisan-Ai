@@ -110,6 +110,14 @@ export const api = {
     return request<any>("/studio/auth/me", {}, "STUDIO");
   },
 
+  async updateStudioDetails(payload: { name: string; craft: string; location: string }, expectedToken: string) {
+    return request<{ id: number; name: string; craft?: string; location?: string }>(
+      "/studio/auth/me",
+      { method: "PUT", body: JSON.stringify(payload) },
+      "STUDIO", expectedToken
+    );
+  },
+
   async loginBuyer(email_or_phone: string, password: string) {
     return request<any>(
       "/marketplace/auth/login",

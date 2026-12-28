@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -28,6 +29,8 @@ import {
 import { getSession } from "../src/storage";
 
 export default function NotificationsScreen() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -114,8 +117,9 @@ export default function NotificationsScreen() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
-        title="Notification Center"
-        subtitle={unreadCount > 0 ? `${unreadCount} unread alert${unreadCount > 1 ? "s" : ""}` : "All alerts caught up"}
+        title={tr("Notifications", "నోటిఫికేషన్లు")}
+        subtitle={unreadCount ? tr(`${unreadCount} unread`, `${unreadCount} చదవనివి`) : tr("All caught up", "అన్నీ చదివారు")}
+        showNotificationBell={false}
         showBack={true}
         onBack={() => {
           if (router.canGoBack()) router.back();
@@ -128,7 +132,7 @@ export default function NotificationsScreen() {
               onPress={() => markAllAsRead()}
               hitSlop={8}
             >
-              <Text style={styles.markAllText}>Mark all read</Text>
+              <Text style={styles.markAllText}>{tr("Mark all read", "అన్నీ చదివాను")}</Text>
             </Pressable>
           ) : undefined
         }
@@ -145,7 +149,7 @@ export default function NotificationsScreen() {
           onPress={() => setFilter("ALL")}
         >
           <Text style={[styles.tabText, filter === "ALL" && styles.tabTextActive]}>
-            All ({notifications.length})
+            {tr("All", "అన్నీ")} ({notifications.length})
           </Text>
         </Pressable>
         <Pressable
@@ -157,7 +161,7 @@ export default function NotificationsScreen() {
           onPress={() => setFilter("UNREAD")}
         >
           <Text style={[styles.tabText, filter === "UNREAD" && styles.tabTextActive]}>
-            Unread ({unreadCount})
+            {tr("Unread", "చదవనివి")} ({unreadCount})
           </Text>
         </Pressable>
       </View>
@@ -180,11 +184,11 @@ export default function NotificationsScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="notifications-off-outline"
-              title="No Notifications"
+              title={tr("No Notifications", "నోటిఫికేషన్లు లేవు")}
               description={
                 filter === "UNREAD"
-                  ? "You have read all your notifications!"
-                  : "Order updates, buyer questions, and pricing recommendations will appear here."
+                  ? tr("You have read all your notifications!", "మీరు అన్నీ చదివారు.")
+                  : tr("Look here for order updates and messages.", "ఆర్డర్లు, సందేశాల వివరాలు ఇక్కడ కనిపిస్తాయి.")
               }
             />
           }

@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -21,6 +22,8 @@ import {
 import { useRoleGuard } from "../src/authGuard";
 
 export default function BuyerEnquiriesScreen() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("buyer");
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,8 +47,8 @@ export default function BuyerEnquiriesScreen() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
-        title="My Craft Inquiries"
-        subtitle="Conversations with master artisans"
+        title={tr("My enquiries", "నా సందేశాలు")}
+        subtitle={tr("Conversations with master artisans", "కళాకారులతో సంభాషణలు")}
         showBack={true}
         onBack={() => {
           if (router.canGoBack()) router.back();
@@ -68,8 +71,8 @@ export default function BuyerEnquiriesScreen() {
           !loading ? (
             <EmptyState
               icon="chatbubble-ellipses-outline"
-              title="No Inquiries Yet"
-              description="Have questions about craft customization or bulk orders? You can message artisans directly from any product page."
+              title={tr("No Inquiries Yet", "ఇంకా సందేశాలు లేవు")}
+              description={tr("Have questions about craft customization or bulk orders? You can message artisans directly from any product page.", "వస్తువు పేజీలో కళాకారుడికి సందేశం పంపండి.")}
               actionLabel="Browse Crafts"
               onAction={() => router.replace("/buyer")}
             />

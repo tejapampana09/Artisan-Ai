@@ -20,6 +20,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import { Flower } from "../src/components/CraftBanner";
+import { useSessionNavigation } from "../src/useSessionNavigation";
 import { theme } from "../src/theme";
 import {
   getSession,
@@ -40,6 +41,7 @@ const SETTINGS_NOTIFS_KEY = "artisan_notifications_settings";
 
 
 export default function SettingsScreen() {
+  const resetSessionScreen = useSessionNavigation();
   const { language, setLanguage, t } = useI18n();
   const [session, setSession] = useState<{
     token: string | null;
@@ -332,7 +334,7 @@ export default function SettingsScreen() {
   const displayName = isLoggedIn
     ? user?.full_name ||
       user?.name ||
-      (isSeller ? "Master Artisan" : "Verified Buyer")
+      (isSeller ? "Artisan" : "Buyer")
     : "Welcome to Artisan AI";
   const userInitials = isLoggedIn
     ? displayName
@@ -416,17 +418,17 @@ export default function SettingsScreen() {
                 <Text style={styles.heroSub} numberOfLines={1}>
                   {isLoggedIn
                     ? user?.email || user?.phone || "Active Member"
-                    : "Sign in to sync orders, saved crafts & bag"}
+                    : "Sign in to place and track orders"}
                 </Text>
                 {isLoggedIn && (
                   <View style={styles.heroRoleBadge}>
                     <Ionicons
-                      name={isSeller ? "sparkles" : "shield-checkmark"}
+                      name={isSeller ? "storefront-outline" : "bag-handle-outline"}
                       size={11}
                       color={theme.colors.white}
                     />
                     <Text style={styles.heroRoleText}>
-                      {isSeller ? "VERIFIED STUDIO" : "VERIFIED BUYER"}
+                      {isSeller ? "ARTISAN STUDIO" : "BUYER"}
                     </Text>
                   </View>
                 )}
@@ -457,18 +459,18 @@ export default function SettingsScreen() {
           {[
             {
               icon: "cube-outline" as const,
-              label: "Orders",
+              label: t("orders"),
               bg: theme.colors.primaryLight,
               color: theme.colors.primary,
               onPress: () =>
                 router.push(isSeller ? "/seller-orders" : "/buyer-orders"),
             },
             {
-              icon: "heart-outline" as const,
-              label: "Wishlist",
+              icon: isSeller ? "grid-outline" as const : "heart-outline" as const,
+              label: isSeller ? t("creations") : t("saved"),
               bg: theme.colors.accentLight,
               color: theme.colors.accentDark,
-              onPress: () => router.push("/buyer-wishlist"),
+              onPress: () => router.push(isSeller ? "/seller-products" : "/buyer-wishlist"),
             },
             {
               icon: "pricetag-outline" as const,
@@ -496,12 +498,27 @@ export default function SettingsScreen() {
               <View style={[styles.quickIcon, { backgroundColor: tile.bg }]}>
                 <Ionicons name={tile.icon} size={20} color={tile.color} />
               </View>
-              <Text style={styles.quickLabel} numberOfLines={1}>
+              <Text style={styles.quickLabel} numberOfLines={2} adjustsFontSizeToFit>
                 {tile.label}
               </Text>
             </Pressable>
           ))}
         </View>
+
+        {!isSeller && (
+          <View style={styles.section}>
+            <View style={styles.groupCard}>
+              <MenuRow
+                icon="storefront-outline"
+                iconBg={theme.colors.primaryLight}
+                iconColor={theme.colors.primary}
+                title={t("sellAsArtisan")}
+                desc={language === "te" ? "మీ స్టూడియో ఖాతాతో లాగిన్ అవ్వండి" : "Sign in with your studio account"}
+                onPress={() => router.push({ pathname: "/login", params: { role: "seller" } })}
+              />
+            </View>
+          </View>
+        )}
 
         {/* Seller Studio Tools Group */}
         {isSeller && (
@@ -741,7 +758,7 @@ export default function SettingsScreen() {
               onPress={() =>
                 Alert.alert(
                   "Privacy Policy",
-                  "We prioritize your privacy. Your personal information and addresses are encrypted and never shared without consent."
+                  "Android protects your sign-in token with secure storage. Saved addresses, your bag and offline listings use local app storage. Sign out before sharing this device."
                 )
               }
             />
@@ -870,7 +887,7 @@ export default function SettingsScreen() {
                   setShowSignOutModal(false);
                   await clearSession();
                   setSession({ token: null, domain: null, user: null });
-                  router.replace("/buyer");
+                  resetSessionScreen("/buyer");
                 }}
               >
                 <Text style={styles.confirmBtnText}>Sign Out</Text>

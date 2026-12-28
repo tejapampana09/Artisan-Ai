@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -31,6 +32,8 @@ import {
 import { useRoleGuard } from "../src/authGuard";
 
 export default function SellerProducts() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("seller");
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -149,10 +152,10 @@ export default function SellerProducts() {
   };
 
   const statusFilters = [
-    { label: "All Pieces", value: "ALL" },
-    { label: "Published", value: "PUBLISHED" },
-    { label: "AI Drafts", value: "DRAFT" },
-    { label: "In Review", value: "PENDING_APPROVAL" }
+    { label: tr("All Pieces", "అన్నీ"), value: "ALL" },
+    { label: tr("Published", "ప్రచురించినవి"), value: "PUBLISHED" },
+    { label: tr("AI Drafts", "డ్రాఫ్ట్‌లు"), value: "DRAFT" },
+    { label: tr("In Review", "సమీక్షలో"), value: "PENDING_APPROVAL" }
   ];
 
   const filteredProducts = products.filter((p) => {
@@ -175,8 +178,8 @@ export default function SellerProducts() {
   return (
     <Screen scrollable={false} withBottomNavPadding>
       <Header
-        title="My Creations"
-        subtitle={`${products.length} registered craft items`}
+        title={tr("My products", "నా వస్తువులు")}
+        subtitle={tr(`${products.length} ${products.length === 1 ? "listing" : "listings"}`, `${products.length} వస్తువులు`)}
         roleBadge="ARTISAN"
         rightAction={
           <Pressable
@@ -186,7 +189,7 @@ export default function SellerProducts() {
             accessibilityLabel="Add Craft Piece"
           >
             <Ionicons name="add" size={20} color="#FFFFFF" />
-            <Text style={styles.addBtnText}>New</Text>
+            <Text style={styles.addBtnText}>{tr("New", "కొత్తది")}</Text>
           </Pressable>
         }
       />
@@ -196,7 +199,7 @@ export default function SellerProducts() {
         <SearchBar
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Filter by title, category, materials…"
+          placeholder={tr("Filter by title, category, materials…", "పేరు, రకం, మెటీరియల్‌తో వెతకండి")}
         />
       </View>
 
@@ -258,7 +261,7 @@ export default function SellerProducts() {
                       <Text style={styles.categoryText} numberOfLines={1}>
                         {item.category || "Handicraft"}
                       </Text>
-                      <StatusBadge status={item.status || "PUBLISHED"} type="product" />
+                      <StatusBadge status={item.status || "DRAFT"} type="product" />
                     </View>
                     <Text style={styles.itemTitle} numberOfLines={2}>
                       {item.title || "Handmade Craft"}

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useSessionNavigation } from "../src/useSessionNavigation";
 import { theme } from "../src/theme";
 import { I18nProvider } from "../src/i18n";
 import {
@@ -20,13 +21,14 @@ import { checkForAppUpdate, AppUpdateInfo } from "../src/services/appUpdater";
 let lastHandledNotificationId: string | number | null = null;
 
 export default function Layout() {
+  const resetSessionScreen = useSessionNavigation();
   const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   useEffect(() => {
     const removeExpiryListener = onSessionExpired(domain => {
-      router.replace({ pathname: "/login", params: {
+      resetSessionScreen("/login", {
         role: domain === "STUDIO" ? "seller" : "buyer", expired: "1"
-      } });
+      });
     });
     // Register push notification permissions & Android channels
     registerForPushNotificationsAsync().catch(() => {});
@@ -97,7 +99,7 @@ export default function Layout() {
       stopPolling();
       responseSubscription.remove();
     };
-  }, []);
+  }, [resetSessionScreen]);
 
   return (
     <I18nProvider>

@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -27,6 +28,8 @@ import { addToCart } from "../src/cart";
 import { useRoleGuard } from "../src/authGuard";
 
 export default function BuyerWishlistScreen() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("buyer");
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,8 +66,8 @@ export default function BuyerWishlistScreen() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
-        title="Saved Crafts"
-        subtitle={`${items.length} handcrafted ${items.length === 1 ? "item" : "items"} in your collection`}
+        title={tr("Saved Crafts", "సేవ్ చేసినవి")}
+        subtitle={tr(`${items.length} saved`, `${items.length} వస్తువులు`)}
         showBack={false}
       />
 
@@ -81,9 +84,9 @@ export default function BuyerWishlistScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="heart-outline"
-              title="Your Collection is Empty"
-              description="Explore the marketplace and tap the heart icon on any craft to save it for later."
-              actionLabel="Explore Marketplace"
+              title={tr("Your Collection is Empty", "ఇంకా ఏమీ సేవ్ చేయలేదు")}
+              description={tr("Explore the marketplace and tap the heart icon on any craft to save it for later.", "మీకు నచ్చిన వస్తువుపై గుండె గుర్తు నొక్కండి.")}
+              actionLabel={tr("Explore Marketplace", "వస్తువులు చూడండి")}
               onAction={() => router.replace("/buyer")}
             />
           }
@@ -111,13 +114,13 @@ export default function BuyerWishlistScreen() {
 
                 <View style={styles.actions}>
                   <OutlineButton
-                    title="Remove"
+                    title={tr("Remove", "తొలగించు")}
                     size="small"
                     icon="trash-outline"
                     onPress={() => handleRemove(item.id)}
                   />
                   <PrimaryButton
-                    title="Move to Bag"
+                    title={tr("Move to Bag", "బ్యాగ్‌లో పెట్టు")}
                     size="small"
                     icon="bag-handle-outline"
                     onPress={() => handleMoveToBag(item)}

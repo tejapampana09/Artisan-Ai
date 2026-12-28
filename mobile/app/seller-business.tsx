@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -27,6 +28,8 @@ import { syncOfflineQueue, getQueueCount } from "../src/offlineQueue";
 import { useRoleGuard } from "../src/authGuard";
 
 export default function SellerBusinessScreen() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("seller");
   const [loading, setLoading] = useState(true);
   const [copilot, setCopilot] = useState<any>(null);
@@ -156,8 +159,8 @@ export default function SellerBusinessScreen() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
-        title="Demand & Intelligence"
-        subtitle="Marketplace Demand, ML Forecasts & Readiness"
+        title={tr("Business overview", "వ్యాపార వివరాలు")}
+        subtitle={tr("Demand, forecasts and shop readiness", "డిమాండ్, అంచనాలు, షాప్ వివరాలు")}
         showBack={false}
         rightAction={{
           icon: "refresh-outline",
@@ -211,8 +214,8 @@ export default function SellerBusinessScreen() {
 
         {/* AI Business Copilot Strategic Advisor */}
         <SectionHeader
-          title="Artisan Copilot (Strategic Advisor)"
-          subtitle="Real-time guidance calculated from your catalog inventory & buyer activity"
+          title={tr("Shop insights", "షాప్ వివరాలు")}
+          subtitle="Based on your catalog and buyer activity"
         />
 
         <Card style={styles.copilotCard}>
@@ -225,7 +228,7 @@ export default function SellerBusinessScreen() {
                 {copilot?.headline || "Studio Demand Copilot"}
               </Text>
               <Text style={styles.copilotMeta}>
-                {copilot?.category ? `Category: ${copilot.category}` : "Platform Telemetry"}
+                {copilot?.category ? `Category: ${copilot.category}` : "Based on your shop activity"}
                 {copilot?.demand_label ? ` · Demand: ${copilot.demand_label}` : ""}
               </Text>
             </View>
@@ -263,8 +266,8 @@ export default function SellerBusinessScreen() {
 
         {/* ─── SECTION 1: MARKET CATEGORY DEMAND (BUYER TRAFFIC & ACTIVITY) ─── */}
         <SectionHeader
-          title="Marketplace Category Demand"
-          subtitle="Live buyer searches, saves, and orders across craft sectors (distinct from comparable products)"
+          title={tr("Demand by category", "వర్గాల వారీగా డిమాండ్")}
+          subtitle="Searches, saves and orders by craft"
         />
 
         {categoryDemands.length > 0 ? (
@@ -334,8 +337,8 @@ export default function SellerBusinessScreen() {
 
         {/* ─── SECTION 2: ML DEMAND FORECASTING (RANDOM FOREST ENGINE) ─── */}
         <SectionHeader
-          title="Random Forest Demand Forecast"
-          subtitle="Machine learning demand forecasting grounded in actual buyer telemetry"
+          title={tr("Demand forecast", "డిమాండ్ అంచనా")}
+          subtitle="Estimated demand based on buyer activity"
         />
 
         <Card style={styles.mlCard}>
@@ -547,7 +550,7 @@ export default function SellerBusinessScreen() {
         {/* Offline Queue Management */}
         <SectionHeader
           title="Device Storage & Offline Queue"
-          subtitle="Direct local-to-cloud synchronization for rural areas"
+          subtitle="Upload changes saved while offline"
         />
 
         <Card style={styles.offlineCard}>

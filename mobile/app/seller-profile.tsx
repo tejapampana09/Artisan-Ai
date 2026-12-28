@@ -19,8 +19,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useSessionNavigation } from "../src/useSessionNavigation";
 import { theme } from "../src/theme";
-import { getSession, clearSession, getUserProfilePhoto, setUserProfilePhoto } from "../src/storage";
+import { getSession, saveStudioProfile, clearSession, getUserProfilePhoto, setUserProfilePhoto } from "../src/storage";
 import { api } from "../src/api";
 import { useI18n, AppLanguage } from "../src/i18n";
 import { BottomNavigation } from "../src/components";
@@ -30,6 +31,7 @@ import * as Location from "expo-location";
 const SHOW_UPI_PAYOUT_SETUP = false;
 
 export default function SellerProfileScreen() {
+  const resetSessionScreen = useSessionNavigation();
   useRoleGuard("seller");
   const { language, setLanguage, t } = useI18n();
   const [user, setUser] = useState<any>(null);
@@ -40,6 +42,13 @@ export default function SellerProfileScreen() {
   const [craftSpecialty, setCraftSpecialty] = useState("");
   const [studioLocation, setStudioLocation] = useState("");
   const [editingStudio, setEditingStudio] = useState(false);
+  const [savingStudio, setSavingStudio] = useState(false);
+  const verified = user?.verification_status === "VERIFIED_ARTISAN";
+  const fillStudioFields = (profile: any) => {
+    setStudioName(profile?.name || profile?.full_name || "");
+    setCraftSpecialty(profile?.craft ?? profile?.craft_specialization ?? "");
+    setStudioLocation(profile?.location || "");
+  };
 
   // Bank & UPI payout state
   const [upiId, setUpiId] = useState("");
@@ -246,9 +255,7 @@ export default function SellerProfileScreen() {
       const sess = await getSession("STUDIO");
       if (sess?.user) {
         setUser(sess.user);
-        setStudioName(sess.user.name || sess.user.full_name || "Heritage Craft Studio");
-        setCraftSpecialty(sess.user.craft || sess.user.craft_specialization || "Handloom & Terracotta");
-        setStudioLocation(sess.user.location || "Andhra Pradesh, India");
+        fillStudioFields(sess.user);
         setCraftCluster(sess.user.craft_cluster || "");
         if (sess.user.latitude !== undefined && sess.user.latitude !== null) {
           setLatitude(String(sess.user.latitude));
@@ -309,7 +316,30 @@ export default function SellerProfileScreen() {
   };
 
   const handleSaveStudioInfo = async () => {
-    setEditingStudio(false);
+    if (savingStudio) return;
+    if (!studioName.trim()) {
+      Alert.alert("Studio name required", "Enter your name or studio name.");
+      return;
+    }
+    setSavingStudio(true);
+    try {
+      const session = await getSession("STUDIO");
+      if (!session.token || !user?.id || user.id !== session.user?.id) {
+        throw new Error("Your account changed. Reopen your studio.");
+      }
+      const updated = await api.updateStudioDetails({
+        name: studioName.trim(), craft: craftSpecialty.trim(), location: studioLocation.trim()
+      }, session.token);
+      await saveStudioProfile(session.token, updated);
+      const next = { ...user, name: updated.name, craft: updated.craft, location: updated.location };
+      setUser(next);
+      fillStudioFields(next);
+      setEditingStudio(false);
+    } catch (err) {
+      Alert.alert("Couldn’t save your profile", err instanceof Error ? err.message : "Please try again.");
+    } finally {
+      setSavingStudio(false);
+    }
   };
 
   const handleSavePayout = async () => {
@@ -327,9 +357,8 @@ export default function SellerProfileScreen() {
 
   const doSignOut = async () => {
     setSignOutModalVisible(false);
-    await clearSession("STUDIO");
     await clearSession();
-    router.replace("/buyer");
+    resetSessionScreen("/buyer");
   };
 
   const avatarUrl =
@@ -387,19 +416,23 @@ export default function SellerProfileScreen() {
             <View style={styles.studioDetailsCol}>
               <View style={styles.badgeRow}>
                 <View style={styles.studioRoleBadge}>
-                  <Ionicons name="shield-checkmark" size={12} color="#15803D" style={{ marginRight: 3 }} />
-                  <Text style={styles.studioRoleBadgeText}>VERIFIED ARTISAN STUDIO</Text>
+                  <Ionicons name={verified ? "shield-checkmark" : "storefront-outline"} size={12} color={theme.colors.primary} style={{ marginRight: 3 }} />
+                  <Text style={styles.studioRoleBadgeText}>{verified ? "VERIFIED ARTISAN" : "ARTISAN STUDIO"}</Text>
                 </View>
               </View>
-              <Text style={styles.studioNameText} numberOfLines={1}>{studioName}</Text>
-              <Text style={styles.studioCraftText} numberOfLines={1}>Craft: {craftSpecialty}</Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}><Ionicons name="location-outline" size={12} color={theme.colors.inkMuted} /><Text style={styles.studioLocText} numberOfLines={1}>{studioLocation}</Text></View>
+              <Text style={styles.studioNameText} numberOfLines={1}>{studioName || "Your studio"}</Text>
+              <Text style={styles.studioCraftText} numberOfLines={1}>{craftSpecialty || "Add your craft"}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}><Ionicons name="location-outline" size={12} color={theme.colors.inkMuted} /><Text style={styles.studioLocText} numberOfLines={1}>{studioLocation || "Add your location"}</Text></View>
             </View>
           </View>
 
           <Pressable
             style={styles.editStudioBtn}
-            onPress={() => setEditingStudio(!editingStudio)}
+            disabled={savingStudio}
+            onPress={() => {
+              if (editingStudio) fillStudioFields(user);
+              setEditingStudio(!editingStudio);
+            }}
           >
             <Ionicons name={editingStudio ? "close-outline" : "create-outline"} size={16} color={theme.accent} />
             <Text style={styles.editStudioBtnText}>{editingStudio ? "Cancel Edit" : "Edit Studio Profile"}</Text>
@@ -411,6 +444,7 @@ export default function SellerProfileScreen() {
               <TextInput
                 style={styles.formInput}
                 value={studioName}
+                editable={!savingStudio}
                 onChangeText={setStudioName}
                 placeholder="Studio or Master Artisan Name"
                 placeholderTextColor="#6C837E"
@@ -419,6 +453,7 @@ export default function SellerProfileScreen() {
               <TextInput
                 style={styles.formInput}
                 value={craftSpecialty}
+                editable={!savingStudio}
                 onChangeText={setCraftSpecialty}
                 placeholder="e.g. Kalamkari, Kondapalli Toys, Pochampally Ikat"
                 placeholderTextColor="#6C837E"
@@ -427,12 +462,13 @@ export default function SellerProfileScreen() {
               <TextInput
                 style={styles.formInput}
                 value={studioLocation}
+                editable={!savingStudio}
                 onChangeText={setStudioLocation}
                 placeholder="e.g. Machilipatnam, Andhra Pradesh"
                 placeholderTextColor="#6C837E"
               />
-              <Pressable style={styles.saveFormBtn} onPress={handleSaveStudioInfo}>
-                <Text style={styles.saveFormBtnText}>SAVE STUDIO DETAILS</Text>
+              <Pressable style={styles.saveFormBtn} disabled={savingStudio} onPress={handleSaveStudioInfo}>
+                <Text style={styles.saveFormBtnText}>{savingStudio ? "Saving…" : "Save studio details"}</Text>
               </Pressable>
             </View>
           )}

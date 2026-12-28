@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -37,6 +38,8 @@ const ORDER_STATUSES = [
 ];
 
 export default function SellerOrders() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("seller");
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,7 +84,7 @@ export default function SellerOrders() {
     const st = (o.status || "").toUpperCase();
     if (filter === "ALL") return true;
     if (filter === "PENDING") return st === "PENDING" || st === "PROCESSING" || st === "CONFIRMED";
-    if (filter === "SHIPPED") return st === "SHIPPED";
+    if (filter === "SHIPPED") return ["SHIPPED", "IN_TRANSIT", "DISPATCHED"].includes(st);
     if (filter === "DELIVERED") return st === "DELIVERED";
     return true;
   });
@@ -89,8 +92,8 @@ export default function SellerOrders() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
-        title="Incoming Orders"
-        subtitle={`${orders.length} direct orders received`}
+        title={tr("Studio orders", "నా ఆర్డర్లు")}
+        subtitle={tr(`${orders.length} ${orders.length === 1 ? "order" : "orders"} received`, `${orders.length} ఆర్డర్లు`)}
         showBack={false}
         rightAction={{
           icon: "refresh-outline",
@@ -111,7 +114,7 @@ export default function SellerOrders() {
               const st = (o.status || "").toUpperCase();
               if (tab === "ALL") return true;
               if (tab === "PENDING") return st === "PENDING" || st === "PROCESSING" || st === "CONFIRMED";
-              if (tab === "SHIPPED") return st === "SHIPPED";
+              if (tab === "SHIPPED") return ["SHIPPED", "IN_TRANSIT", "DISPATCHED"].includes(st);
               if (tab === "DELIVERED") return st === "DELIVERED";
               return true;
             }).length;
@@ -127,7 +130,7 @@ export default function SellerOrders() {
                 onPress={() => setFilter(tab)}
               >
                 <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                  {tab === "ALL" ? `All (${orders.length})` : `${tab} (${count})`}
+                  {tr(tab[0] + tab.slice(1).toLowerCase(), { ALL: "అన్నీ", PENDING: "పెండింగ్", SHIPPED: "పంపినవి", DELIVERED: "చేరినవి" }[tab])} ({count})
                 </Text>
               </Pressable>
             );
@@ -147,10 +150,10 @@ export default function SellerOrders() {
           !loading ? (
             <EmptyState
               icon="receipt-outline"
-              title="No Orders Found"
+              title={tr("No orders here", "ఆర్డర్లు లేవు")}
               description={
                 filter === "ALL"
-                  ? "Orders from marketplace buyers and ONDC channels will appear here automatically."
+                  ? tr("New orders will appear here when a buyer places an order.", "కొత్త ఆర్డర్లు ఇక్కడ కనిపిస్తాయి.")
                   : `No orders currently matching the '${filter}' state.`
               }
             />

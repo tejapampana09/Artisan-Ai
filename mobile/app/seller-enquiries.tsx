@@ -1,3 +1,4 @@
+import { useI18n } from "../src/i18n";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -30,6 +31,8 @@ import {
 import { useRoleGuard } from "../src/authGuard";
 
 export default function SellerEnquiries() {
+  const { language } = useI18n();
+  const tr = (en: string, te: string) => language === "te" ? te : en;
   useRoleGuard("seller");
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +91,7 @@ export default function SellerEnquiries() {
   return (
     <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
-        title="Buyer Inquiries"
+        title={tr("Buyer enquiries", "కొనుగోలుదారుల సందేశాలు")}
         subtitle={`${items.length} conversations received`}
         showBack={false}
         rightAction={{
@@ -108,8 +111,8 @@ export default function SellerEnquiries() {
           !loading ? (
             <EmptyState
               icon="chatbubbles-outline"
-              title="No Inquiries Yet"
-              description="When prospective patrons ask questions about your handcrafted items or custom orders, they will appear here."
+              title={tr("No Inquiries Yet", "ఇంకా సందేశాలు లేవు")}
+              description={tr("Questions about your products will appear here.", "వస్తువుల గురించి కొనుగోలుదారులు అడిగిన ప్రశ్నలు ఇక్కడ కనిపిస్తాయి.")}
             />
           ) : (
             <ArtisanLogoLoader fullscreen size={64} />
@@ -224,7 +227,7 @@ export default function SellerEnquiries() {
                 disabled={submitting}
               />
               <OutlineButton
-                title="Cancel"
+                title={tr("Cancel", "రద్దు")}
                 onPress={() => setSelectedEnquiry(null)}
                 disabled={submitting}
               />

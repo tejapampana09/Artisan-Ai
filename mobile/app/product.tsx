@@ -523,9 +523,9 @@ export default function ProductDetail() {
               hitSlop={6}
             >
               <Ionicons name="person-circle-outline" size={22} color={theme.colors.primary} style={{ marginRight: 6 }} />
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.artisanText}>
-                  {t("craftedBy")} <Text style={{ fontWeight: "800", color: theme.colors.ink }}>{product.artisan_name || t("verifiedMasterArtisan")}</Text>
+                  {t("craftedBy")} <Text style={{ fontWeight: "800", color: theme.colors.ink }}>{product.artisan_name || (language === "te" ? "కళాకారుడు" : "Artisan")}</Text>
                 </Text>
                 <Text style={styles.viewArtisanLink}>{t("viewArtisanProfile")}</Text>
               </View>
@@ -699,7 +699,7 @@ export default function ProductDetail() {
               </View>
               <View style={styles.verifiedTag}>
                 <Ionicons name="shield-checkmark" size={13} color="#15803D" style={{ marginRight: 4 }} />
-                <Text style={styles.verifiedTagText}>Verified Reviews</Text>
+                <Text style={styles.verifiedTagText}>Reviews</Text>
               </View>
             </View>
 
@@ -734,7 +734,7 @@ export default function ProductDetail() {
                                 day: "numeric",
                                 year: "numeric"
                               })
-                            : "Verified Buyer"}
+                            : "Buyer"}
                         </Text>
                       </View>
                     </View>
@@ -817,7 +817,7 @@ export default function ProductDetail() {
         >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Inquire with Artisan</Text>
+              <Text style={styles.modalTitle}>{t("askArtisan")}</Text>
               <Pressable onPress={() => setShowEnquiryModal(false)} hitSlop={10}>
                 <Ionicons name="close" size={24} color={theme.colors.ink} />
               </Pressable>
@@ -840,13 +840,13 @@ export default function ProductDetail() {
 
             <View style={styles.modalActions}>
               <PrimaryButton
-                title={sendingEnquiry ? "Sending…" : "Send Direct Message"}
+                title={sendingEnquiry ? "Sending…" : t("sendInquiry")}
                 icon="send-outline"
                 onPress={handleSendEnquiry}
                 disabled={sendingEnquiry}
               />
               <OutlineButton
-                title="Cancel"
+                title={t("cancel")}
                 onPress={() => setShowEnquiryModal(false)}
                 disabled={sendingEnquiry}
               />
@@ -992,13 +992,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F8F8F2"
   },
-  artisanContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16
-  },
+  artisanContainer: { flexDirection: "row", flexWrap: "wrap", gap: 10, alignItems: "center", marginBottom: 18 },
   askArtisanBtn: {
+    minHeight: 40, maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
@@ -1009,6 +1005,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primaryMuted
   },
   askArtisanText: {
+    flexShrink: 1,
     fontSize: 12,
     fontWeight: "700",
     color: theme.colors.primary
@@ -1138,17 +1135,14 @@ const styles = StyleSheet.create({
     marginTop: 2
   },
   productTitle: { ...theme.typography.display, fontSize: 26, color: theme.colors.forest, marginBottom: 9 },
-  artisanRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 16
-  },
+  artisanRow: { flexDirection: "row", alignItems: "center", flexGrow: 1, flexShrink: 1, flexBasis: 162, minHeight: 44 },
   artisanText: {
     fontSize: 13,
     color: theme.muted
   },
   priceCard: { backgroundColor: theme.colors.primaryLight, borderRadius: 20, padding: 16, marginBottom: 16 },
   priceMainRow: {
+    flexWrap: "wrap", gap: 8,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",

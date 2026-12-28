@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { getSession, clearSession } from "../src/storage";
 import { CraftBanner } from "../src/components/CraftBanner";
+import { useSessionNavigation } from "../src/useSessionNavigation";
 import { theme } from "../src/theme";
 import {
   Screen,
@@ -28,6 +29,7 @@ import { useRoleGuard } from "../src/authGuard";
 
 
 export default function SellerDashboard() {
+  const resetSessionScreen = useSessionNavigation();
   useRoleGuard("seller");
   const { language, t } = useI18n();
   const [more, setMore] = useState(false);
@@ -118,9 +120,8 @@ export default function SellerDashboard() {
 
   const doSignOut = async () => {
     setSignOutModalVisible(false);
-    await clearSession("STUDIO");
     await clearSession();
-    router.replace("/buyer");
+    resetSessionScreen("/buyer");
   };
 
   const pendingOrders = orders.filter((o) => {

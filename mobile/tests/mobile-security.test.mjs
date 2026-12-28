@@ -141,3 +141,19 @@ test('an offline listing stays with the artisan who created it', async () => {
   assert.equal(batches[0].items.products[0].title, 'Test craft');
   assert.equal(await offline.getQueueCount(), 0);
 });
+
+test('profile edits cannot grant a new role, switch identities or recreate a closed session', async () => {
+  const {store} = fixture();
+  const user = {id: 12, name: 'Initial', role: 'ARTISAN'};
+  await store.saveSession('active', 'STUDIO', user);
+  await store.saveStudioProfile('active', {...user, name: 'New', craft: 'Pottery', role: 'ADMIN'});
+  const after = await store.getSession();
+  assert.equal(after.user.name, 'New');
+  assert.equal(after.user.role, 'ARTISAN');
+  await assert.rejects(store.saveStudioProfile('active', {...user, id: 2}));
+  await store.saveSession('changed', 'STUDIO', user);
+  await assert.rejects(store.saveStudioProfile('active', user));
+  await store.clearSession();
+  await assert.rejects(store.saveStudioProfile('changed', user));
+  assert.equal((await store.getSession('STUDIO')).token, null);
+});

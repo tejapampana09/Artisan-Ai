@@ -22,6 +22,7 @@ import { useI18n } from "../src/i18n";
 import { AntDesign, Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
 import { saveSession } from "../src/storage";
+import { useSessionNavigation } from "../src/useSessionNavigation";
 import { theme } from "../src/theme";
 
 const { colors: c, typography } = theme;
@@ -76,6 +77,7 @@ function getNativeGoogleSignin(): {
 }
 
 export default function Login() {
+  const resetSessionScreen = useSessionNavigation();
   const params = useLocalSearchParams<{ role?: string; redirect?: string; expired?: string }>();
   const [activeRole, setActiveRole] = useState<"seller" | "buyer">(
     params.role === "seller" ? "seller" : "buyer"
@@ -107,7 +109,7 @@ export default function Login() {
       }
 
       await saveSession(data.access_token, "STUDIO", data.user);
-      router.replace("/seller");
+      resetSessionScreen("/seller");
     } catch (err: any) {
       setErrorMessage(err?.status === 401 || err?.status === 403
         ? tr("Check your sign-in details and try again.", "మీ వివరాలు తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.")
@@ -139,7 +141,7 @@ export default function Login() {
         }
 
         await saveSession(data.access_token, "MARKETPLACE", data.user);
-        router.replace(buyerReturnPath(params.redirect));
+        resetSessionScreen(buyerReturnPath(params.redirect));
         return;
       } catch (err: any) {
         if (
@@ -167,7 +169,7 @@ export default function Login() {
       await saveSession(GUEST_TOKEN, "MARKETPLACE", {
         name: "Guest Explorer", email: "guest@artisanai.in", role: "BUYER",
       });
-      router.replace("/buyer");
+      resetSessionScreen("/buyer");
     } catch {
       setErrorMessage(tr("Couldn’t open the marketplace. Try again.", "మార్కెట్ తెరవలేదు. మళ్లీ ప్రయత్నించండి."));
     } finally {
