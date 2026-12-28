@@ -4,14 +4,7 @@
  */
 
 export function getApiBase() {
-  // In the browser, always use relative '/api' so all requests are same-origin.
-  // This utilizes Vercel's edge rewrites in production and Vite proxy in dev,
-  // completely eliminating CORS errors, preflight OPTIONS issues, and cross-origin drops!
-  if (typeof window !== 'undefined') {
-    return '/api';
-  }
-
-  // Fallback for SSR or non-browser environments if VITE_API_BASE is provided
+  // 1. Respect an explicit build-time API base (e.g. direct S3 website -> EB testing)
   if (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_API_BASE) {
     const raw = String(import.meta.env.VITE_API_BASE).trim().replace(/\/+$/, '');
     if (raw) {
@@ -19,6 +12,7 @@ export function getApiBase() {
     }
   }
 
+  // 2. Otherwise use same-origin relative '/api' (CloudFront, Vercel edge rewrites, Vite dev proxy)
   return '/api';
 }
 
