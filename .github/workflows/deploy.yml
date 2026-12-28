@@ -126,7 +126,7 @@ jobs:
 
       - name: Build Production Frontend Bundle
         env:
-          VITE_API_BASE: ${{ vars.VITE_API_BASE || 'http://artisan-ai-backend-prod.eba-eypnbedd.ap-south-1.elasticbeanstalk.com/api' }}
+          VITE_API_BASE: ${{ vars.VITE_API_BASE || 'https://jx5riwa808.execute-api.ap-south-1.amazonaws.com/api' }}
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID || '26058075206-on14bkf0hlrenshpogiglj07ftb8qgba.apps.googleusercontent.com' }}
         run: |
           cd frontend
