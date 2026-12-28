@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catalogFacts, emptyCraft, liveEvents, requestSession, startLive } from '../src/services/catalogLive.js';
+import { catalogFacts, emptyCraft, extractLiveDraft, liveEvents, requestSession, startLive } from '../src/services/catalogLive.js';
 import { voiceOrigin } from '../src/services/catalogVoiceTab.js';
 
 function callbacks() {
@@ -16,7 +16,7 @@ function callbacks() {
 }
 
 test('Live keeps only artisan speech, merges final chunks and preserves the last words at hangup', () => {
-  const { receive, state, flush } = callbacks();
+  const { receive, state, flush, getConversation } = callbacks();
   receive({ events: [
     { event_type: 'output.transcript.start', source: 'model', transcript_id: 'a' },
     { event_type: 'output.transcript.delta', transcript_id: 'a', text: 'Tell me about the piece' },
@@ -34,6 +34,27 @@ test('Live keeps only artisan speech, merges final chunks and preserves the last
   flush();
   flush();
   assert.deepEqual(state.words, ['పట్టు చీర', 'Hand woven']);
+  assert.deepEqual(getConversation(), [
+    { role: 'model', text: 'Tell me about the piece' },
+    { role: 'user', text: 'పట్టు చీర' },
+    { role: 'user', text: 'Hand woven' },
+  ]);
+});
+
+test('Live captures input.transcript events and source attached directly to delta', () => {
+  const { receive, state, flush, getConversation } = callbacks();
+  receive({ events: [
+    { event_type: 'output.transcript.delta', source: 'model', transcript_id: 'm1', text: 'Material entha?', transcription_type: 'final' },
+    { event_type: 'output.transcript.stop', transcript_id: 'm1' },
+    { event_type: 'input.transcript.delta', text: '100', transcription_type: 'final' },
+    { event_type: 'input.transcript.stop' },
+  ] });
+  flush();
+  assert.deepEqual(state.words, ['100']);
+  assert.deepEqual(getConversation(), [
+    { role: 'model', text: 'Material entha?' },
+    { role: 'user', text: '100' },
+  ]);
 });
 
 test('Only name and materials can be changed by Gemini. A tool cannot publish or set price', () => {
@@ -48,15 +69,15 @@ test('Only name and materials can be changed by Gemini. A tool cannot publish or
   assert.equal(state.errors, 1);
 });
 
-test('update_craft accepts string materials, JSON-string arguments and output.function_call', () => {
+test('update_craft accepts string materials, craft_details, JSON-string arguments and output.function_call', () => {
   const { receive, state } = callbacks();
   receive({ event_type: 'output.function_call', name: 'update_craft', call_id: 'three',
-    arguments: JSON.stringify({ materials: 'Plastic, Recycled bottle' }) });
-  assert.deepEqual(state.facts, { materials: 'Plastic, Recycled bottle' });
+    arguments: JSON.stringify({ materials: 'Plastic, Recycled bottle', craft_details: 'Handmade woven basket.' }) });
+  assert.deepEqual(state.facts, { materials: 'Plastic, Recycled bottle', notes: 'Handmade woven basket.' });
   assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['three', false]]);
   receive({ event_type: 'function_call', name: 'update_craft', call_id: 'four',
     args: { product_name: 'Basket', materials: ['  ', 'Plastic'] } });
-  assert.deepEqual(state.facts, { name: 'Basket', materials: 'Plastic' });
+  assert.deepEqual(state.facts, { name: 'Basket', materials: 'Plastic', notes: 'Handmade woven basket.' });
   assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['three', false], ['four', false]]);
 });
 
@@ -104,6 +125,39 @@ test('A session request only sends the chosen language and the studio credential
     return Response.json({ interaction_id: 'id' });
   });
   assert.deepEqual(await requestSession('te'), { interaction_id: 'id' });
+});
+
+test('extractLiveDraft sends transcript, notes and existing fields with studio token', async t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: key => key === 'artisan_ai_studio_token' ? 'studio' : 'other',
+  } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, '/api/ai/extract-live-draft');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.get('Authorization'), 'Bearer studio');
+    assert.deepEqual(JSON.parse(options.body), {
+      language: 'te',
+      transcript: [{ role: 'user', text: 'plastic tho basket chesa' }],
+      notes: 'plastic tho basket chesa',
+      existing_craft: { name: '', materials: '', notes: 'plastic tho basket chesa' },
+      existing_costs: { selling_price: '410' },
+    });
+    return Response.json({ product_name: 'Flower Basket', materials: ['Plastic'], craft_details: 'Handmade plastic flower basket.', costs: { selling_price: 410 } });
+  });
+  const res = await extractLiveDraft({
+    language: 'te',
+    transcript: [{ role: 'user', text: 'plastic tho basket chesa' }],
+    notes: 'plastic tho basket chesa',
+    craft: { name: '', materials: '', notes: 'plastic tho basket chesa' },
+    costs: { selling_price: '410' },
+  });
+  assert.equal(res.product_name, 'Flower Basket');
+  assert.deepEqual(res.materials, ['Plastic']);
 });
 
 test('Cancel while waiting for microphone access releases a late stream without opening a session', async t => {

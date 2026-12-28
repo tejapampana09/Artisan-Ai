@@ -13,6 +13,21 @@ export function requestSession(language) {
   });
 }
 
+export function extractLiveDraft({ language, transcript = [], notes = '', craft = null, costs = null }) {
+  return studioRequest('/ai/extract-live-draft', {
+    method: 'POST',
+    body: JSON.stringify({
+      language,
+      transcript,
+      notes,
+      existing_craft: craft,
+      existing_costs: costs,
+    }),
+    retries: 0,
+    timeoutMs: 25000,
+  });
+}
+
 export function catalogFacts(craft, category) {
   const { name, materials, notes } = craft;
   const description = notes.trim() || [name.trim(), materials.trim()].filter(Boolean).join('\n');
@@ -48,21 +63,34 @@ function parseAmount(value) {
   return null;
 }
 
-// Gemini emits separate transcripts. Only the artisan's words belong in the draft.
+// Gemini emits separate transcripts. Only the artisan's words belong in live notes,
+// while the full Q&A conversation is kept for post-call structured extraction.
 export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, send, fail }) {
   const turns = new Map();
+  const conversation = [];
   function finish(id) {
     const turn = turns.get(id);
     turns.delete(id);
     const text = (turn?.final || turn?.interim || '').trim();
-    if (turn?.source === 'user' && text) onWords(text);
+    if (!text) return;
+    if (turn?.source === 'user' || turn?.source === 'model') {
+      conversation.push({ role: turn.source, text: text.slice(0, 4000) });
+      if (conversation.length > 120) conversation.shift();
+    }
+    if (turn?.source === 'user') onWords(text);
   }
   function receive(event) {
     const { event_type: type, transcript_id: id } = event;
-    if (type === 'output.transcript.start') {
-      turns.set(id, { source: event.source, final: '', interim: '' });
-    } else if (type === 'output.transcript.delta') {
-      const turn = turns.get(id);
+    if (type === 'output.transcript.start' || type === 'input.transcript.start') {
+      const source = type === 'input.transcript.start' ? 'user' : event.source;
+      turns.set(id || (source === 'user' ? 'input' : 'output'), { source, final: '', interim: '' });
+    } else if (type === 'output.transcript.delta' || type === 'input.transcript.delta') {
+      const key = id || (type === 'input.transcript.delta' ? 'input' : 'output');
+      let turn = turns.get(key);
+      if (!turn && (type === 'input.transcript.delta' || event.source)) {
+        turn = { source: type === 'input.transcript.delta' ? 'user' : event.source, final: '', interim: '' };
+        turns.set(key, turn);
+      }
       if (!turn || !event.text) return;
       if (event.transcription_type === 'interim') turn.interim = event.text;
       else {
@@ -70,8 +98,8 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
         turn.interim = '';
       }
       onCaption(turn.source, turn.final + turn.interim);
-    } else if (type === 'output.transcript.stop') {
-      finish(id);
+    } else if (type === 'output.transcript.stop' || type === 'input.transcript.stop') {
+      finish(id || (type === 'input.transcript.stop' ? 'input' : 'output'));
     } else if (type === 'output.interrupted') {
       onCaption('user', '');
     } else if (type === 'function_call' || type === 'output.function_call') {
@@ -90,6 +118,9 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
       if (event.name === 'update_craft' && args && typeof args === 'object') {
         if (typeof args.product_name === 'string' && args.product_name.trim()) {
           patch.name = args.product_name.trim().slice(0, 255);
+        }
+        if (typeof args.craft_details === 'string' && args.craft_details.trim()) {
+          patch.notes = args.craft_details.trim().slice(0, 2000);
         }
         const rawMaterials = typeof args.materials === 'string'
           ? args.materials.split(',')
@@ -127,6 +158,9 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
     flush() {
       for (const id of turns.keys()) finish(id);
     },
+    getConversation() {
+      return conversation.slice();
+    },
   };
 }
 
@@ -162,18 +196,18 @@ function explainFailure(err) {
 
 // Return controls synchronously so a close during permission or signaling is safe.
 export function startLive({ language, craft, photo, getSession, audio, onReady, onEnd,
-  onWords, onCaption, onFacts, onCosts, onAutoGenerate, onPlaybackBlocked }) {
+  onWords, onCaption, onFacts, onCosts, onPlaybackBlocked }) {
   let mic, peer, channel, timer;
   const controller = new AbortController();
   const stopped = () => controller.signal.aborted;
   const send = message => channel.send(JSON.stringify(message));
   const events = liveEvents({
     onWords, onCaption, onFacts, onCosts,
-    onComplete: () => { end(''); onAutoGenerate?.(); },
+    onComplete: () => end('', { autoGenerate: true }),
     send, fail: () => end(explainFailure()),
   });
 
-  function end(reason = '') {
+  function end(reason = '', meta = {}) {
     if (stopped()) return;
     controller.abort();
     clearTimeout(timer);
@@ -186,7 +220,7 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
     audio.pause();
     audio.srcObject = null;
     events.flush();
-    onEnd(reason);
+    onEnd(reason, { conversation: events.getConversation(), autoGenerate: !!meta.autoGenerate });
   }
 
   async function connect() {

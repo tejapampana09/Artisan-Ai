@@ -38,7 +38,7 @@ def test_live_scopes_ticket_to_artisan_interaction(monkeypatch, artisan_headers)
     assert config["generation_config"]["speech_config"][0]["language"] == "te-IN"
     assert [t["name"] for t in config["tools"]] == ["update_craft", "finish_interview"]
     props = config["tools"][0]["parameters"]["properties"]
-    assert {"product_name", "materials", "material_cost", "labour_cost", "packaging_cost", "other_cost", "selling_price"} <= set(props)
+    assert {"product_name", "materials", "craft_details", "material_cost", "labour_cost", "packaging_cost", "other_cost", "selling_price"} <= set(props)
     assert grant_url == create_url + "/session-1/auth_tokens"
     lifespan = datetime.fromisoformat(expiry["expire_time"]) - datetime.now(timezone.utc)
     assert 0 < lifespan.total_seconds() <= 60
@@ -60,3 +60,78 @@ def test_live_errors_never_expose_provider_secrets(monkeypatch, artisan_headers,
 def test_live_not_configured(monkeypatch, artisan_headers):
     monkeypatch.setattr(catalog_live.config, "GEMINI_API_KEY", "")
     assert client.post(endpoint, headers=artisan_headers, json={"language": "ta"}).status_code == 503
+
+
+extract_endpoint = "/api/ai/extract-live-draft"
+
+
+def test_extract_requires_artisan_and_short_circuits_empty(monkeypatch, admin_headers, artisan_headers):
+    monkeypatch.setattr(catalog_live.config, "GEMINI_API_KEY", "server-only")
+    assert client.post(extract_endpoint, json={"language": "te"}).status_code in (401, 403)
+    assert client.post(extract_endpoint, json={"language": "te"}, headers=admin_headers).status_code == 403
+    res = client.post(extract_endpoint, json={"language": "te", "transcript": [], "notes": "   "}, headers=artisan_headers)
+    assert res.status_code == 200
+    assert res.json() == {"product_name": None, "materials": None, "craft_details": None, "costs": {}}
+    assert "no-store" in res.headers["cache-control"]
+
+
+def test_extract_sanitizes_response_strips_fences_and_falls_back(monkeypatch, artisan_headers):
+    monkeypatch.setattr(catalog_live.config, "GEMINI_API_KEY", "server-only")
+    monkeypatch.setattr(catalog_live.config, "GEMINI_MODEL", "model-a")
+    monkeypatch.setattr(catalog_live.config, "GEMINI_FALLBACK_MODELS", ["model-b"])
+    calls = []
+
+    async def post(self, url, *, json):
+        assert self.headers["x-goog-api-key"] == "server-only"
+        calls.append(url)
+        if "model-a" in url:
+            return httpx.Response(404, request=httpx.Request("POST", url), json={"error": "not found"})
+        payload = (
+            "```json\n"
+            '{"product_name": " Flower Basket ", "materials": "Plastic, Wire", '
+            '"craft_details": "Handmade plastic flower basket.", '
+            '"material_cost": "₹100", "labour_cost": 200, "packaging_cost": -10, '
+            '"other_cost": "bad", "selling_price": "410"}\n'
+            "```"
+        )
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"candidates": [{"content": {"parts": [{"text": payload}]}}]},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    res = client.post(
+        extract_endpoint,
+        headers=artisan_headers,
+        json={
+            "language": "te",
+            "transcript": [
+                {"role": "model", "text": "Em chesaru?"},
+                {"role": "user", "text": "Nen plastic tho flower basket chesa."},
+            ],
+        },
+    )
+    assert res.status_code == 200
+    assert len(calls) == 2
+    assert res.json() == {
+        "product_name": "Flower Basket",
+        "materials": ["Plastic", "Wire"],
+        "craft_details": "Handmade plastic flower basket.",
+        "costs": {"material": 100.0, "labour": 200.0, "selling_price": 410.0},
+    }
+
+
+def test_extract_errors_never_expose_secrets(monkeypatch, artisan_headers):
+    monkeypatch.setattr(catalog_live.config, "GEMINI_API_KEY", "server-only")
+    monkeypatch.setattr(catalog_live.config, "GEMINI_MODEL", "model-a")
+    monkeypatch.setattr(catalog_live.config, "GEMINI_FALLBACK_MODELS", [])
+
+    async def post(self, url, **kwargs):
+        return httpx.Response(500, request=httpx.Request("POST", url), json={"error": "server-only"})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    res = client.post(extract_endpoint, headers=artisan_headers, json={"language": "te", "notes": "plastic basket"})
+    assert res.status_code == 502
+    assert "server-only" not in res.text
+
