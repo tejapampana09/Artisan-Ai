@@ -146,7 +146,7 @@ export const BottomNavigation: React.FC<BottomNavProps> = ({ role, scrollY, visi
     <Animated.View
       style={[
         styles.container,
-        { bottom: 0, paddingBottom: Math.max(insets.bottom, 6) },
+        { bottom: Math.max(insets.bottom, 12) },
         { transform: [{ translateY }] },
       ]}
       pointerEvents="box-none"
@@ -179,7 +179,7 @@ const NavTab: React.FC<{
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () =>
-    Animated.spring(scale, { toValue: 0.82, useNativeDriver: true, tension: 200, friction: 8 }).start();
+    Animated.spring(scale, { toValue: 0.85, useNativeDriver: true, tension: 200, friction: 8 }).start();
 
   const handlePressOut = () =>
     Animated.spring(scale, { toValue: 1, useNativeDriver: true, tension: 200, friction: 8 }).start();
@@ -197,16 +197,16 @@ const NavTab: React.FC<{
       <Animated.View
         style={[
           styles.tabInner,
-
+          isActive && styles.tabInnerActive,
           { transform: [{ scale }] },
         ]}
       >
         {/* Icon + badge */}
-        <View style={[styles.iconWrap, isActive && styles.activeIcon]}>
+        <View style={styles.iconWrap}>
           <Ionicons
             name={isActive ? item.activeIcon : item.icon}
-            size={22}
-            color={isActive ? theme.colors.forest : theme.colors.inkMuted}
+            size={20}
+            color={isActive ? theme.colors.white : theme.colors.inkMuted}
           />
           {typeof item.badge === "number" && item.badge > 0 && (
             <View style={[styles.badge, isActive && styles.badgeActive]}>
@@ -223,7 +223,8 @@ const NavTab: React.FC<{
             styles.label,
             isActive && styles.labelActive,
           ]}
-          adjustsFontSizeToFit minimumFontScale={0.78}
+          adjustsFontSizeToFit
+          minimumFontScale={0.78}
           numberOfLines={1}
         >
           {item.label}
@@ -235,23 +236,64 @@ const NavTab: React.FC<{
 
 const styles = StyleSheet.create({
   container: {
-    position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 999,
-    backgroundColor: theme.colors.surface, borderTopWidth: 1, borderColor: theme.colors.border,
+    position: "absolute",
+    left: 14,
+    right: 14,
+    zIndex: 999,
+    alignItems: "center",
   },
   pill: {
-    flexDirection: "row", alignItems: "center", alignSelf: "center",
-    width: "100%", maxWidth: 600, paddingHorizontal: 5, paddingTop: 5,
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 520,
+    backgroundColor: "rgba(255, 255, 255, 0.97)",
+    borderRadius: 34,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    ...theme.shadows.lg,
   },
-  tabOuter: { flex: 1, alignItems: "center" },
-  tabInner: { alignItems: "center", justifyContent: "center", width: "100%", minHeight: 54 },
-  iconWrap: { width: 50, height: 30, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  activeIcon: { backgroundColor: theme.colors.mint },
-  label: { fontSize: 11, color: theme.colors.inkMuted, fontWeight: "600", marginTop: 3, textAlign: "center" },
-  labelActive: { color: theme.colors.forest, fontWeight: "800" },
+  tabOuter: {
+    flex: 1,
+    alignItems: "center",
+  },
+  tabInner: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    minHeight: 54,
+    paddingVertical: 7,
+    paddingHorizontal: 4,
+    borderRadius: 28,
+  },
+  tabInnerActive: {
+    backgroundColor: theme.colors.forest,
+    ...theme.shadows.sm,
+  },
+  iconWrap: {
+    position: "relative",
+    width: 26,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  label: {
+    fontSize: 10.5,
+    color: theme.colors.inkMuted,
+    fontWeight: "600",
+    marginTop: 2,
+    textAlign: "center",
+  },
+  labelActive: {
+    color: theme.colors.white,
+    fontWeight: "700",
+  },
   badge: {
     position: "absolute",
     top: -4,
-    right: 0,
+    right: -8,
     backgroundColor: theme.colors.primary,
     borderRadius: 10,
     borderWidth: 1.5,
@@ -263,8 +305,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeActive: {
-    backgroundColor: theme.colors.accent,
-    borderColor: theme.colors.surface,
+    backgroundColor: theme.colors.gold,
+    borderColor: theme.colors.forest,
   },
   badgeText: {
     color: theme.colors.white,

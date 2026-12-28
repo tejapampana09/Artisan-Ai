@@ -111,9 +111,22 @@ export default function Login() {
       await saveSession(data.access_token, "STUDIO", data.user);
       resetSessionScreen("/seller");
     } catch (err: any) {
-      setErrorMessage(err?.status === 401 || err?.status === 403
-        ? tr("Check your sign-in details and try again.", "మీ వివరాలు తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.")
-        : tr("Couldn’t sign in. Try again in a moment.", "లాగిన్ కాలేదు. మళ్లీ ప్రయత్నించండి."));
+      const detail = err?.detail || err?.message || "";
+      if (err?.status === 401 || err?.status === 403) {
+        setErrorMessage(
+          detail ||
+            tr(
+              "Check your sign-in details and try again.",
+              "మీ వివరాలు తనిఖీ చేసి మళ్లీ ప్రయత్నించండి."
+            )
+        );
+      } else {
+        setErrorMessage(
+          detail
+            ? String(detail)
+            : tr("Couldn’t sign in. Try again in a moment.", "లాగిన్ కాలేదు. మళ్లీ ప్రయత్నించండి.")
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -121,6 +134,16 @@ export default function Login() {
 
   const handleGoogleLogin = async () => {
     setErrorMessage("");
+    if (!WEB_CLIENT_ID) {
+      setErrorMessage(
+        tr(
+          "Google sign-in is missing client configuration in this build.",
+          "ఈ బిల్డ్‌లో Google క్లయింట్ కాన్ఫిగరేషన్ లేదు."
+        )
+      );
+      return;
+    }
+
     const nativeAuth = getNativeGoogleSignin();
     if (nativeAuth) {
       setGoogleBusy(true);
@@ -131,11 +154,28 @@ export default function Login() {
         await nativeAuth.GoogleSignin.signOut().catch(() => {});
         const result = await nativeAuth.GoogleSignin.signIn();
 
-        if (result.type !== "success" || !result.data?.idToken) {
+        if (result.type === "cancelled") {
           return;
         }
 
-        const data = await api.googleLoginBuyer({ token: result.data.idToken });
+        let idToken: string | undefined = result.data?.idToken || undefined;
+        let accessToken: string | undefined = undefined;
+        try {
+          const tokens = await nativeAuth.GoogleSignin.getTokens();
+          if (!idToken && tokens?.idToken) idToken = tokens.idToken;
+          if (tokens?.accessToken) accessToken = tokens.accessToken;
+        } catch {
+          // Proceed with whichever token signIn() already provided
+        }
+
+        if (!idToken && !accessToken) {
+          throw new Error("Google did not return a sign-in token. Please try again.");
+        }
+
+        const data = await api.googleLoginBuyer({
+          token: idToken,
+          access_token: accessToken,
+        });
         if (!data?.access_token) {
           throw new Error("Server could not verify Google account.");
         }
@@ -144,22 +184,46 @@ export default function Login() {
         resetSessionScreen(buyerReturnPath(params.redirect));
         return;
       } catch (err: any) {
+        const code = String(err?.code ?? "");
+        const msg = String(err?.detail || err?.message || "");
         if (
-          err?.code === "SIGN_IN_CANCELLED" ||
-          err?.code === "ERR_REQUEST_CANCELED" ||
-          err?.message?.includes("cancelled") ||
-          err?.message?.includes("dismissed")
+          code === "SIGN_IN_CANCELLED" ||
+          code === "ERR_REQUEST_CANCELED" ||
+          code === "12501" ||
+          msg.toLowerCase().includes("cancelled") ||
+          msg.toLowerCase().includes("dismissed")
         ) {
           return;
         }
-        setErrorMessage(tr("Google sign-in failed. Try again or browse as a guest.", "Google లాగిన్ కాలేదు. మళ్లీ ప్రయత్నించండి."));
+        if (code === "10" || code === "DEVELOPER_ERROR" || msg.includes("DEVELOPER_ERROR")) {
+          setErrorMessage(
+            tr(
+              "Google Sign-In config error (code 10): verify SHA-1 & package name in Google Cloud Console.",
+              "Google సైన్-ఇన్ కాన్ఫిగరేషన్ లోపం (code 10): SHA-1 & package name చెక్ చేయండి."
+            )
+          );
+        } else if (msg) {
+          setErrorMessage(msg);
+        } else {
+          setErrorMessage(
+            tr(
+              "Google sign-in failed. Try again or browse as a guest.",
+              "Google లాగిన్ కాలేదు. మళ్లీ ప్రయత్నించండి."
+            )
+          );
+        }
       } finally {
         setGoogleBusy(false);
       }
       return;
     }
 
-    setErrorMessage(tr("Google Play Services is required. You can still browse as a guest.", "Google Play Services అవసరం. అతిథిగా చూడవచ్చు."));
+    setErrorMessage(
+      tr(
+        "Google Play Services is required. You can still browse as a guest.",
+        "Google Play Services అవసరం. అతిథిగా చూడవచ్చు."
+      )
+    );
   };
 
   const pending = googleBusy || busy;

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
 import {
-  View,
   Text,
   StyleSheet,
   Animated,
@@ -12,14 +11,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { canOpenStudio } from "../src/sessionPolicy";
 import { getSession } from "../src/storage";
-import { Flower } from "../src/components/CraftBanner";
 import { theme } from "../src/theme";
 
 export default function Index() {
   const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.9)).current;
+  const logoScale = useRef(new Animated.Value(0.92)).current;
   const nameOpacity = useRef(new Animated.Value(0)).current;
-  const nameTranslateY = useRef(new Animated.Value(10)).current;
+  const nameTranslateY = useRef(new Animated.Value(8)).current;
   const screenOpacity = useRef(new Animated.Value(1)).current;
   const navigatingRef = useRef(false);
 
@@ -30,7 +28,10 @@ export default function Index() {
     let target = "/buyer";
     try {
       const session = await getSession();
-      if (session.domain === "STUDIO" && canOpenStudio(session.token, session.user?.role)) {
+      if (
+        session.domain === "STUDIO" &&
+        canOpenStudio(session.token, session.user?.role)
+      ) {
         target = "/seller";
       }
     } catch {
@@ -52,7 +53,7 @@ export default function Index() {
       Animated.parallel([
         Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 560,
+          duration: 540,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -88,10 +89,9 @@ export default function Index() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.forest} />
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.bg} />
       <Animated.View style={[styles.flex, { opacity: screenOpacity }]}>
         <Pressable style={styles.container} onPress={() => void proceedToApp()}>
-          <View style={styles.seal}>
           <Animated.Image
             source={require("../assets/clean-logo-mark.png")}
             style={[
@@ -103,7 +103,6 @@ export default function Index() {
             ]}
             resizeMode="contain"
           />
-          </View>
 
           <Animated.View
             style={{
@@ -114,7 +113,6 @@ export default function Index() {
             <Text style={styles.brandTitle}>
               Artisan <Text style={styles.accentAi}>AI</Text>
             </Text>
-            <View style={styles.detail}><View style={styles.dash} /><Flower size={20} /><View style={styles.dash} /></View>
           </Animated.View>
         </Pressable>
       </Animated.View>
@@ -125,22 +123,30 @@ export default function Index() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: theme.colors.forest,
+    backgroundColor: theme.colors.bg,
   },
   flex: {
     flex: 1,
   },
   container: {
     flex: 1,
-    backgroundColor: theme.colors.forest,
+    backgroundColor: theme.colors.bg,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 32,
   },
-  seal: { backgroundColor: theme.colors.bg, padding: 22, paddingTop: 26, borderTopLeftRadius: 78, borderTopRightRadius: 78, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, marginBottom: 20 },
-  logo: { width: 94, height: 94 },
-  brandTitle: { ...theme.typography.display, color: theme.colors.white, fontSize: 36 },
-  accentAi: { color: theme.colors.gold },
-  detail: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 16 },
-  dash: { height: 1, width: 42, backgroundColor: theme.colors.gold },
+  logo: {
+    width: 96,
+    height: 96,
+    marginBottom: 16,
+  },
+  brandTitle: {
+    fontSize: 30,
+    fontWeight: "700",
+    color: theme.colors.ink,
+    letterSpacing: -0.6,
+  },
+  accentAi: {
+    color: theme.colors.primary,
+  },
 });

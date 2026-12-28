@@ -47,7 +47,7 @@ export const Screen: React.FC<ScreenProps> = ({
     paddingRight: safeArea ? insets.right : 0
   };
 
-  const bottomPadding = withBottomNavPadding ? 88 + insets.bottom : insets.bottom + 16;
+  const bottomPadding = withBottomNavPadding ? 104 + insets.bottom : insets.bottom + 16;
 
   return (
     <View style={[styles.screen, containerStyle, style]}>
