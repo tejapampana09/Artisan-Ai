@@ -245,7 +245,7 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
       transcriptLen: transcript.length,
     }));
     const notes = liveCraftRef.current?.notes || '';
-    const shouldRefine = !port && !offline && (transcript.length > 0 || (meta.autoGenerate && notes.trim()));
+    const shouldRefine = !port && !offline && (transcript.length > 0 || notes.trim().length > 0);
     if (shouldRefine) {
       void refineDetails({ transcript, notes, afterAutoGenerate: !!meta.autoGenerate });
     } else if (meta.autoGenerate && onGenerateDraft) {
@@ -259,7 +259,7 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
     setError('');
     setAutoDraft(false);
     setJustUpdated(false);
-    setDiag({ eventCount: 0, eventTypes: [], sources: [], userTurns: 0, modelTurns: 0, toolCalls: 0, lastTool: '', lastServerError: '', endCause: '', refineStatus: 'idle', transcriptLen: 0 });
+    setDiag({ eventCount: 0, msgCount: 0, firstKeys: '', dcOut: '', dcIn: '', eventTypes: [], sources: [], userTurns: 0, modelTurns: 0, toolCalls: 0, lastTool: '', lastServerError: '', endCause: '', refineStatus: 'idle', transcriptLen: 0 });
     clearLiveRefine();
     lastTranscriptRef.current = [];
     setHasTranscript(false);
@@ -474,7 +474,8 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
               Voice diagnostics · events {diag.eventCount ?? 0} · user {diag.userTurns ?? 0} · tools {diag.toolCalls ?? 0}
             </summary>
             <div className="mt-1.5 space-y-0.5 break-words font-mono text-[10px]">
-              <p>types: {(diag.eventTypes || []).join(', ') || '(none)'}</p>
+              <p>dc: out={diag.dcOut || '?'} · in={diag.dcIn || '(none)'} · msgs={diag.msgCount ?? 0}</p>
+              <p>types: {(diag.eventTypes || []).join(', ') || '(none)'}{diag.firstKeys ? ` · keys: ${diag.firstKeys}` : ''}</p>
               <p>sources: {(diag.sources || []).join(', ') || '(none)'} · model: {diag.modelTurns ?? 0} · saved_turns: {diag.transcriptLen ?? 0}</p>
               <p>last_tool: {diag.lastTool || '(none)'} · refine: {diag.refineStatus || 'idle'}</p>
               <p>end: {diag.endCause || '(active)'}{diag.lastServerError ? ` · srv: ${diag.lastServerError}` : ''}</p>

@@ -158,6 +158,11 @@ test('liveEvents separates user and model without transcript_id, handles upperca
   assert.equal(dbg.toolCalls, 1);
   assert.equal(dbg.lastTool, 'update_craft:name');
   assert.deepEqual(dbg.sources, ['model', 'user']);
+
+  events.receive([{ hello: 'world' }, { event_type: 'output.transcript.delta', source: 'user', text: 'clay' }]);
+  const dbg2 = events.getDebug();
+  assert.equal(dbg2.firstKeys, 'hello');
+  assert.equal(dbg2.msgCount, 7);
 });
 
 test('Photo-only drafts stay empty and reviewed facts reach the existing catalog schema', () => {

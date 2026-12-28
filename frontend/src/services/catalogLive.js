@@ -82,6 +82,10 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
   let pendingComplete = false;
   const debug = {
     eventCount: 0,
+    msgCount: 0,
+    firstKeys: '',
+    dcOut: '',
+    dcIn: '',
     eventTypes: [],
     sources: [],
     userTurns: 0,
@@ -120,8 +124,13 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
   }
   function receive(event) {
     if (!event || typeof event !== 'object') return;
+    debug.msgCount++;
     const type = event.event_type || event.type || '';
     const id = event.transcript_id || '';
+    if (!type && !debug.firstKeys) {
+      debug.firstKeys = Object.keys(event).slice(0, 6).join(',');
+      emitDebug();
+    }
     if (type) {
       debug.eventCount++;
       track(debug.eventTypes, type, 12);
@@ -238,8 +247,8 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
           };
       send({ event_type: 'function_result', name: fnName, call_id: callId,
         is_error: !updated, result: resultPayload });
-    } else if (['error', 'interaction.completed', 'interaction.cancelled', 'interaction.requires_reconnection'].includes(type)
-      || (type === 'interaction.status_update' && ['failed', 'cancelled', 'completed'].includes(event.status))) {
+    } else if (['error', 'interaction.completed', 'interaction.cancelled', 'interaction.canceled', 'interaction.requires_reconnection'].includes(type)
+      || (type === 'interaction.status_update' && ['failed', 'cancelled', 'canceled', 'completed'].includes(event.status))) {
       debug.lastServerError = type === 'interaction.status_update' ? `${type}:${event.status}` : type;
       emitDebug();
       fail(debug.lastServerError);
@@ -250,7 +259,8 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
   return {
     receive(frame) {
       pendingComplete = false;
-      for (const event of frame.events || [frame]) receive(event);
+      const list = Array.isArray(frame) ? frame : (Array.isArray(frame?.events) ? frame.events : [frame]);
+      for (const event of list) receive(event);
       if (pendingComplete) {
         pendingComplete = false;
         onComplete?.();
@@ -270,6 +280,15 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
       };
     },
   };
+}
+
+function dataAsText(data) {
+  if (typeof data === 'string') return data;
+  if (data instanceof ArrayBuffer) return new TextDecoder().decode(new Uint8Array(data));
+  if (ArrayBuffer.isView(data)) {
+    return new TextDecoder().decode(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+  }
+  return null;
 }
 
 // Send at most one small still image, never start a camera or fetch an arbitrary URL.
@@ -305,25 +324,134 @@ function explainFailure(err) {
 // Return controls synchronously so a close during permission or signaling is safe.
 export function startLive({ language, craft, photo, getSession, audio, onReady, onEnd,
   onWords, onCaption, onFacts, onCosts, onTurn, onDebug, getState, onPlaybackBlocked }) {
-  let mic, peer, channel, timer;
+  let mic, peer, outgoingChannel, activeChannel, timer;
+  let greeted = false;
+  let pendingPicture = '';
+  let readyToGreet = false;
+  const channels = new Set();
+  const incomingLabels = [];
   const controller = new AbortController();
   const stopped = () => controller.signal.aborted;
-  const send = message => channel.send(JSON.stringify(message));
+  const getOpenChannel = () => {
+    if (activeChannel && channels.has(activeChannel) && activeChannel.readyState === 'open') {
+      return activeChannel;
+    }
+    for (const ch of channels) {
+      if (ch.readyState === 'open') return ch;
+    }
+    return undefined;
+  };
+  const reportChannelDebug = () => {
+    onDebug?.({
+      ...events.getDebug(),
+      dcOut: outgoingChannel?.readyState || '',
+      dcIn: incomingLabels.join(',') || '',
+    });
+  };
+  const send = message => {
+    const target = getOpenChannel();
+    if (!target) throw new Error('DataChannel not open');
+    const serialized = JSON.stringify(message);
+    target.send(serialized);
+  };
   const events = liveEvents({
-    onWords, onCaption, onFacts, onCosts, onTurn, onDebug, getState,
+    onWords, onCaption, onFacts, onCosts, onTurn, getState,
+    onDebug: snapshot => {
+      onDebug?.({
+        ...snapshot,
+        dcOut: outgoingChannel?.readyState || '',
+        dcIn: incomingLabels.join(',') || '',
+      });
+    },
     onComplete: () => end('', { autoGenerate: true, endCause: 'finish_interview' }),
     send, fail: detail => end(explainFailure(), { endCause: detail || 'server_event' }),
   });
+
+  function tryGreet() {
+    if (stopped() || greeted || !readyToGreet) return;
+    const open = getOpenChannel();
+    if (!open) return;
+    greeted = true;
+    clearTimeout(timer);
+    try {
+      if (pendingPicture) {
+        const frameMsg = JSON.stringify({ event_type: 'input.video.append', mime_type: 'image/jpeg', data: pendingPicture });
+        const maxSize = peer?.sctp?.maxMessageSize > 0 ? peer.sctp.maxMessageSize : 65536;
+        if (new TextEncoder().encode(frameMsg).byteLength <= maxSize) {
+          open.send(frameMsg);
+        }
+      }
+      const context = JSON.stringify({ ...craft, notes: craft.notes.slice(-4000) });
+      send({ event_type: 'input', content: [{ type: 'text', text:
+        'Begin the craft conversation now. Here are the existing draft fields for context only. ' + context }] });
+      reportChannelDebug();
+      onReady();
+    } catch { end(explainFailure(), { endCause: 'dc_open_send_failed' }); }
+  }
+
+  function attachDataChannel(ch) {
+    if (!ch || channels.has(ch)) return;
+    channels.add(ch);
+    ch.binaryType = 'arraybuffer';
+    if (!activeChannel || activeChannel.readyState !== 'open') activeChannel = ch;
+    const onOpen = () => {
+      if (stopped()) return;
+      activeChannel = ch;
+      reportChannelDebug();
+      tryGreet();
+    };
+    ch.onopen = onOpen;
+    ch.onmessage = ({ data }) => {
+      if (stopped()) return;
+      const text = dataAsText(data);
+      if (text === null) {
+        end(explainFailure(), { endCause: 'bad_binary' });
+        return;
+      }
+      let frame;
+      try {
+        frame = JSON.parse(text);
+      } catch {
+        end(explainFailure(), { endCause: 'bad_json' });
+        return;
+      }
+      try {
+        events.receive(frame);
+      } catch (err) {
+        console.error('[CatalogLive] event handler failed', err);
+      }
+    };
+    ch.onerror = () => {
+      if (stopped()) return;
+      if (!getOpenChannel()) end(explainFailure(), { endCause: 'dc_error' });
+    };
+    ch.onclose = () => {
+      channels.delete(ch);
+      if (stopped()) return;
+      const fallback = getOpenChannel();
+      if (fallback) {
+        activeChannel = fallback;
+        reportChannelDebug();
+        return;
+      }
+      end(explainFailure(), { endCause: 'dc_close' });
+    };
+    if (ch.readyState === 'open') onOpen();
+  }
 
   function end(reason = '', meta = {}) {
     if (stopped()) return;
     controller.abort();
     clearTimeout(timer);
-    if (channel?.readyState === 'open') {
+    const dcOutSnapshot = outgoingChannel?.readyState || '';
+    if (getOpenChannel()) {
       try { send({ event_type: 'interaction.complete' }); } catch { /* Already closed. */ }
     }
     mic?.getTracks().forEach(track => track.stop());
-    channel?.close();
+    for (const ch of [...channels]) {
+      try { ch.close(); } catch { /* Already closed. */ }
+    }
+    channels.clear();
     peer?.close();
     audio.pause();
     audio.srcObject = null;
@@ -332,7 +460,11 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
       conversation: events.getConversation(),
       autoGenerate: !!meta.autoGenerate,
       endCause: meta.endCause || 'user_stop',
-      debug: events.getDebug(),
+      debug: {
+        ...events.getDebug(),
+        dcOut: dcOutSnapshot,
+        dcIn: incomingLabels.join(',') || '',
+      },
     });
   }
 
@@ -361,41 +493,27 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
         end(explainFailure(), { endCause: 'pc_' + peer.connectionState });
       }
     };
-
-    channel = peer.createDataChannel('events');
-    channel.binaryType = 'arraybuffer';
-    channel.onclose = () => end(explainFailure(), { endCause: 'dc_close' });
-    channel.onerror = () => end(explainFailure(), { endCause: 'dc_error' });
-    channel.onmessage = ({ data }) => {
+    // Attach server-opened "events" DataChannel just like @google/genai InteractionWebRTCTransport.
+    peer.addEventListener('datachannel', event => {
       if (stopped()) return;
-      let frame;
-      try {
-        frame = JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data));
-      } catch {
-        end(explainFailure(), { endCause: 'bad_json' });
-        return;
-      }
-      try {
-        events.receive(frame);
-      } catch (err) {
-        console.error('[CatalogLive] event handler failed', err);
-      }
-    };
+      const incoming = event?.channel;
+      if (!incoming) return;
+      const label = incoming.label ?? '';
+      incomingLabels.push(label || 'unnamed');
+      reportChannelDebug();
+      if (label !== '' && label !== 'events') return;
+      attachDataChannel(incoming);
+    });
+
+    outgoingChannel = peer.createDataChannel('events');
+    attachDataChannel(outgoingChannel);
 
     const [session, offer, picture] = await Promise.all([getSession(language), peer.createOffer(), craftFrame(photo)]);
     if (stopped()) return;
     if (!session?.auth_token?.startsWith('auth_tokens/') || !session.interaction_id) throw new Error('Invalid session');
-    channel.onopen = () => {
-      if (stopped()) return;
-      clearTimeout(timer);
-      try {
-        if (picture) send({ event_type: 'input.video.append', mime_type: 'image/jpeg', data: picture });
-        const context = JSON.stringify({ ...craft, notes: craft.notes.slice(-4000) });
-        send({ event_type: 'input', content: [{ type: 'text', text:
-          'Begin the craft conversation now. Here are the existing draft fields for context only. ' + context }] });
-        onReady();
-      } catch { end(explainFailure(), { endCause: 'dc_open_send_failed' }); }
-    };
+    pendingPicture = picture;
+    readyToGreet = true;
+    tryGreet();
 
     await peer.setLocalDescription(offer);
     const id = encodeURIComponent(session.interaction_id);
