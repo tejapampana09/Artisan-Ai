@@ -97,7 +97,7 @@ Return ONLY valid JSON matching this schema:
 }}"""
 
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
             payload = {
                 "contents": [{
                     "parts": [{"text": prompt}]
@@ -109,7 +109,7 @@ Return ONLY valid JSON matching this schema:
             }
 
             async with httpx.AsyncClient(timeout=AI_REQUEST_TIMEOUT_SECONDS) as client:
-                resp = await client.post(url, json=payload)
+                resp = await client.post(url, json=payload, headers={"x-goog-api-key": GEMINI_API_KEY})
                 resp.raise_for_status()
                 data = resp.json()
                 text_content = data["candidates"][0]["content"]["parts"][0]["text"]

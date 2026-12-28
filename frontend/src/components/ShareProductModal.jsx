@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Check, Copy, Share2, MessageCircle, Globe, Sparkles, ExternalLink } from 'lucide-react';
+import { X, Check, Copy, Share2, MessageCircle, Sparkles, ExternalLink } from 'lucide-react';
 import { useNotification } from '../context/NotificationContext';
 
 function InstagramIcon({ className = "w-4 h-4" }) {

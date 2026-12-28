@@ -23,7 +23,6 @@ from backend.app.routes.products import (
     admin_products_router
 )
 from backend.app.routes.ai_catalog import router as ai_router
-from backend.app.routes.catalog_live import router as catalog_live_router
 from backend.app.routes.events import router as events_router
 from backend.app.routes.intelligence import router as intelligence_router
 from backend.app.routes.pricing import router as pricing_router
@@ -41,20 +40,10 @@ from backend.app.routes.addresses import router as addresses_router
 from backend.app.routes.ml_demand import router as ml_demand_router
 from backend.app.routes.tts import router as tts_router
 from backend.app.routes.ondc import router as ondc_router, ondc_network_router
-# Explicit database initialization only in non-production environments
-if ENVIRONMENT in ["development", "test"]:
-    try:
-        from backend.app.database import SessionLocal
-        
-        # Only for SQLite dev/test DBs
-        if engine.url.drivername.startswith("sqlite"):
-            from backend.app.seed import seed_initial_database
-            Base.metadata.create_all(bind=engine)
-            
-            with SessionLocal() as db_session:
-                seed_initial_database(db_session)
-    except Exception as db_init_err:
-        logging.getLogger("artisan_ai").warning("Dev-mode DB schema/seed warning: %s", db_init_err)
+# Local schema only. Account creation is an explicit step.
+if ENVIRONMENT in ("development", "test") and engine.url.drivername.startswith("sqlite"):
+    Base.metadata.create_all(bind=engine)
+
 
 def _check_alembic_head():
     """Fail fast on startup if the database schema is behind the codebase."""
@@ -96,10 +85,10 @@ async def lifespan(app: FastAPI):
     if ENVIRONMENT == "production":
         _check_alembic_head()
 
-    # Auto-train initial ML model if missing
+    # Keep training out of production workers and test runs.
     import os
     model_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "ml", "demand_model.joblib")
-    if not os.path.exists(model_path):
+    if ENVIRONMENT == "development" and not os.path.exists(model_path):
         try:
             from backend.ml.train_demand_model import train_and_save_model
             train_and_save_model()
@@ -226,7 +215,6 @@ app.include_router(marketplace_products_router)
 app.include_router(studio_products_router)
 app.include_router(admin_products_router)
 app.include_router(ai_router)
-app.include_router(catalog_live_router)
 app.include_router(events_router)
 app.include_router(intelligence_router)
 app.include_router(pricing_router)

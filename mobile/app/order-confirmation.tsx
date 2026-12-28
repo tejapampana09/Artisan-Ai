@@ -8,10 +8,12 @@ export default function OrderConfirmation() {
     count?: string;
     total?: string;
     orderIds?: string;
+    paymentMode?: string;
   }>();
   const count = Math.max(1, Number(params.count || 1));
   const total = Number(params.total || 0);
   const orderIds = params.orderIds?.split(",").filter(Boolean) || [];
+  const paymentMode = params.paymentMode === "RAZORPAY" ? "Online Paid (Razorpay)" : "Cash on Delivery (COD)";
 
   return (
     <View style={styles.screen}>
@@ -32,20 +34,20 @@ export default function OrderConfirmation() {
           </View>
           <View style={styles.divider} />
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Due on delivery</Text>
-            <Text style={styles.summaryValue}>₹{total.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
+            <Text style={styles.summaryLabel}>Total Amount</Text>
+            <Text style={styles.summaryValue}>₹{Math.round(total).toLocaleString("en-IN")}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Payment</Text>
+            <Text style={styles.summaryLabel}>Payment Mode</Text>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Ionicons
-                name="cash-outline"
+                name={params.paymentMode === "RAZORPAY" ? "shield-checkmark" : "cash-outline"}
                 size={14}
-                color={theme.accent}
+                color={params.paymentMode === "RAZORPAY" ? "#2E7D32" : theme.accent}
                 style={{ marginRight: 4 }}
               />
-              <Text style={[styles.summaryValue, { fontSize: 13 }]}>Cash on Delivery (COD)</Text>
+              <Text style={[styles.summaryValue, { fontSize: 13 }]}>{paymentMode}</Text>
             </View>
           </View>
           {orderIds.length > 0 ? (

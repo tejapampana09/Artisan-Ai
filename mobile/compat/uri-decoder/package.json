@@ -1,0 +1,9 @@
+{
+  "name": "@artisan-ai/uri-decoder",
+  "private": true,
+  "version": "1.0.0",
+  "main": "index.cjs",
+  "dependencies": {
+    "uri-decoder-esm": "npm:decode-uri-component@0.5.1"
+  }
+}

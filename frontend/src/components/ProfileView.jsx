@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  User, Mail, Phone, MapPin, Award, ShieldCheck, CheckCircle2, 
-  LogOut, Store, Sparkles, Edit3, Globe, Smartphone, ChevronRight, PlusCircle, X, Save,
-  Compass, Navigation, LocateFixed, Loader2
+  User, MapPin, Award, ShieldCheck, CheckCircle2,
+  LogOut, Edit3, ChevronRight, X, Save,
+  Compass, LocateFixed,
 } from 'lucide-react';
 import { logoutUser, updateUserProfile, fetchCraftClusters, updateArtisanStudioLocation } from '../api/index.js';
 import { setStoredUser } from '../services/offlineSync.js';
@@ -177,7 +177,7 @@ export default function ProfileView({ user, onSelectMode, onAuthChange }) {
             : `GPS Location detected: ${lat}° N, ${lng}° E`
         );
       },
-      (err) => {
+      () => {
         setDetectingGps(false);
         notify.warning('Could not retrieve GPS location. Please allow browser location access.');
       },

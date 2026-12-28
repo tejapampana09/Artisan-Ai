@@ -37,10 +37,18 @@ export function OfflineProvider({ children }) {
       setIsOffline(true);
     };
 
+    const onAccountChange = () => {
+      setOfflineQueue(getOfflineQueue());
+      setIsOffline(getStoredOfflineMode() || !navigator.onLine);
+      setSyncStatus('idle');
+      setSyncFeedback('');
+    };
+    window.addEventListener('artisan_account_changed', onAccountChange);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
     return () => {
+      window.removeEventListener('artisan_account_changed', onAccountChange);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };

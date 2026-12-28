@@ -6,7 +6,6 @@ export default function OfflineSyncBanner() {
   const {
     isOffline,
     queueCount,
-    offlineQueue,
     isSyncing,
     syncStatus,
     syncFeedback,

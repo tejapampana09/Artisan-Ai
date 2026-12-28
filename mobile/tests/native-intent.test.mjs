@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { redirectSystemPath } from '../app/+native-intent.ts';
 
@@ -24,4 +25,19 @@ for (const initial of [true, false]) {
 }
 test('rejects oversized external URLs', () => {
   assert.equal(redirectSystemPath({ path: `/product?q=${'x'.repeat(8192)}`, initial: true }), '/');
+});
+
+const fromRouter = createRequire(import.meta.resolve('expo-router'));
+const query = fromRouter('query-string');
+
+test('router queries preserve spaces, encoded separators and Telugu', () => {
+  const params = { name: 'Blue Pottery', next: '/orders?tab=all&sort=date', craft: 'కలంకారీ' };
+  const encoded = query.stringify(params, { sort: false });
+  assert.deepEqual({ ...query.parse(encoded) }, params);
+});
+
+test('query parser tolerates a malformed percent escape without losing other keys', () => {
+  const parsed = query.parse('name=%ZZ&tab=orders');
+  assert.equal(parsed.tab, 'orders');
+  assert.equal(parsed.name, '%ZZ');
 });

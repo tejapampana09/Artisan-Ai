@@ -245,6 +245,19 @@ export const api = {
   // -------------------------------------------------------------
   // AI CATALOG STUDIO
   // -------------------------------------------------------------
+  async studioSummary() {
+    return request<{
+      ai_available: boolean; open_orders: number; delivered: number; sales: number | string;
+      estimated_profit: number | string | null;
+    }>("/ai/studio-summary", { timeoutMs: 10000 }, "STUDIO");
+  },
+
+  async studioTurn(payload: Record<string, unknown>) {
+    return request<{
+      reply: string; source: string; draft: Record<string, string | number | null>; skipped: string[];
+    }>("/ai/studio-turn", {method: "POST", body: JSON.stringify(payload), timeoutMs: 20000}, "STUDIO");
+  },
+
   async processCatalog(payload: Record<string, unknown>) {
     try {
       return await request<any>(

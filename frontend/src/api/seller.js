@@ -56,6 +56,7 @@ export async function getSalesChannels() {
 
 export async function publishToChannel(productId, channelName) {
   return await apiRequest('/channels/publish', {
+    domain: 'STUDIO',
     method: 'POST',
     body: JSON.stringify({ product_id: productId, channel_name: channelName })
   });

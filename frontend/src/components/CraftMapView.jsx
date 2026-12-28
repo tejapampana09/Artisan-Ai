@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { 
   MapPin, Compass, ShoppingBag, 
   CheckCircle2, Search, X, ChevronRight, Info, ShieldCheck,
-  Store, Award, ArrowUpRight, LocateFixed, Layers, ZoomIn, ZoomOut, Maximize2
+  Store, Award, ArrowUpRight, LocateFixed, ZoomIn, ZoomOut, Maximize2
 } from 'lucide-react';
 import { fetchCraftClusters, fetchArtisanMapPins } from '../api/index.js';
 import { useNotification } from '../context/NotificationContext';
@@ -51,6 +51,7 @@ const TILE_LAYERS = {
 
 export default function CraftMapView({ onSelectMode, onSelectProduct, onOpenAuth }) {
   const notify = useNotification();
+  const showError = notify.error;
 
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -93,13 +94,13 @@ export default function CraftMapView({ onSelectMode, onSelectProduct, onOpenAuth
         }
       } catch (err) {
         console.error('Failed to load craft map data:', err);
-        notify.error('Could not load heritage craft map data');
+        showError('Could not load heritage craft map data');
       } finally {
         setLoading(false);
       }
     }
     loadMapData();
-  }, []);
+  }, [showError]);
 
   // Initialize Real Leaflet Map
   useEffect(() => {
@@ -123,14 +124,6 @@ export default function CraftMapView({ onSelectMode, onSelectProduct, onOpenAuth
       zoomControl: false // Custom controls in UI
     });
 
-    const tileCfg = TILE_LAYERS[activeTileType] || TILE_LAYERS.STREET;
-    const tileLayer = L.tileLayer(tileCfg.url, {
-      attribution: tileCfg.attribution,
-      maxZoom: 19
-    }).addTo(map);
-
-    tileLayerRef.current = tileLayer;
-
     // Layer group for pins
     const markersGroup = L.layerGroup().addTo(map);
     markersLayerRef.current = markersGroup;
@@ -138,13 +131,10 @@ export default function CraftMapView({ onSelectMode, onSelectProduct, onOpenAuth
 
     // Clean up on unmount
     return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-      if (mapContainerRef.current) {
-        mapContainerRef.current._leaflet_id = null;
-      }
+      map.remove();
+      mapInstanceRef.current = null;
+      tileLayerRef.current = null;
+      markersLayerRef.current = null;
     };
   }, []);
 
@@ -405,7 +395,7 @@ export default function CraftMapView({ onSelectMode, onSelectProduct, onOpenAuth
       localStorage.setItem('artisan_ai_cart', JSON.stringify(normalised));
       window.dispatchEvent(new Event('artisan_cart_updated'));
       notify.success(`Added "${productData.title}" to your Bag!`);
-    } catch (e) {
+    } catch {
       notify.error('Could not add to bag');
     }
   };
@@ -587,7 +577,7 @@ export default function CraftMapView({ onSelectMode, onSelectProduct, onOpenAuth
           {/* Leaflet Map DOM Element */}
           <div className="relative w-full rounded-2xl overflow-hidden border border-[#E8E2D9] shadow-inner" style={{ height: '580px' }}>
             <div 
-              ref={mapContainerRef} 
+              aria-busy={loading} ref={mapContainerRef}
               className="w-full h-full z-10"
               style={{ background: '#F5EFE6' }}
             />

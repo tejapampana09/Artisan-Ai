@@ -2,14 +2,13 @@ import json
 from decimal import Decimal
 from typing import Optional, List, Dict, Any, cast
 from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFile, File, Form
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_db
-from backend.app.models import Product, User
-from backend.app.schemas import ProductResponse
 from backend.app.models import Product, User, DraftCatalog
-from backend.app.schemas import ProductResponse, ArtisanFacts
+from backend.app.schemas import ProductDetailResponse, ArtisanFacts
+from backend.app.services import studio_assistant
 from backend.app.services.ai_adapter import generate_catalog_draft, translate_craft_text, estimate_fair_price
 from backend.app.services.auth import get_current_user, require_artisan, get_optional_current_user
 from backend.app.services.rate_limiter import rate_limiter, get_client_identifier
@@ -63,7 +62,7 @@ class AICatalogDraftResponse(BaseModel):
     language_detected: str = "en"
     lifecycle_state: str = "AI_GENERATED"
     notice: Optional[str] = None
-    
+
     # Phase 7 Unified Contract
     catalog: Optional[Dict[str, Any]] = None
     artisan_facts: Optional[Dict[str, Any]] = None
@@ -93,6 +92,25 @@ class CatalogApproveRequest(BaseModel):
     image_url: Optional[str] = None
     enhanced_image_url: Optional[str] = None
     status: str = "PUBLISHED"
+    secondary_images: list[str] = Field(default_factory=list, max_length=3)
+
+    @field_validator("secondary_images")
+    @classmethod
+    def check_images(cls, images):
+        import base64
+        from io import BytesIO
+        from PIL import Image
+        for image in images:
+            if not image.startswith("data:image/jpeg;base64,") or len(image) > 750000:
+                raise ValueError("Use compressed JPEG photos")
+            try:
+                with Image.open(BytesIO(base64.b64decode(image.split(",", 1)[1], validate=True))) as photo:
+                    if photo.format != "JPEG" or max(photo.size)>1600:
+                        raise ValueError("Unsupported image")
+                    photo.load()
+            except (OSError, ValueError, Image.DecompressionBombError) as error:
+                raise ValueError("Invalid JPEG photo") from error
+        return images
 
 class TranslateProductRequest(BaseModel):
     product_id: Optional[int] = None
@@ -169,7 +187,7 @@ async def process_voice_and_image(
     )
     return AICatalogDraftResponse(**draft_payload)
 
-@router.post("/approve-and-publish", response_model=ProductResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/approve-and-publish", response_model=ProductDetailResponse, status_code=status.HTTP_201_CREATED)
 def approve_and_publish_product(
     req: CatalogApproveRequest,
     db: Session = Depends(get_db),
@@ -221,7 +239,7 @@ def approve_and_publish_product(
             initial_draft = json.loads(draft_record.catalog_draft_json)
         except Exception:
             initial_draft = {}
-    
+
     # Server-owned cost basis & minimum fair price floor (P0 #3)
     mat_cost = draft_record.material_cost
     lab_cost = draft_record.labour_cost
@@ -299,6 +317,7 @@ def approve_and_publish_product(
         auto_smart_pricing_enabled=req.auto_smart_pricing_enabled,
         image_url=req.image_url,
         enhanced_image_url=req.enhanced_image_url,
+        secondary_images=json.dumps(req.secondary_images),
         status="PENDING_APPROVAL",
         seller_id=current_user_id
     )
@@ -493,4 +512,18 @@ async def transcribe_speech(
     except Exception as e:
         import logging
         logging.getLogger("artisan_ai").error(f"Speech transcription failed: {e}")
-        return TranscribeResponse(text="")
+        return TranscribeResponse(text="")
+
+
+
+@router.get("/studio-summary")
+def studio_summary(db: Session = Depends(get_db), user: User = Depends(require_artisan)):
+    from backend.app import config
+    return {**studio_assistant.summary(db, user.id), 'ai_available': bool(config.GEMINI_API_KEY)}
+
+
+@router.post("/studio-turn")
+async def studio_turn(req: studio_assistant.Turn, db: Session = Depends(get_db),
+                      user: User = Depends(require_artisan)):
+    rate_limiter.check_rate_limit(f"studio-turn:{user.id}", 30, 60)
+    return await studio_assistant.answer(req, db, user.id)

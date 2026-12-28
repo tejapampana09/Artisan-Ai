@@ -26,9 +26,6 @@ import { BottomNavigation } from "../src/components";
 import { useRoleGuard } from "../src/authGuard";
 import * as Location from "expo-location";
 
-// Keep stored payout details intact during the cash-only rollout.
-const SHOW_UPI_PAYOUT_SETUP = false;
-
 export default function SellerProfileScreen() {
   useRoleGuard("seller");
   const { language, setLanguage, t } = useI18n();
@@ -269,10 +266,9 @@ export default function SellerProfileScreen() {
         setSellerPhoto(sess.user.avatar_url);
       }
 
-      if (SHOW_UPI_PAYOUT_SETUP) {
-        const savedUpi = await AsyncStorage.getItem("artisan_studio_upi_id");
-        if (savedUpi) setUpiId(savedUpi);
-      }
+      // Load saved studio UPI
+      const savedUpi = await AsyncStorage.getItem("artisan_studio_upi_id");
+      if (savedUpi) setUpiId(savedUpi);
 
       // Fetch dashboard stats for metrics preview
       const dash = await api.sellerDashboard().catch(() => null);
@@ -503,44 +499,43 @@ export default function SellerProfileScreen() {
           </Pressable>
         </View>
 
-        {SHOW_UPI_PAYOUT_SETUP && (
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionHeaderTitle}>PAYOUT & SETTLEMENTS</Text>
+        {/* 3. Payout & Bank Details */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionHeaderTitle}>PAYOUT & SETTLEMENTS</Text>
 
-            <Pressable
-              style={styles.menuRow}
-              onPress={() => setEditingPayout(!editingPayout)}
-            >
-              <View style={[styles.menuIconCircle, { backgroundColor: "#F0FDF4" }]}>
-                <Ionicons name="card-outline" size={20} color="#15803D" />
-              </View>
-              <View style={styles.menuTextCol}>
-                <Text style={styles.menuTitle}>Bank / UPI Payout ID</Text>
-                <Text style={styles.menuSub}>
-                  {upiId ? `Active: ${upiId}` : "Set up your UPI ID for direct order earnings"}
-                </Text>
-              </View>
-              <Text style={styles.editTextBtn}>{editingPayout ? "Cancel" : (upiId ? "Edit" : "Set")}</Text>
-            </Pressable>
+          <Pressable
+            style={styles.menuRow}
+            onPress={() => setEditingPayout(!editingPayout)}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: "#F0FDF4" }]}>
+              <Ionicons name="card-outline" size={20} color="#15803D" />
+            </View>
+            <View style={styles.menuTextCol}>
+              <Text style={styles.menuTitle}>Bank / UPI Payout ID</Text>
+              <Text style={styles.menuSub}>
+                {upiId ? `Active: ${upiId}` : "Set up your UPI ID for direct order earnings"}
+              </Text>
+            </View>
+            <Text style={styles.editTextBtn}>{editingPayout ? "Cancel" : (upiId ? "Edit" : "Set")}</Text>
+          </Pressable>
 
-            {editingPayout && (
-              <View style={styles.editFormBox}>
-                <Text style={styles.formInputLabel}>UPI ID (VPA)</Text>
-                <TextInput
-                  style={styles.formInput}
-                  value={upiId}
-                  onChangeText={setUpiId}
-                  placeholder="e.g. artisan@oksbi or 9876543210@paytm"
-                  placeholderTextColor="#A8A29E"
-                  autoCapitalize="none"
-                />
-                <Pressable style={styles.saveFormBtn} onPress={handleSavePayout}>
-                  <Text style={styles.saveFormBtnText}>SAVE PAYOUT UPI</Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-        )}
+          {editingPayout && (
+            <View style={styles.editFormBox}>
+              <Text style={styles.formInputLabel}>UPI ID (VPA)</Text>
+              <TextInput
+                style={styles.formInput}
+                value={upiId}
+                onChangeText={setUpiId}
+                placeholder="e.g. artisan@oksbi or 9876543210@paytm"
+                placeholderTextColor="#A8A29E"
+                autoCapitalize="none"
+              />
+              <Pressable style={styles.saveFormBtn} onPress={handleSavePayout}>
+                <Text style={styles.saveFormBtnText}>SAVE PAYOUT UPI</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
 
         {/* Studio Geolocation & Craft Cluster */}
         <View style={styles.sectionCard}>

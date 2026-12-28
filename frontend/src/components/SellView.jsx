@@ -1,22 +1,24 @@
-import { useState, useEffect, useRef } from 'react';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
+import PhoneStudio from './PhoneStudio';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  PlusCircle, TrendingUp, Tag, Sparkles, Package, Wand2, RefreshCw,
+  TrendingUp, Tag, Sparkles, Package, Wand2, RefreshCw,
   MessageSquare, ShoppingCart, Phone, ExternalLink, Store, ShieldCheck,
-  Send, Truck, Check, Clock, CheckCircle2, BarChart3, Eye, Layers, Globe, LogOut,
-  User, MapPin
+  Send, Truck, Check, CheckCircle2, BarChart3, Eye, Globe, LogOut,
+  MapPin
 } from 'lucide-react';
 import ProfileView from './ProfileView';
 import ProductList from './ProductList';
 import CreateProductModal from './CreateProductModal';
 import ProductDetailModal from './ProductDetailModal';
 import AICatalogStudioModal from './AICatalogStudioModal';
-import CopilotWidget from './CopilotWidget';
+
 import MarketDemandWidget from './MarketDemandWidget';
 import { 
   getProducts, createProduct, updateProduct, deleteProduct, 
-  getMarketDemand, getSellerOpportunities, getEnquiries, getOrders,
+  getMarketDemand, getEnquiries, getOrders,
   replyToEnquiry, updateOrderStatus, getSellerDashboard, downloadAnalyticsCSV,
-  getSellerReadiness, getSalesChannels, publishToChannel, logoutUser
+  publishToChannel, getSalesChannels, logoutUser
 } from '../api/index.js';
 import { useOffline } from '../context/OfflineContext';
 import { useNotification } from '../context/NotificationContext';
@@ -24,8 +26,6 @@ import { useLanguage } from '../context/LanguageContext';
 import { 
   getCachedProducts, setCachedProducts, 
   getCachedDemands, setCachedDemands, 
-  getCachedCopilotInsight, setCachedCopilotInsight,
-  getCachedOpportunities, setCachedOpportunities
 } from '../services/offlineSync';
 
 const TRACKING_STEPS = [
@@ -46,6 +46,7 @@ const getStepIndex = (status) => {
 };
 
 export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange, onLogout, activeSellerTab = 'DASHBOARD', onSelectSellerTab }) {
+  const phone = usePhoneLayout();
   const notify = useNotification();
   const { language, setIsSelectingLanguage } = useLanguage();
 
@@ -61,10 +62,15 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
     }
   }, [activeSellerTab]);
 
+  useEffect(() => {
+    if (!phone && ['EARNINGS','ANALYTICS'].includes(activeTab)) {
+      setActiveTab('DASHBOARD');
+      onSelectSellerTab?.('DASHBOARD');
+    }
+  },[phone,activeTab,onSelectSellerTab]);
+
   const [demands, setDemands] = useState([]);
-  const [copilotInsight, setCopilotInsight] = useState(null);
-  const [opportunities, setOpportunities] = useState([]);
-  const [readiness, setReadiness] = useState(null);
+  const [channelProduct,setChannelProduct]=useState('');
   const [channels, setChannels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -95,90 +101,45 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
     notify.success(language === 'te' ? 'విజయవంతంగా సైన్ అవుట్ అయ్యారు' : 'Signed out cleanly');
   };
 
-  const loadDashboard = async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
+  const userId = user?.id;
+  const loadId = useRef({sequence:0});
+  const loadDashboard = React.useCallback(async () => {
+    if(!userId){setLoading(false);return;}
+    const id=++loadId.current.sequence;
     setLoading(true);
-    try {
-      if (isOffline) {
-        // Read from local cache + pending offline queue
-        const cached = getCachedProducts();
-        const queuedDrafts = offlineQueue
-          .filter(item => item.type === 'CREATE_PRODUCT')
-          .map(item => ({
-            ...item.payload,
-            id: item.client_temp_id,
-            status: item.payload.status || 'DRAFT',
-            isOfflineDraft: true
-          }));
-
-        // Deduplicate
-        const merged = [...queuedDrafts, ...cached.filter(c => !c.isOfflineDraft)];
-        setProducts(merged);
-        setDemands(getCachedDemands());
-        setCopilotInsight(getCachedCopilotInsight());
-        setOpportunities(getCachedOpportunities());
-      } else {
-        const [prodsData, demandData, oppsData, enqsData, ordersData, dashData, readData, chansData] = await Promise.all([
-          getProducts(),
-          getMarketDemand(),
-          getSellerOpportunities(),
-          getEnquiries('seller'),
-          getOrders('seller'),
-          getSellerDashboard(),
-          getSellerReadiness(),
-          getSalesChannels()
-        ]);
-
-        // Cache products and intelligence locally for offline resilience
-        setCachedProducts(prodsData);
-        setCachedDemands(demandData);
-        if (oppsData?.copilot_insight) {
-          setCachedCopilotInsight(oppsData.copilot_insight);
-        }
-        if (oppsData?.opportunities) {
-          setCachedOpportunities(oppsData.opportunities);
-        }
-
-        // Prepend any offline items that haven't synced yet
-        const queuedDrafts = offlineQueue
-          .filter(item => item.type === 'CREATE_PRODUCT')
-          .map(item => ({
-            ...item.payload,
-            id: item.client_temp_id,
-            status: item.payload.status || 'DRAFT',
-            isOfflineDraft: true
-          }));
-
-        setProducts([...queuedDrafts, ...prodsData]);
-        setDemands(demandData);
-        setCopilotInsight(oppsData?.copilot_insight || null);
-        setOpportunities(oppsData?.opportunities || []);
-        setEnquiries(enqsData || []);
-        setOrders(ordersData || []);
-        setDashboardData(dashData || null);
-        setReadiness(readData || null);
-        setChannels(chansData || []);
-      }
-    } catch (err) {
-      console.error('Error loading seller dashboard, falling back to cache:', err);
-      const cached = getCachedProducts();
-      setProducts(cached);
-      setDemands(getCachedDemands());
-      setCopilotInsight(getCachedCopilotInsight());
-      setOpportunities(getCachedOpportunities());
-    } finally {
-      setLoading(false);
+    const drafts=offlineQueue.filter(item=>item.type==='CREATE_PRODUCT').map(item=>({
+      ...item.payload,id:item.client_temp_id,status:item.payload.status||'DRAFT',isOfflineDraft:true
+    }));
+    const fromCache=()=>{
+      setProducts([...drafts,...getCachedProducts(userId).filter(p=>!p.isOfflineDraft)]);
+      setDemands(getCachedDemands(userId));
+    };
+    if(isOffline){fromCache();setLoading(false);return;}
+    const rows=await Promise.allSettled([getProducts(),getMarketDemand(),getEnquiries('seller'),getOrders('seller'),
+      getSellerDashboard(),getSalesChannels()]);
+    if(id!==loadId.current.sequence)return;
+    const [products,demand,enquiries,orders,stats,channels]=rows;
+    if(products.status==='fulfilled'){
+      setCachedProducts(products.value,userId);
+      setProducts([...drafts,...products.value]);
+    }else fromCache();
+    if(demand.status==='fulfilled'){
+      setCachedDemands(demand.value,userId);
+      setDemands(demand.value);
     }
-  };
+    if(enquiries.status==='fulfilled')setEnquiries(enquiries.value);
+    if(orders.status==='fulfilled')setOrders(orders.value);
+    if(stats.status==='fulfilled')setDashboardData(stats.value);
+    if(channels.status==='fulfilled')setChannels(channels.value);
+    if(rows.some(r=>r.status==='rejected'))setNotification('Some studio data could not refresh. Check your connection.');
+    setLoading(false);
+  },[userId,isOffline,offlineQueue]);
 
   // ─── Smart Pricing Live Refresh ─────────────────────────────────────
   // useRef to track previous prices without causing re-renders
   const prevSmartPricesRef = useRef({});
 
-  const refreshSmartPrices = async () => {
+  const refreshSmartPrices = React.useEffectEvent(async () => {
     if (isOffline || !user) return;
     try {
       const fresh = await getProducts();
@@ -215,12 +176,12 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
     } catch {
       // Silently ignore polling errors — don't disrupt the UI
     }
-  };
+  });
 
   // 45-second polling — only while seller studio is active, online, and user authenticated
   useEffect(() => {
     if (isOffline || !user) return;
-    const interval = setInterval(refreshSmartPrices, 45000);
+    const interval = setInterval(()=>refreshSmartPrices(), 45000);
     return () => clearInterval(interval);
   }, [isOffline, user]);
 
@@ -238,14 +199,16 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
       return;
     }
     loadDashboard();
-  }, [isOffline, offlineQueue.length, user]);
+    const counter=loadId.current;
+    return ()=>{counter.sequence++;};
+  }, [loadDashboard, user]);
 
   // Auto-reload orders & enquiries when Navbar detects a new inbound notification
   useEffect(() => {
     const onNewOrder = () => { if (!isOffline && user) loadDashboard(); };
     window.addEventListener('artisan_notification_refresh', onNewOrder);
     return () => window.removeEventListener('artisan_notification_refresh', onNewOrder);
-  }, [isOffline, user]);
+  }, [isOffline, user, loadDashboard]);
 
   const showNotification = (msg) => {
     setNotification(msg);
@@ -303,7 +266,7 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
       const created = await createProduct(formData);
       showNotification(`Added "${created.title}" to your catalog!`);
       await loadDashboard();
-    } catch (err) {
+    } catch {
       queueProductDraft(formData);
       showNotification(`Network error. Safely queued "${formData.title}" to offline storage.`);
       await loadDashboard();
@@ -352,16 +315,17 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
     setDetailModalOpen(true);
   };
 
-  const handleCopilotAction = (insight) => {
-    if (insight?.product_id) {
-      const target = products.find((p) => p.id === insight.product_id);
-      if (target) {
-        setSelectedProduct(target);
-        setDetailModalOpen(true);
-        return;
-      }
+  const handlePublishChannel = async (channel) => {
+    if (!channelProduct || publishingChannel) return;
+    setPublishingChannel(channel);
+    try {
+      const res=await publishToChannel(Number(channelProduct),channel);
+      showNotification(res.notice||res.message||res.status);
+    } catch(err) {
+      notify.error(err.message||'Could not check the sales channel.');
+    } finally {
+      setPublishingChannel(null);
     }
-    setIsCreateOpen(true);
   };
 
   if (!user) {
@@ -436,9 +400,7 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
   }
 
   const myProducts = products.filter((p) => !p.seller_id || p.seller_id === user?.id || user?.role === 'ADMIN');
-  const totalUnits = myProducts.reduce((sum, p) => sum + (p.stock || 0), 0);
   const totalCatalogValue = myProducts.reduce((sum, p) => sum + ((p.price || 0) * (p.stock || 0)), 0);
-  const topDemandCategory = demands && demands.length > 0 ? demands[0] : null;
 
   return (
     <div className="space-y-6 pb-28 md:pb-12">
@@ -450,7 +412,8 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
         </div>
       )}
 
-      {/* Dedicated Seller Studio Portal Top Header with Shifted Navigation Tabs */}
+      {phone ? <PhoneStudio user={user} tab={activeTab} go={handleTabClick} open={setIsAIOpen}
+        language={language} changeLanguage={()=>setIsSelectingLanguage(true)} logout={handleSignOut}/> : (
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-2">
         {/* Left: Brand & Portal Badge */}
         <div className="flex items-center space-x-3 shrink-0">
@@ -547,8 +510,9 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
         </div>
       </div>
 
+      )}
       {/* SECTION 1: DASHBOARD */}
-      {activeTab === 'DASHBOARD' && (
+      {!phone && activeTab === 'DASHBOARD' && (
         <div className="space-y-6">
           {/* Welcome Banner */}
           <div className="bg-[#FAF7F2] rounded-2xl p-6 sm:p-8 border border-[#E8E2D9] shadow-xs space-y-4">
@@ -916,6 +880,13 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <label className="md:col-span-3 font-semibold">Published product
+              <select className="block bg-white border border-stone-200 rounded-xl p-3 mt-2 w-full text-base"
+                value={channelProduct} onChange={event=>setChannelProduct(event.target.value)}>
+                <option value="">Choose your product</option>
+                {myProducts.filter(p=>p.status==='PUBLISHED').map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
+              </select>
+            </label>
             {channels.map((chan) => (
               <div key={chan.id} className="p-4 rounded-xl border border-[#EADFCF] bg-[#FAF7F2] space-y-3">
                 <div className="flex items-center justify-between">
@@ -928,11 +899,11 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => handlePublishChannel(myProducts[0]?.id || 1, chan.id)}
-                    disabled={publishingChannel === chan.id || myProducts.length === 0}
+                    onClick={() => handlePublishChannel(chan.id)}
+                    disabled={!!publishingChannel || !myProducts.some(p=>String(p.id)===channelProduct && p.status==='PUBLISHED')}
                     className="w-full py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition-colors cursor-pointer"
                   >
-                    {publishingChannel === chan.id ? 'Publishing...' : `Publish Craft to ${chan.name}`}
+                    {publishingChannel === chan.id ? 'Checking…' : chan.id==='ONDC' ? 'Check ONDC eligibility' : chan.is_mock ? 'Run sandbox check' : 'Check marketplace status'}
                   </button>
                 </div>
               </div>
@@ -1212,7 +1183,7 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
 
 
       {/* Business & Sales Analytics on Dashboard */}
-      {activeTab === 'DASHBOARD' && (
+      {((!phone && activeTab === 'DASHBOARD') || activeTab === 'ANALYTICS') && (
 
         <div className="space-y-6">
           {/* Key Performance Indicators Grid */}
@@ -1447,7 +1418,9 @@ export default function SellView({ user, onOpenAuth, onSwitchMode, onAuthChange,
 
       {/* AI Voice Catalog Studio Modal */}
       <AICatalogStudioModal
-        isOpen={isAIOpen}
+        key={String(isAIOpen)}
+        mode={isAIOpen === 'ask' ? 'ask' : 'sell'}
+        isOpen={Boolean(isAIOpen)}
         onClose={() => setIsAIOpen(false)}
         onPublished={async (msg) => {
           showNotification(msg);

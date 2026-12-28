@@ -1,18 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-function resolveRouteMode(hashOrPath) {
-  const route = (hashOrPath || '').toLowerCase().replace('#', '');
-  if (route.includes('privacy')) return 'PRIVACY';
-  if (route.includes('terms')) return 'TERMS';
-  if (route.includes('refund') || route.includes('cancellation')) return 'REFUND';
-  if (route.includes('contact') || route.includes('support')) return 'CONTACT';
-  if (route.includes('become-artisan') || route.includes('seller-onboarding') || route.includes('artisan-guide')) return 'BECOME_ARTISAN';
-  if (route.includes('story')) return 'STORY';
-  if (route.includes('artisans')) return 'ARTISANS';
-  if (route.includes('collections')) return 'COLLECTIONS';
-  return 'HOME';
-}
+import { resolveRouteMode, workspace, studioTab } from '../src/utils/routes.js';
+
+test('public product links open the marketplace and admin has a login URL', () => {
+  assert.equal(resolveRouteMode('#craft-27'), 'BUY');
+  assert.equal(resolveRouteMode('#craft-map'), 'CRAFT_MAP');
+  assert.equal(resolveRouteMode('/admin'), 'ADMIN');
+  assert.equal(workspace('ADMIN','BUYER'),'BUY');
+  assert.equal(workspace('BUY','ARTISAN'),'SELL');
+  assert.equal(workspace('ORDERS','BUYER'),'ORDERS');
+  assert.equal(workspace('PROFILE',null),'HOME');
+});
+
+test('recognised seller sections survive a refresh', () => {
+  assert.equal(studioTab('#studio/channels'),'CHANNELS');
+  assert.equal(resolveRouteMode('#studio/profile'),'SELL');
+  assert.equal(studioTab('#studio/other'),'DASHBOARD');
+  assert.equal(studioTab('#studio/orders'),'ORDERS');
+});
 
 test('resolveRouteMode maps legal and support hash routes accurately', () => {
   assert.equal(resolveRouteMode('#terms'), 'TERMS');

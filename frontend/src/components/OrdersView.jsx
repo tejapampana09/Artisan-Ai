@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
-  Package, ShoppingBag, Store, CheckCircle2, Clock, Truck, RefreshCw, 
-  ExternalLink, ChevronRight, AlertCircle, MapPin
+  Package, ShoppingBag, Store, RefreshCw,
+  MapPin
 } from 'lucide-react';
 import { getOrders, updateOrderStatus } from '../api/index.js';
 import { useNotification } from '../context/NotificationContext';
@@ -23,7 +23,7 @@ const getStepIndex = (status) => {
   }
 };
 
-export default function OrdersView({ user, onSelectMode, onOpenAuth }) {
+export default function OrdersView({ user, onSelectMode }) {
   const notify = useNotification();
   const [orderSubTab, setOrderSubTab] = useState('PURCHASES'); // 'PURCHASES' | 'SALES'
   const [buyerOrders, setBuyerOrders] = useState([]);

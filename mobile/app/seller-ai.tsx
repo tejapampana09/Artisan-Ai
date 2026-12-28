@@ -11,7 +11,8 @@ import {
   TextInput,
   Linking
 } from "react-native";
-import { router } from "expo-router";
+import StudioConversation from "../src/StudioConversation";
+import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import {
@@ -146,6 +147,8 @@ const QNA_QUESTIONS = [
 export default function SellerAICatalogStudio() {
   useRoleGuard("seller");
   // Main workflow steps: 'INPUT' (1) -> 'PROCESSING' (2) -> 'REVIEW' (3)
+  const params = useLocalSearchParams<{talk?:string}>();
+  const [talk,setTalk] = useState(params.talk==="1");
   const [step, setStep] = useState<"INPUT" | "PROCESSING" | "REVIEW">("INPUT");
 
   // Input sub-steps: 'PHOTO' -> 'QNA' -> 'COSTS'
@@ -163,6 +166,8 @@ export default function SellerAICatalogStudio() {
   }, [appLanguage]);
 
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [extraPhotos,setExtraPhotos] = useState<string[]>([]);
+  const [photoBusy,setPhotoBusy] = useState(false);
   const [imagePreviewUri, setImagePreviewUri] = useState<string | null>(null);
   const [categoryHint, setCategoryHint] = useState("");
   const [qnaAnswers, setQnaAnswers] = useState({
@@ -206,7 +211,7 @@ export default function SellerAICatalogStudio() {
   const [editDescription, setEditDescription] = useState("");
   const [editDescriptionNative, setEditDescriptionNative] = useState("");
   const [editPrice, setEditPrice] = useState("");
-  const [editStock, setEditStock] = useState("5");
+  const [editStock, setEditStock] = useState("");
   const [publishing, setPublishing] = useState(false);
 
   // Cleanup audio player on unmount
@@ -220,35 +225,37 @@ export default function SellerAICatalogStudio() {
     };
   }, []);
 
-  // ─── Image Selection Handlers ───
-  const usePickedImage = async (asset: {
-    uri: string;
-    base64?: string | null;
-    mimeType?: string | null;
-  }) => {
-    try {
-      setImagePreviewUri(asset.uri);
-      // Keep the JSON request below the production proxy body limit.
-      const optimized = await ImageManipulator.manipulateAsync(
-        asset.uri,
-        [{ resize: { width: 900 } }],
-        {
-          compress: 0.45,
-          format: ImageManipulator.SaveFormat.JPEG,
-          base64: true
-        }
-      );
-      setImageUri(
-        imageAssetToApiSource({
-          uri: optimized.uri,
-          base64: optimized.base64,
-          mimeType: "image/jpeg"
-        })
-      );
-    } catch (error: any) {
-      Alert.alert("Photo Unavailable", error?.message || "Please choose the image again.");
-    }
-  };
+  // Bound both dimensions for portrait and landscape photos.
+  async function jpeg(asset:ImagePicker.ImagePickerAsset){
+    const optimized = await ImageManipulator.manipulateAsync(asset.uri,
+      Math.max(asset.width,asset.height)>900 ? [{resize:asset.width>asset.height?{width:900}:{height:900}}] : [],
+      {compress:0.55,format:ImageManipulator.SaveFormat.JPEG,base64:true});
+    const src=imageAssetToApiSource({...optimized,mimeType:"image/jpeg"});
+    if(src.length>750000)throw Error("Choose a smaller photo.");
+    return src;
+  }
+
+  async function usePickedImage(asset:ImagePicker.ImagePickerAsset){
+    setPhotoBusy(true);
+    try{
+      const source=await jpeg(asset);
+      setImageUri(source); setImagePreviewUri(asset.uri); setEnhancedImageUri(null);
+    }catch{Alert.alert("Photo unavailable","Please try a smaller photo.");}
+    finally{setPhotoBusy(false);}
+  }
+
+  async function addPhotos(){
+    if(photoBusy||extraPhotos.length>=3)return;
+    setPhotoBusy(true);
+    try{
+      const res=await ImagePicker.launchImageLibraryAsync({mediaTypes:["images"],allowsMultipleSelection:true,selectionLimit:3-extraPhotos.length});
+      if(!res.canceled){
+        const images=await Promise.all(res.assets.slice(0,3-extraPhotos.length).map(jpeg));
+        setExtraPhotos(prev=>[...prev,...images].slice(0,3));
+      }
+    }catch{Alert.alert("Photo unavailable","Please try smaller photos.");}
+    finally{setPhotoBusy(false);}
+  }
 
   const pickImage = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -274,6 +281,7 @@ export default function SellerAICatalogStudio() {
 
   const handleSelectSampleCraft = (sample: typeof SAMPLE_PHOTOS[0]) => {
     setImageUri(sample.url);
+    setExtraPhotos([]); setEnhancedImageUri(null);
     setImagePreviewUri(sample.url);
     setCategoryHint(sample.category);
 
@@ -288,6 +296,25 @@ export default function SellerAICatalogStudio() {
 
   // ─── Native Speech-to-Text Recognition ───
   const [isRecognizing, setIsRecognizing] = useState(false);
+
+  useEffect(() => {
+    if (talk || step!=="INPUT" || inputSubStep!=="QNA") return;
+    try {
+      const engine = require("expo-speech-recognition").ExpoSpeechRecognitionModule;
+      const key = QNA_QUESTIONS[activeQnaIndex].id;
+      const result = engine.addListener("result", (event: any) => {
+        const text = event.results?.[0]?.transcript?.trim();
+        if (text && event.isFinal) setQnaAnswers(prev => ({...prev,[key]:text}));
+      });
+      const end = engine.addListener("end", () => setIsRecognizing(false));
+      const error = engine.addListener("error", () => setIsRecognizing(false));
+      return () => {
+        result.remove(); end.remove(); error.remove();
+        engine.abort();
+        setIsRecognizing(false);
+      };
+    } catch { /* Keyboard input stays available without the native voice module. */ }
+  },[talk, activeQnaIndex, step, inputSubStep]);
 
   const handleToggleSpeech = async () => {
     try {
@@ -377,6 +404,7 @@ export default function SellerAICatalogStudio() {
 
   // ─── RUN AI GENERATION (Exact payload sent by Web) ───
   const handleRunAIGeneration = async () => {
+    if (photoBusy) return;
     if (!imageUri && !qnaAnswers.q1_title.trim() && !qnaAnswers.q3_story.trim()) {
       return Alert.alert(
         "Craft Details Needed",
@@ -459,7 +487,7 @@ export default function SellerAICatalogStudio() {
         res.price_recommendation?.recommended_price ??
         res.market_summary?.median_price ??
         res.market_summary?.min_price;
-      setEditPrice(rawPrice && Number(rawPrice) > 0 ? String(Math.round(Number(rawPrice))) : "");
+      setEditPrice(targetPrice > 0 ? String(targetPrice) : rawPrice && Number(rawPrice) > 0 ? String(Math.round(Number(rawPrice))) : "");
 
       setStep("REVIEW");
     } catch (err: any) {
@@ -499,6 +527,9 @@ export default function SellerAICatalogStudio() {
       return Alert.alert("Price Required", "Please enter a valid selling price.");
     }
 
+    if (!/^\d{1,6}$/.test(editStock)) {
+      return Alert.alert("Stock required", "Enter the number available, including zero.");
+    }
     setPublishing(true);
     const submissionPayload: Record<string, unknown> = {
       draft_token: aiDraft.draft_token,
@@ -523,14 +554,15 @@ export default function SellerAICatalogStudio() {
         }
       }),
       price: parseFloat(editPrice),
-      stock: parseInt(editStock, 10) || 5,
+      stock: Number(editStock),
       material_cost: parseFloat(materialCost) || 0,
       labour_cost: parseFloat(labourCost) || 0,
       packaging_cost: parseFloat(packagingCost) || 0,
       other_cost: parseFloat(otherCost) || 0,
       image_url: imageUri || undefined,
       enhanced_image_url: enhancedImageUri || undefined,
-      status: "PUBLISHED"
+      secondary_images:extraPhotos,
+      status: "PENDING_APPROVAL"
     };
 
     try {
@@ -564,6 +596,26 @@ export default function SellerAICatalogStudio() {
         roleBadge="ARTISAN"
       />
 
+      {talk && <StudioConversation
+        language={selectedLang} photo={imageUri?.startsWith("data:image/jpeg;")?imageUri:null}
+        initial={{
+          title:qnaAnswers.q1_title, materials:qnaAnswers.q2_materials, story:qnaAnswers.q3_story,
+          stock:editStock||null, material:materialCost||null, labour:labourCost||null,
+          packaging:packagingCost||null, other:otherCost||null, price:targetSellingPrice||null
+        }}
+        close={()=>setTalk(false)}
+        apply={draft=>{
+          const value = (key:string) => String(draft[key]??"");
+          setQnaAnswers({q1_title:value("title"),q2_materials:value("materials"),q3_story:value("story")});
+          setMaterialCost(value("material")); setLabourCost(value("labour")); setPackagingCost(value("packaging"));
+          setOtherCost(value("other")); setTargetSellingPrice(value("price")); setEditStock(value("stock"));
+          setInputSubStep(value("title")||imageUri ? "COSTS":"PHOTO"); setTalk(false);
+        }}
+      />}
+      {step==="INPUT" && <Pressable style={{padding:16,marginHorizontal:16,backgroundColor:"#7f361a",borderRadius:20}}
+        onPress={()=>{audioPlayerRef.current?.pause();setTalk(true);}}>
+        <Text style={{color:"#fff",textAlign:"center",fontSize:17,fontWeight:"600"}}>{selectedLang==="te"?"AI ని అడగండి":"Ask AI"}</Text>
+      </Pressable>}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Step Indicator Header (Exact match to Web 3-Step Flow) */}
         <View style={styles.stepIndicatorRow}>
@@ -671,6 +723,18 @@ export default function SellerAICatalogStudio() {
                   )}
                 </View>
 
+                {imagePreviewUri && <View style={{gap:10,marginVertical:12}}>
+                  <View style={{flexDirection:"row",gap:10}}>
+                    {extraPhotos.map((uri,i)=><Pressable key={i} disabled={photoBusy} accessibilityLabel={"Remove photo "+(i+2)}
+                      onPress={()=>setExtraPhotos(prev=>prev.filter((_,n)=>n!==i))}>
+                      <Image source={{uri}} style={{width:76,height:76,borderRadius:14}}/>
+                      <Ionicons name="close-circle" size={24} color="#fff" style={{position:"absolute",top:1,right:1,backgroundColor:"#432114",borderRadius:14}}/>
+                    </Pressable>)}
+                  </View>
+                  {photoBusy?<ActivityIndicator/>:extraPhotos.length<3&&<Pressable onPress={addPhotos} style={{padding:10}}>
+                    <Text style={{fontWeight:"600",color:"#7f361a"}}>+ {selectedLang==="te"?"ఫోటోలు జోడించండి":"Add photos"} ({extraPhotos.length+1}/4)</Text>
+                  </Pressable>}
+                </View>}
                 {imagePreviewUri ? (
                   <PrimaryButton
                     title="Instant Photo Catalog ✨"

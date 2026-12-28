@@ -29,6 +29,10 @@ import { useRoleGuard } from "../src/authGuard";
 export default function SellerDashboard() {
   useRoleGuard("seller");
   const { language, t } = useI18n();
+  const [more, setMore] = useState(false);
+  const [earnings, setEarnings] = useState(false);
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof api.studioSummary>> | null>(null);
+  const tr = (en:string, te:string) => language === "te" ? te : en;
   const [langModalVisible, setLangModalVisible] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [dashboard, setDashboard] = useState<any>(null);
@@ -55,15 +59,17 @@ export default function SellerDashboard() {
         return;
       }
 
-      const [dash, read, opps, ords] = await Promise.all([
+      const [dash, read, opps, ords, totals] = await Promise.all([
         api.sellerDashboard().catch(() => null),
         api.sellerReadiness().catch(() => null),
         api.sellerOpportunities().catch(() => null),
-        api.orders("seller").catch(() => [])
+        api.orders("seller").catch(() => []),
+        api.studioSummary().catch(() => null)
       ]);
 
       setUser(sess.user);
       setDashboard(dash);
+      setSummary(totals);
       setReadiness(read);
       setOpportunities(opps);
       setOrders(ords || []);
@@ -200,6 +206,42 @@ export default function SellerDashboard() {
         <ErrorState message={errorMessage} onRetry={loadData} />
       ) : (
         <>
+          <Pressable style={styles.chatCard} onPress={() => router.push({pathname:"/seller-ai", params:{talk:"1"}})}>
+            <Ionicons name="mic-outline" size={28} color="white"/>
+            <Text style={styles.chatTitle}>{tr("Ask AI","AI ని అడగండి")}</Text>
+            <Text style={{color:"#fff4ea"}}>{tr("Talk about your craft, prices or orders.","మీ వస్తువు, ధర, ఆర్డర్ల గురించి మాట్లాడండి.")}</Text>
+          </Pressable>
+          <View style={styles.shortcuts}>
+            {([
+              ["camera-outline",tr("Sell product","వస్తువు అమ్మండి"),()=>router.push("/seller-ai")],
+              ["bag-handle-outline",tr("My orders","నా ఆర్డర్లు"),()=>router.push("/seller-orders")],
+              ["cube-outline",tr("My products","నా వస్తువులు"),()=>router.push("/seller-products")],
+              ["wallet-outline",tr("My earnings","నా ఆదాయం"),()=>setEarnings(v=>!v)]
+            ] as const).map(([icon,label,action])=>(
+              <Pressable key={label} style={styles.shortcut} onPress={action}>
+                <Ionicons name={icon} size={25} color="#92401f"/>
+                <Text style={styles.shortLabel}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {earnings && <View style={styles.earnings}>
+            {!summary ? <Text>{tr("Pull to refresh sales.","అమ్మకాల కోసం రిఫ్రెష్ చేయండి.")}</Text> : <>
+              <Text style={styles.shortLabel}>{tr("Delivered sales","డెలివరీ అయిన అమ్మకాలు")} · ₹{Number(summary.sales).toLocaleString("en-IN")}</Text>
+              <Text>{tr("Open orders","పూర్తి కావాల్సినవి")} · {summary.open_orders}</Text>
+              <Text>{tr("Delivered","డెలివరీ అయినవి")} · {summary.delivered}</Text>
+              <Text>{tr("Estimated profit","అంచనా లాభం")} · {summary.estimated_profit==null ? tr("Missing costs","ఖర్చులు తెలియవు") : "₹"+Number(summary.estimated_profit).toLocaleString("en-IN")}</Text>
+              <Text>{tr("Uses current costs, before fees. Refunds excluded.","ప్రస్తుత ఖర్చులతో, ఫీజులకు ముందు. రిఫండ్లు మినహాయించాం.")}</Text>
+            </>}
+          </View>}
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}>
+            <Pressable style={{paddingVertical:16}} onPress={()=>setMore(v=>!v)}>
+              <Text style={styles.shortLabel}>{more?tr("Hide tools","దాచు"):tr("More studio tools","ఇతర సదుపాయాలు")}</Text>
+            </Pressable>
+            <Pressable accessibilityLabel="Sign out" hitSlop={10} onPress={()=>setSignOutModalVisible(true)}>
+              <Ionicons name="log-out-outline" size={23} color="#92401f"/>
+            </Pressable>
+          </View>
+          {more && <>
           {/* Studio Revenue & Growth Card */}
           <View style={styles.revenueCard}>
             <View style={styles.revenueTopRow}>
@@ -468,6 +510,7 @@ export default function SellerDashboard() {
               ))}
             </View>
           )}
+          </>}
         </>
       )}
 
@@ -514,6 +557,12 @@ export default function SellerDashboard() {
 }
 
 const styles = StyleSheet.create({
+  chatCard:{backgroundColor:"#78391f",borderRadius:26,padding:24,gap:8,marginBottom:15},
+  chatTitle:{fontWeight:"700",fontSize:26,color:"white"},
+  shortcuts:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",rowGap:12},
+  shortcut:{width:"48%",backgroundColor:"#ffffffed",borderRadius:22,borderWidth:1,borderColor:"#eadbcc",padding:17,gap:14,minHeight:108},
+  shortLabel:{fontWeight:"600",fontSize:16,color:"#392014"},
+  earnings:{backgroundColor:"white",marginVertical:12,borderRadius:20,padding:18,gap:9},
   container: {
     paddingHorizontal: 16,
     paddingTop: 8,

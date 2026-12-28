@@ -35,6 +35,8 @@ export default function ProductDetail() {
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [similarProducts, setSimilarProducts] = useState<any[]>([]);
+  const [photoIndex,setPhotoIndex] = useState(0);
+  useEffect(()=>setPhotoIndex(0),[id]);
   const [quantity, setQuantity] = useState(1);
   const [isSaved, setIsSaved] = useState(false);
   const [addedToast, setAddedToast] = useState(false);
@@ -345,7 +347,9 @@ export default function ProductDetail() {
     );
   }
 
-  const imageUrl = product.enhanced_image_url || product.image_url;
+  const gallery:string[] = [product.enhanced_image_url || product.image_url,
+    ...(Array.isArray(product.secondary_images)?product.secondary_images:[])].filter(Boolean);
+  const imageUrl = gallery[photoIndex]||gallery[0];
   const mrp = Math.round((Number(product.price) || 0) * 1.25);
 
   return (
@@ -443,6 +447,11 @@ export default function ProductDetail() {
             </Text>
           </View>
         </View>
+        {gallery.length>1 && <View style={{flexDirection:"row",justifyContent:"center",gap:10,marginVertical:14}}>
+          {gallery.map((src,i)=><Pressable key={i} accessibilityLabel={"Photo "+(i+1)} onPress={()=>setPhotoIndex(i)}>
+            <Image source={{uri:src}} style={{height:58,width:58,borderRadius:13,borderColor:"#853617",borderWidth:i===photoIndex?2:0}}/>
+          </Pressable>)}
+        </View>}
 
         {/* Content Body */}
         <View style={styles.body}>

@@ -13,7 +13,7 @@ from backend.app.models import (
     Product, User, Event, Review,
     Order, Payment, PricingDecision, Enquiry
 )
-from backend.app.schemas import ProductCreate, ProductUpdate, ProductResponse
+from backend.app.schemas import ProductCreate, ProductUpdate, ProductResponse, ProductDetailResponse
 from backend.app.services.auth import require_artisan, require_admin, get_optional_current_user
 from backend.app.services.audit import record_audit_log
 
@@ -118,7 +118,7 @@ def list_products(
         )
     return query.order_by(Product.id.desc()).all()
 
-@router.get("/{product_id}", response_model=ProductResponse)
+@router.get("/{product_id}", response_model=ProductDetailResponse)
 def get_product(
     product_id: int, 
     db: Session = Depends(get_db),
@@ -350,8 +350,8 @@ def domain_list_public_products(
 ):
     return list_products(category=category, status=None, seller_id=None, search=search, min_price=min_price, max_price=max_price, db=db, current_user=None)
 
-@public_products_router.get("/{product_id}", response_model=ProductResponse)
-@marketplace_products_router.get("/{product_id}", response_model=ProductResponse)
+@public_products_router.get("/{product_id}", response_model=ProductDetailResponse)
+@marketplace_products_router.get("/{product_id}", response_model=ProductDetailResponse)
 def domain_get_public_product(product_id: int, db: Session = Depends(get_db)):
     return get_product(product_id=product_id, db=db, current_user=None)
 
@@ -407,7 +407,7 @@ def domain_admin_list_products(
 ):
     return list_products(status=status, seller_id=seller_id, db=db, current_user=current_admin)
 
-@admin_products_router.get("/{product_id}", response_model=ProductResponse)
+@admin_products_router.get("/{product_id}", response_model=ProductDetailResponse)
 def domain_admin_get_product(
     product_id: int,
     db: Session = Depends(get_db),

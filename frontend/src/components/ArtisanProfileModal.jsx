@@ -15,7 +15,7 @@ export default function ArtisanProfileModal({ artisanId, isOpen, onClose, curren
   });
   const { addNotification } = useNotification();
 
-  const fetchProfile = async () => {
+  const fetchProfile = React.useCallback(async () => {
     setLoading(true);
     try {
       const data = await getArtisanProfile(artisanId);
@@ -31,13 +31,13 @@ export default function ArtisanProfileModal({ artisanId, isOpen, onClose, curren
     } finally {
       setLoading(false);
     }
-  };
+  }, [artisanId]);
 
   useEffect(() => {
     if (isOpen && artisanId) {
       fetchProfile();
     }
-  }, [isOpen, artisanId]);
+  }, [isOpen, artisanId, fetchProfile]);
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -56,7 +56,7 @@ export default function ArtisanProfileModal({ artisanId, isOpen, onClose, curren
   const isSelf = currentUser && profile && currentUser.id === profile.id;
 
   return (
-    <div className="fixed inset-0 z-60 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[125] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-[#EADFCF] relative overflow-hidden max-h-[90vh] flex flex-col">
         {/* Top Decorative Banner */}
         <div className="h-24 -mx-6 -mt-6 bg-gradient-to-r from-amber-800 via-orange-700 to-amber-900 p-4 flex justify-between items-start shrink-0">
@@ -82,7 +82,10 @@ export default function ArtisanProfileModal({ artisanId, isOpen, onClose, curren
               <div className="flex items-end justify-between">
                 <div className="flex items-end space-x-3 sm:space-x-4">
                   <img
-                    src={profile.avatar_url}
+                    src={profile.avatar_url || '/clean-logo-mark.png'}
+                    onError={event => {
+                      if (!event.currentTarget.src.endsWith('/clean-logo-mark.png')) event.currentTarget.src = '/clean-logo-mark.png';
+                    }}
                     alt={profile.name}
                     className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-4 border-white shadow-xl bg-amber-50 object-cover"
                   />

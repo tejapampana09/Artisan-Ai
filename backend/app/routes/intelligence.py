@@ -133,7 +133,7 @@ def get_seller_dashboard(
         if order_status in status_counts:
             status_counts[order_status] += 1
 
-        if order_status != "CANCELLED":
+        if order_status == "DELIVERED" and ord.payment_status != "REFUNDED":
             total_price = _as_float(cast(Any, ord.total_price), 0.0)
             quantity = _as_int(cast(Any, ord.quantity), 0)
             total_revenue += total_price
@@ -212,7 +212,7 @@ def export_seller_analytics_csv(
         sales_map: Dict[int, Dict[str, float]] = {}
         for ord in orders:
             order_status = _as_str(ord.status, "CONFIRMED").upper()
-            if order_status != "CANCELLED":
+            if order_status == "DELIVERED" and ord.payment_status != "REFUNDED":
                 product_id = _as_int(cast(Any, ord.product_id), 0)
                 if product_id not in sales_map:
                     sales_map[product_id] = {"units": 0.0, "revenue": 0.0}

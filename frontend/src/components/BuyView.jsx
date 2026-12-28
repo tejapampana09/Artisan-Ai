@@ -1,11 +1,13 @@
+import PhotoMatch from './PhotoMatch';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, ShoppingBag, Heart, Filter, Flame, Share2 } from 'lucide-react';
+import { ShoppingBag, Heart, Flame, Share2 } from 'lucide-react';
 import BuyerProductModal from './BuyerProductModal';
 import BuyerOrderModal from './BuyerOrderModal';
 import BuyerAssistantModal from './BuyerAssistantModal';
 import ShareProductModal from './ShareProductModal';
 import RecentlyViewedSection from './RecentlyViewedSection';
-import { ProductCardSkeleton, TrendingCardSkeleton } from './SkeletonLoader';
+import { ProductCardSkeleton, } from './SkeletonLoader';
 import { getProducts, getTrendingProducts, recordEvent } from '../api/index.js';
 import { getSavedProductIds, saveProductId, removeSavedProductId, getCachedProducts, setCachedProducts } from '../services/offlineSync';
 import { addRecentlyViewedProduct } from '../services/recentlyViewed';
@@ -37,82 +39,68 @@ export default function BuyView({
   user, 
   onOpenAuth, 
   searchQuery: externalSearchQuery = '', 
-  onSearchChange,
   initialSelectedProduct,
   onClearInitialSelectedProduct
 }) {
   const { language, t, getCategoryTranslation } = useLanguage();
+  const phone = usePhoneLayout();
   const [products, setProducts] = useState(() => {
     const cached = getCachedProducts(user?.id);
     return cached && cached.length > 0 ? cached : [];
   });
   const [trending, setTrending] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All Crafts');
-  const [searchQuery, setSearchQuery] = useState(externalSearchQuery || '');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
+  const searchQuery=externalSearchQuery.trim();
   const [savedProductIds, setSavedProductIds] = useState(() => new Set(getSavedProductIds(user?.id)));
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [shareProduct, setShareProduct] = useState(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [orderModal, setOrderModal] = useState({ isOpen: false, product: null, mode: 'ORDER' });
-  const [tickerTrigger, setTickerTrigger] = useState(0);
   const [notification, setNotification] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // Search debounce ref
-  const searchTimeoutRef = useRef(null);
-
-  const loadMarketplace = async (overrideParams = {}) => {
+  const requestId = useRef({sequence:0});
+  const userId = user?.id;
+  const loadMarketplace = React.useCallback(async () => {
+    const id=++requestId.current.sequence;
     setLoading(true);
+    const params={status:'PUBLISHED'};
+    if(selectedCategory!=='All Crafts') params.category=selectedCategory;
+    if(searchQuery) params.search=searchQuery;
     try {
-
-      const activeSearch = overrideParams.search !== undefined ? overrideParams.search : (externalSearchQuery || searchQuery);
-      const params = { status: 'PUBLISHED', ...overrideParams };
-      if (selectedCategory !== 'All Crafts') params.category = selectedCategory;
-      if (activeSearch && activeSearch.trim()) params.search = activeSearch.trim();
-      if (minPrice) params.min_price = minPrice;
-      if (maxPrice) params.max_price = maxPrice;
-
-      const [allProds, trendProds] = await Promise.all([
-        getProducts(params),
-        getTrendingProducts()
-      ]);
-      setProducts(allProds);
-      setTrending(trendProds);
-      setCachedProducts(allProds, user?.id);
-
-      // Deep link support for shared crafts: #craft-123
-      if (typeof window !== 'undefined' && window.location.hash.startsWith('#craft-')) {
-        const craftId = parseInt(window.location.hash.replace('#craft-', ''), 10);
-        if (craftId) {
-          const matched = (allProds || []).find(p => p.id === craftId);
-          if (matched) {
-            setSelectedProduct(matched);
-            setIsDetailOpen(true);
-          }
-        }
-      }
-    } catch (err) {
-      console.error('Marketplace load error, using cached products:', err);
-      const cached = getCachedProducts(user?.id);
-      if (cached && cached.length > 0) {
-        setProducts(cached);
-      }
+      const [items,trend]=await Promise.all([getProducts(params),getTrendingProducts().catch(()=>[])]);
+      if(id!==requestId.current.sequence)return;
+      setProducts(items);setTrending(trend);
+      if(!searchQuery && !params.category)setCachedProducts(items,userId);
+    } catch {
+      if(id!==requestId.current.sequence)return;
+      const cached=getCachedProducts(userId);
+      setProducts(cached.filter(p=>(!params.category||p.category===params.category)&&
+        [p.title,p.category,p.materials].join(' ').toLowerCase().includes(searchQuery.toLowerCase())));
+      setTrending([]);
     } finally {
-      setLoading(false);
+      if(id===requestId.current.sequence)setLoading(false);
     }
-  };
+  },[searchQuery,selectedCategory,userId]);
 
-  // Sync internal searchQuery when externalSearchQuery prop changes
-  useEffect(() => {
-    if (externalSearchQuery !== searchQuery) {
-      setSearchQuery(externalSearchQuery);
-      loadMarketplace({ search: externalSearchQuery.trim() || undefined });
-    }
-  }, [externalSearchQuery]);
+  useEffect(()=>{
+    loadMarketplace();
+    const counter=requestId.current;
+    return ()=>{counter.sequence++;};
+  },[loadMarketplace]);
+
+  useEffect(()=>{
+    const openShared=()=>{
+      const id=Number(window.location.hash.match(/^#craft-(\d+)$/)?.[1]);
+      if(!id)return;
+      const found=products.find(p=>p.id===id);
+      if(found){setSelectedProduct(found);setIsDetailOpen(true);}
+    };
+    openShared();
+    window.addEventListener('hashchange',openShared);
+    return ()=>window.removeEventListener('hashchange',openShared);
+  },[products]);
 
   // Open detail modal if initialSelectedProduct is passed from Navbar search or Craft Map
   useEffect(() => {
@@ -124,42 +112,11 @@ export default function BuyView({
         onClearInitialSelectedProduct();
       }
     }
-  }, [initialSelectedProduct, products]);
-
-  useEffect(() => {
-    loadMarketplace();
-  }, [selectedCategory, minPrice, maxPrice]);
-
-  const triggerEventRefresh = () => {
-    setTickerTrigger((prev) => prev + 1);
-  };
+  }, [initialSelectedProduct, products, onClearInitialSelectedProduct]);
 
   const showNotification = (msg) => {
     setNotification(msg);
     setTimeout(() => setNotification(''), 4000);
-    triggerEventRefresh();
-  };
-
-  // Handle Search & Record SEARCH Event
-  const handleSearchChange = (val) => {
-    setSearchQuery(val);
-    if (onSearchChange) onSearchChange(val);
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-
-    if (val.trim().length >= 2 || val.trim().length === 0) {
-      searchTimeoutRef.current = setTimeout(async () => {
-        loadMarketplace({ search: val.trim() || undefined });
-        if (val.trim()) {
-          await recordEvent({
-            event_type: 'SEARCH',
-            query: val.trim(),
-            category: selectedCategory !== 'All Crafts' ? selectedCategory : null,
-            metadata_info: `Buyer searched for "${val.trim()}"`
-          });
-          triggerEventRefresh();
-        }
-      }, 500);
-    }
   };
 
   // Handle Category Filter
@@ -172,7 +129,6 @@ export default function BuyView({
         query: `Browse category: ${cat}`,
         metadata_info: `Category filter: ${cat}`
       });
-      triggerEventRefresh();
     }
   };
 
@@ -193,7 +149,6 @@ export default function BuyView({
         metadata_info: `Saved "${product.title}" to wishlist`
       });
       showNotification(`Saved "${product.title}" to your wishlist! (SAVE event recorded)`);
-      triggerEventRefresh();
     }
     setSavedProductIds(updated);
   };
@@ -221,6 +176,9 @@ export default function BuyView({
           </p>
         </div>
 
+        {phone && <PhotoMatch products={products} language={language}
+          open={p=>{setSelectedProduct(p);setIsDetailOpen(true);}}/>}
+
         {/* Category Filter Pills with Craft Icons */}
         <div className="flex items-center space-x-2 overflow-x-auto pb-1 no-scrollbar">
           {CATEGORIES.map((cat) => {
@@ -245,7 +203,7 @@ export default function BuyView({
       </div>
 
       {/* Trending Products Carousel */}
-      {trending.length > 0 && selectedCategory === 'All Crafts' && !searchQuery && !minPrice && !maxPrice && (
+      {trending.length > 0 && selectedCategory === 'All Crafts' && !searchQuery && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#1C1C1C] flex items-center space-x-1.5">
@@ -262,7 +220,6 @@ export default function BuyView({
                 onClick={() => {
                   setSelectedProduct(p);
                   setIsDetailOpen(true);
-                  triggerEventRefresh();
                 }}
                 className="bg-white p-2.5 rounded-xl border border-[#E8E2D9] hover:border-[#A6533B] transition-all cursor-pointer shadow-xs group"
               >
@@ -320,7 +277,6 @@ export default function BuyView({
                     if (typeof window !== 'undefined') {
                       window.location.hash = `#craft-${p.id}`;
                     }
-                    triggerEventRefresh();
                   }}
                 >
                   <div>
@@ -449,7 +405,10 @@ export default function BuyView({
       <BuyerProductModal
         product={selectedProduct}
         isOpen={isDetailOpen}
-        onClose={() => setIsDetailOpen(false)}
+        onClose={() => {
+          setIsDetailOpen(false);
+          if(location.hash.startsWith('#craft-')) window.history.replaceState(null,'','#shop');
+        }}
         isSaved={selectedProduct ? savedProductIds.has(selectedProduct.id) : false}
         onToggleSave={handleToggleSave}
         user={user}
@@ -483,7 +442,6 @@ export default function BuyView({
         onSuccess={(msg) => {
           showNotification(msg);
           loadMarketplace();
-          triggerEventRefresh();
         }}
       />
 

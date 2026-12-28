@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Clock, ChevronLeft, ChevronRight, Trash2, ShoppingBag, X, Sparkles } from 'lucide-react';
+import { Clock, ChevronLeft, ChevronRight, Trash2, ShoppingBag, X, } from 'lucide-react';
 import { getRecentlyViewedProducts, removeRecentlyViewedProduct, clearRecentlyViewedProducts } from '../services/recentlyViewed';
 import { addToCart } from './CartView';
 import { useLanguage } from '../context/LanguageContext';
@@ -11,7 +11,7 @@ export default function RecentlyViewedSection({ onSelectProduct, currentProductI
   const scrollRef = useRef(null);
   const [recentItems, setRecentItems] = useState([]);
 
-  const refreshList = () => {
+  const refreshList = React.useCallback(() => {
     const list = getRecentlyViewedProducts();
     // Exclude currently viewed product and only show published crafts
     const filtered = list.filter((p) => {
@@ -20,7 +20,7 @@ export default function RecentlyViewedSection({ onSelectProduct, currentProductI
       return true;
     });
     setRecentItems(filtered);
-  };
+  }, [currentProductId]);
 
   useEffect(() => {
     refreshList();
@@ -33,7 +33,7 @@ export default function RecentlyViewedSection({ onSelectProduct, currentProductI
     return () => {
       window.removeEventListener('artisan_recently_viewed_changed', handleUpdate);
     };
-  }, [currentProductId]);
+  }, [refreshList]);
 
   const handleScroll = (direction) => {
     if (scrollRef.current) {

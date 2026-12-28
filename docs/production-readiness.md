@@ -28,31 +28,24 @@ This branch hardens the application for a COD-only release. It is not a live dep
 7. Configure an edge/WAF or shared-store rate limit for multiple workers/instances. The current application limiter is per process. Load/concurrency and penetration tests remain release work.
 8. Check Vercel and Render dashboard deploy settings: repository configuration alone does not prove existing hosting settings have changed. The deploy hook does not guarantee that an immediately healthy response belongs to the new revision; verify the deployed revision in Render.
 
-## Remaining non-blocking development findings
+## Local validation
 
-Frontend lint still reports existing unused-symbol and hook dependency warnings. They were not silenced globally. The test runtime reports a Starlette/httpx deprecation warning. Review hook warnings with component-level browser tests before broader refactors.
-
-## Validation commands
+Use Python 3.12 and Node 22 or 24. Install requirements-dev.txt for the tests. These checks do not use production credentials.
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python -m pytest backend/tests -q
+python full_system_audit.py
 npm --prefix frontend ci
+npm --prefix frontend audit
 npm --prefix frontend test
 npm --prefix frontend run lint
 npm --prefix frontend run build
 npm --prefix mobile ci --ignore-scripts
-cd mobile && npx tsc --noEmit
+npm --prefix mobile audit
+npm --prefix mobile test
+npm --prefix mobile run typecheck
+cd mobile && npx expo export --platform all
 ```
 
-Use staging database credentials, never the retired credential, for `python -m alembic upgrade head`. Take a backup before changing an existing database. Do not run a destructive downgrade as a rollback strategy.
-
-
-## Dependency follow-up (29 October 2026)
-
-- Frontend: upgraded the lockfile and Vite minimum to 8.3.5. `npm audit` reports zero known vulnerabilities.
-- Mobile: applied compatible package updates and aligned the Metro 0.83 family at 0.83.8 (removes its vulnerable image-size dependency). PostCSS is overridden to 8.5.32 because Expo 54 pins an older affected release. Android bundle export and TypeScript verification passed with these overrides. Keep the Metro family aligned when updating Expo; remove overrides once upstream pins patched dependencies.
-- Mobile audit now reports **0 critical, 0 high, 3 moderate and 11 low** findings (14 affected dependency entries). The remaining root advisories are `decode-uri-component` (moderate, inherited through query-string/Expo Router) and `deepmerge` (low, inherited through Expo configuration). These findings have NOT been suppressed or declared resolved. A forced audit fix proposes incompatible Expo SDK changes, so it was not used.
-- Added a native-intent guard which rejects malformed UTF-8/percent encoding and oversized external URLs before Expo Router's legacy query decoder runs. Seven regression tests cover cold/warm links, Google OAuth callback normalization and valid encoded path preservation. This mitigates external native-link input; it does not establish that every internal decoder call is safe or remove the upstream advisory.
-- CI now checks the web dependency audit, fails mobile audits at high/critical severity, runs native-link tests and exports the Android bundle. Low/moderate mobile findings remain visible in the audit output and require upstream remediation or an explicit release risk decision.
-- A Metro export is a JavaScript/Hermes bundle check, not a signed APK, native compilation or physical-device test.
+The web build uses Vite 8.4.4. Native dependency overrides cover Expo tooling, file matching, archives and URL decoding. Upgrade the overrides alongside the Expo SDK. See [mobile notes](../mobile/README.md) for decoder compatibility. Check the Android and iOS bundles after changing the lockfile. Registry checks cover known advisories at the time they run. Device testing and hosted checks are separate.

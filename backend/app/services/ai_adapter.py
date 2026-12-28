@@ -435,12 +435,12 @@ Return a valid JSON object matching this schema EXACTLY:
                 for model in models_to_try:
                     try:
                         resp = await client.post(
-                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                             json={
                                 "contents": [{"parts": parts}],
                                 "generationConfig": {"response_mime_type": "application/json"}
                             },
-                            headers={"Content-Type": "application/json"}
+                            headers={"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
                         )
                         if resp.status_code == 200:
                             res = resp
@@ -665,12 +665,12 @@ async def extract_buyer_intent(
                 for model in models_to_try[:2]:
                     try:
                         resp = await client.post(
-                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                             json={
                                 "contents": [{"parts": [{"text": prompt}]}],
                                 "generationConfig": {"response_mime_type": "application/json"}
                             },
-                            headers={"Content-Type": "application/json"}
+                            headers={"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
                         )
                         if resp.status_code == 200:
                             res = resp
@@ -813,11 +813,11 @@ async def generate_buyer_explanation(
                 for model in models_to_try[:2]:
                     try:
                         resp = await client.post(
-                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                             json={
                                 "contents": [{"parts": [{"text": prompt}]}]
                             },
-                            headers={"Content-Type": "application/json"}
+                            headers={"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
                         )
                         if resp.status_code == 200:
                             data = resp.json()
@@ -928,12 +928,12 @@ async def translate_craft_text(
                 for model in models_to_try:
                     try:
                         resp = await client.post(
-                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                             json={
                                 "contents": [{"parts": [{"text": prompt}]}],
                                 "generationConfig": {"response_mime_type": "application/json"}
                             },
-                            headers={"Content-Type": "application/json"}
+                            headers={"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
                         )
                         if resp.status_code == 200:
                             data = resp.json()
@@ -1020,12 +1020,12 @@ async def estimate_fair_price(
                 for model in models_to_try:
                     try:
                         resp = await client.post(
-                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                             json={
                                 "contents": [{"parts": [{"text": prompt}]}],
                                 "generationConfig": {"response_mime_type": "application/json"}
                             },
-                            headers={"Content-Type": "application/json"}
+                            headers={"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
                         )
                         if resp.status_code == 200:
                             data = resp.json()

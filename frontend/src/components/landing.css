@@ -1,0 +1,167 @@
+@media (width >= 768px) {
+.craft-home{background:#faf6ee;color:#302019}
+.craft-home button{cursor:pointer;text-align:left}
+.loom{display:flex;align-items:center;min-height:clamp(590px,73svh,820px);padding:110px 7vw 54px;color:white;background:linear-gradient(90deg,#21130efc 0%,#23150ff7 29%,#27180f99 46%,transparent 68%),url('/craft-6.webp') right center/max(75%, min(1458px, max(1049px, 130svh))) auto no-repeat,#21130e}
+.loom-label{display:flex;align-items:center;gap:14px;text-transform:uppercase;letter-spacing:.2em;font-size:11px;font-weight:700;color:#f6c88a}
+.loom-label:before{content:'';width:36px;height:1px;background:currentColor}
+.loom h1,.loom-content h2,.loom-paths strong{font-family:Georgia,serif;letter-spacing:-.045em;font-weight:400}
+.loom h1{font-size:clamp(60px,6.4vw,110px);line-height:1.01;margin:25px 0}
+.loom em{color:#f5cb97}
+.loom-intro{font-size:17px;max-width:405px;line-height:1.65;color:#fffbf1}
+.loom-actions,.loom-actions button,.loom-heading,.loom-heading button,.loom-paths button{display:flex;align-items:center;gap:12px}
+.loom-actions{margin-top:31px;flex-wrap:wrap}
+.loom-actions button{border:1px solid #ffffff90;border-radius:50px;padding:14px 23px;font-size:14px;font-weight:600}
+.loom-actions button:first-child,.loom-actions button:hover{background:#fff5df;color:#361f16}
+.loom-actions button:first-child:hover{background:#f5cb97}
+.loom-content{width:86%;max-width:1440px;margin:auto;padding:44px 0 76px}
+.loom-content h2{font-size:clamp(31px,3vw,54px);line-height:1.16}
+.loom-paths,.loom-products{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:22px}
+.loom-paths button{background:#f1e8d9;overflow:hidden;border-radius:12px;padding-right:22px;gap:24px;font-size:13px;color:#715443}
+.loom-paths button:hover{background:#ebdcc8}
+.loom-paths img{width:33%;height:145px;object-fit:cover}
+.loom-paths strong{display:block;font-size:clamp(22px,2vw,32px);color:#321e13;margin-bottom:4px;line-height:1.15}
+.loom-paths svg{margin-left:auto;flex-shrink:0}
+.loom-heading{margin:54px 0 20px;justify-content:space-between}
+.loom-heading button{color:#923b21;font-weight:600;font-size:14px;white-space:nowrap}
+.loom-products{grid-template-columns:repeat(4,1fr)}
+.loom-products img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:white}
+.loom-products strong{display:block;margin:12px 0 4px}
+@media(max-width:1050px){
+.loom{background-size:cover,cover;background-position:center,center}
+.loom-paths{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+.loom{min-height:650px;padding:295px 6vw 44px;align-items:end;background:linear-gradient(0deg,#22150f 36%,#22150fcc 53%,transparent 83%),url('/craft-6.webp') center top/auto 415px no-repeat,#22150f}
+.loom h1{font-size:12.2vw;margin:17px 0}
+.loom-label{font-size:9px}
+.loom-intro{font-size:15px}
+.loom-actions{margin-top:22px;gap:8px}
+.loom-actions button{padding:12px 3.4vw;font-size:13px;gap:6px}
+.loom-content{width:88%;padding-top:32px}
+.loom-paths,.loom-products{gap:14px}
+.loom-paths button{gap:13px;padding-right:12px;font-size:12px}
+.loom-paths img{height:132px;width:29%}
+.loom-products{grid-template-columns:repeat(2,1fr);font-size:14px}
+}
+
+}
+
+@media (width < 768px) {
+/* Keep contrast independent of the photograph behind translucent controls. */
+.craft-home,.liquid-header,.liquid-dock,.language-glass{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
+  --rim:inset 0 1px 1px #ffffff8c,inset 0 -1px 2px #ffffff35,0 8px 28px #160a051c;
+  --frost:blur(22px) saturate(155%);
+}
+.craft-home{background:#f7f6f4;color:#191818}
+.craft-home button,.language-glass button{cursor:pointer}
+.loom{position:relative;isolation:isolate;min-height:clamp(650px,91svh,1000px);padding:130px 7vw 48px;display:flex;flex-direction:column;justify-content:center;gap:clamp(42px,8vh,110px);color:white;background:#21150e;overflow:hidden}
+.loom:before,.loom:after{content:"";position:absolute;inset:0;z-index:-1}
+.loom:before{background:url('/craft-6.webp') center 38%/cover;left:23%}
+.loom:after{background:linear-gradient(90deg,#201711 0%,#201711 23%,#231915b0 43%,transparent 68%),linear-gradient(#130b063b,transparent 44%,#180d0670)}
+.loom-label{letter-spacing:.14em;text-transform:uppercase;font-weight:600;font-size:12px;color:#ffdfb5}
+.loom h1{font-size:clamp(56px,6vw,112px);line-height:1.01;letter-spacing:-.065em;font-weight:600;margin:19px 0}
+.loom em{font-family:Georgia,serif;font-weight:400;letter-spacing:-.054em;color:#ffe7c7}
+.loom-intro{font-size:19px;color:#fff9f2}
+.loom-actions,.loom-actions button,.loom-paths,.loom-paths button,.loom-heading,.loom-heading button,.language-glass>div,.language-glass button{display:flex;align-items:center;gap:12px}
+.loom-actions{margin-top:30px;flex-wrap:wrap}
+.loom-actions button,.loom-paths button,.liquid-header[data-view=HOME]>div,.liquid-dock,.language-glass{
+  background:linear-gradient(125deg,#ffffff42,#ffffff12 27%,#ffffff09 64%,#ffffff34),#32251c44;
+  border:1px solid #ffffff54;box-shadow:var(--rim);
+  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+}
+.loom-actions button{padding:0 24px;min-height:52px;font-size:15px;font-weight:600;border-radius:99px}
+.loom-actions button:first-child{background:linear-gradient(#fff,#fff6e9);color:#261a12}
+.loom-paths{gap:16px}
+.loom-paths button{border-radius:26px;padding:10px 18px 10px 10px;text-align:left;font-size:13px;gap:14px;min-width:240px}
+.loom-paths img{width:62px;height:62px;border-radius:18px;object-fit:cover}
+.loom-paths strong{display:block;font-size:17px;font-weight:600;letter-spacing:-.025em;margin-bottom:2px}
+.loom-paths svg{margin-left:auto}
+.loom-content{width:86%;margin:auto;padding:42px 0 85px}
+.loom-heading{justify-content:space-between;margin-bottom:24px}
+.loom-heading h2,.language-glass h2{font-weight:650;letter-spacing:-.045em;font-size:32px}
+.loom-heading button{font-size:15px;font-weight:600}
+.loom-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.loom-products button{text-align:left;overflow-wrap:anywhere}
+.loom-products img{aspect-ratio:1;width:100%;border-radius:25px;background:white;object-fit:cover}
+.loom-products strong{display:block;margin:10px 0 4px}
+.liquid-header[data-view=HOME]{background:none;border:0;backdrop-filter:none;box-shadow:none;top:16px;height:auto;padding:0 5%}
+.liquid-header[data-view=HOME]>div{border-radius:99px;min-height:64px;padding:7px 18px;max-width:1320px;background-color:#21191572;gap:8px}
+.liquid-header[data-view=HOME] :is(button,svg,span){color:white}
+.liquid-header[data-view=HOME] button{min-height:42px;min-width:40px;justify-content:center}
+.liquid-header[data-view=HOME] .header-links button,.liquid-header[data-view=HOME] .header-tools button span:not(.absolute){background:none;box-shadow:none;border:0;backdrop-filter:none;font-weight:500;padding:0 4px}
+.liquid-header[data-view=HOME] .header-links{gap:24px}
+.glass-brand img{filter:brightness(1.35)}
+.liquid-header[data-view=HOME] .glass-brand img{filter:brightness(0) invert(1)}
+.liquid-header .glass-brand span{font-size:21px;font-weight:650;letter-spacing:-.05em}
+.liquid-header:not([data-view=HOME]){background:#fffaf0da;backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+.dock-wrap{bottom:calc(12px + env(safe-area-inset-bottom))}
+.liquid-dock{border-radius:42px;padding:5px;background-color:#fffaf0aa;border-color:#fff9}
+.liquid-dock>button{border-radius:35px;flex:1;min-width:0;min-height:54px;color:#332922;padding:5px 0}
+.liquid-dock>button.scale-105{background:#ffffffb8;box-shadow:var(--rim);transform:none;scale:1;color:#a24020}
+.liquid-dock .animate-pulse:not(.absolute){display:none}
+.language-glass{margin:auto;width:min(92%,385px);border-radius:34px;padding:20px;background-color:#fffaf1e0;color:#251d19;max-height:90svh}
+.language-glass::backdrop{background:#140c064f;backdrop-filter:blur(7px)}
+.language-glass h2{font-size:23px}
+.language-glass>div{justify-content:space-between;padding-left:8px;margin-bottom:14px}
+.language-glass button{min-height:44px;border-radius:22px;font-size:16px;font-weight:550;background:#ffffff80}
+.language-glass>div button{width:44px;justify-content:center}
+.language-glass>button{width:100%;margin-top:7px;padding:14px 18px}
+.language-glass button[aria-pressed=true]{background:white;color:#8d3716;box-shadow:var(--rim)}
+.language-glass small{color:#584b40}
+.language-glass>button svg{margin-left:auto}
+@media(max-width:900px){
+ .loom-paths button{min-width:0}
+ .loom-paths button span{font-size:0}
+ .loom:before{left:0}
+ .loom-products{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .liquid-header[data-view=HOME] .header-links{display:none}
+}
+@media(width < 768px){
+ .liquid-header[data-view=HOME]{padding:0 4%;top:calc(10px + env(safe-area-inset-top))}
+ .liquid-header[data-view=HOME]>div{padding:4px 8px 4px 12px;min-height:54px}
+ .liquid-header .glass-brand span{font-size:18px}
+ .liquid-header .glass-brand>div{width:28px;height:28px;margin-right:5px}
+ .liquid-header .header-tools{gap:0}
+ .liquid-header .header-tools button{margin:0}
+ .liquid-header[data-view=HOME] .seller-entry{display:none}
+ .loom{min-height:max(700px,100svh);padding:clamp(258px,37svh,460px) 5.5% calc(110px + env(safe-area-inset-bottom));gap:26px;justify-content:flex-end}
+ .loom:before{background-position:50% 0;background-size:auto 76%;background-repeat:no-repeat}
+ .loom:after{background:linear-gradient(#10060036,transparent 23%,#190e0960 38%,#1c110cea 70%,#201610 76%,#201610)}
+ .loom h1{font-size:clamp(38px,12.2vw,69px);margin:14px 0;line-height:1.04}
+ .loom-label{font-size:10px}
+ .loom-intro{font-size:16px}
+ .loom-actions{gap:9px;margin-top:22px}
+ .loom-actions button{min-height:48px;gap:6px;padding:0 3.8vw;font-size:14px}
+ .loom-paths{gap:10px}
+ .loom-paths button{padding:6px 9px 6px 6px;gap:8px;flex:1;border-radius:20px}
+ .loom-paths img{width:40px;height:44px;border-radius:14px}
+ .loom-paths strong{font-size:14px;margin:0}
+ .loom-paths svg{width:15px;flex-shrink:0}
+ .loom-heading h2{font-size:26px}
+ .loom-content{width:89%;padding-bottom:105px}
+ .loom-products{gap:14px}
+}
+@media(max-width:370px){
+ .loom-paths svg,.liquid-header[data-view=HOME] button[title^="Change Language"] svg{display:none}
+ .loom-actions button{font-size:13px;padding:0 12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .craft-home button,.language-glass button{transition:transform .2s,filter .2s}
+ .craft-home button:hover,.language-glass button:hover{filter:brightness(1.12)}
+ .craft-home button:active,.language-glass button:active{transform:scale(.96)}
+}
+@media(prefers-reduced-transparency:reduce){
+ .liquid-header[data-view=HOME]>div,.loom-paths button,.loom-actions button+button{background:#382b24}
+ .liquid-dock,.language-glass{background:#fffaf5}
+}
+.auth-glass{background:#fffaf2e8;backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);border:1px solid #fffc;border-radius:32px;box-shadow:0 24px 62px #1c0d0630,inset 0 2px 2px #fff9}
+@media(width < 768px){
+ .loom:before{background-size:auto 82%}
+ .loom:after{background:linear-gradient(#1006004a,transparent 24%,#190e0950 36%,#190e09ab 51%,#201610e0 74%,#201610 82%),radial-gradient(ellipse at 25% 103%,#c5905e88,transparent 50%)}
+ .liquid-header:not([data-view=HOME]) .glass-brand span{display:none}
+ .liquid-header:not([data-view=HOME])>div{gap:4px;padding:0 8px}
+ .liquid-header:not([data-view=HOME]) .seller-entry{padding:5px 8px}
+}
+
+}

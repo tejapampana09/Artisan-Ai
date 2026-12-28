@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  ShoppingBag, Trash2, ArrowRight, ShieldCheck, MapPin, Plus, Minus,
-  CheckCircle2, Banknote, Download, Check, Receipt, ChevronRight, Package
+import { 
+  ShoppingBag, Trash2, ArrowRight, ShieldCheck, MapPin, Plus, Minus, 
+  CheckCircle2, Lock,
+  Download, Check, Receipt, ChevronRight, Package
 } from 'lucide-react';
 import { placeOrder } from '../api/index.js';
 import { useNotification } from '../context/NotificationContext';
@@ -96,7 +97,6 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
   };
 
   const subtotal = cartItems.reduce((sum, item) => sum + (item.product.price || 0) * item.quantity, 0);
-  const cashDue = completedOrders.reduce((sum, item) => sum + item.orderTotal, 0);
   const shipping = 0; // Match the server total; no delivery fee is charged.
   const total = subtotal + shipping;
 
@@ -130,13 +130,13 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
           buyer_name: fullName.trim(),
           buyer_phone: phone.trim(),
           quantity: item.quantity,
-          delivery_address: fullDeliveryAddress
+          delivery_address: fullDeliveryAddress,
+          payment_method: 'COD'
         });
         if (!res?.order_id) throw new Error("Order confirmation is missing. Check My Orders before retrying.");
         placedList.push({
           ...item,
-          order_id: res.order_id,
-          orderTotal: res.order_total ?? item.product.price * item.quantity
+          order_id: res.order_id
         });
         const remaining = cartItems.filter(entry => !placedList.some(placed => placed.product.id === entry.product.id));
         saveStoredCart(remaining);
@@ -154,6 +154,11 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
     } finally {
       setPlacingOrder(false);
     }
+  };
+
+  const handleCheckoutSubmit = (e) => {
+    if (e) e.preventDefault();
+    placeOrderDirectly();
   };
 
   return (
@@ -205,7 +210,7 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
         </div>
       )}
 
-      {/* Order confirmation */}
+      {/* STEP 4: DIGITAL ORDER RECEIPT & TAX INVOICE */}
       {checkoutStep === 3 ? (
         <div className="bg-white border border-[#E8E2D9] rounded-3xl p-6 sm:p-10 max-w-3xl mx-auto space-y-8 shadow-xl">
           <div className="text-center space-y-3 border-b border-[#E8E2D9] pb-6">
@@ -219,14 +224,14 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
               Order Confirmed!
             </h2>
             <p className="text-xs text-[#6B6B6B]">
-              Payment: <span className="font-bold text-[#1C1C1C]">Cash on Delivery (COD)</span>
+              Payment: <span className="font-bold text-[#1C1C1C]">Cash on Delivery</span>
             </p>
           </div>
 
           {/* Invoice Info Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FAF7F2] p-5 rounded-2xl border border-[#E8E2D9] text-xs">
             <div>
-              <span className="font-bold text-[#6B6B6B] block">Delivery address</span>
+              <span className="font-bold text-[#6B6B6B] block">Delivered To:</span>
               <span className="font-bold text-[#1C1C1C] text-sm block mt-0.5">{shippingInfo.fullName}</span>
               <p className="text-[#6B6B6B] mt-1 leading-relaxed">{fullDeliveryAddress}</p>
               <p className="text-[#6B6B6B] mt-0.5">Phone: {shippingInfo.phone}</p>
@@ -235,7 +240,7 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
             <div>
               <span className="font-bold text-[#6B6B6B] block">Order Summary:</span>
               <div className="mt-1 space-y-1">
-                <p>Cash due on delivery <span className="font-bold text-[#A6533B]">₹{cashDue.toLocaleString('en-IN')}</span></p>
+                <p><span className="text-[#6B6B6B]">Payment:</span> <span className="font-bold text-[#A6533B]">Pay on delivery</span></p>
                 <p><span className="text-[#6B6B6B]">Estimated Delivery:</span> <span className="font-bold text-[#1C1C1C]">3 - 5 Business Days</span></p>
                 <p><span className="text-[#6B6B6B]">Craft Guarantee:</span> <span className="font-semibold text-emerald-800">100% Handcrafted Fair Trade</span></p>
               </div>
@@ -261,12 +266,12 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
                     <div>
                       <h4 className="font-bold text-[#1C1C1C] line-clamp-1">{item.product.title}</h4>
                       <p className="text-[11px] text-[#6B6B6B]">
-                        Order #{item.order_id} · Qty {item.quantity}
+                        Qty: {item.quantity} × ₹{item.product.price?.toLocaleString('en-IN')}
                       </p>
                     </div>
                   </div>
                   <span className="font-black text-[#A6533B] text-sm">
-                    ₹{item.orderTotal.toLocaleString('en-IN')}
+                    ₹{(item.product.price * item.quantity).toLocaleString('en-IN')}
                   </span>
                 </div>
               ))}
@@ -478,14 +483,6 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2 rounded-xl bg-[#F0F7F2] p-3 text-xs text-[#26583B]">
-                <Banknote aria-hidden="true" className="h-5 w-5 shrink-0" />
-                <div>
-                  <p className="font-bold">Cash on Delivery (COD)</p>
-                  <p className="mt-1">Pay ₹{total.toLocaleString('en-IN')} in cash when your order arrives.</p>
-                </div>
-              </div>
-
               {/* Guarantees */}
               <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/60 text-[11px] text-[#A6533B] space-y-1">
                 <span className="font-bold flex items-center">
@@ -536,6 +533,31 @@ export default function CartView({ user, onSelectMode, onOpenAuth }) {
                           <span>Place Order</span>
                         </>
                       )}
+                    </button>
+                  </div>
+                )}
+
+                {checkoutStep === 3 && (
+                  <div className="space-y-2">
+                    <button
+                      disabled={placingOrder}
+                      onClick={handleCheckoutSubmit}
+                      className="w-full py-3.5 bg-[#A6533B] hover:bg-[#88412F] text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center space-x-2 cursor-pointer"
+                    >
+                      {placingOrder ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <>
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Pay & Place Order (₹{total.toLocaleString('en-IN')})</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => setCheckoutStep(2)}
+                      className="w-full py-2 bg-white text-[#6B6B6B] hover:text-[#1C1C1C] font-bold text-[11px] cursor-pointer"
+                    >
+                      ← Back to Address Details
                     </button>
                   </div>
                 )}

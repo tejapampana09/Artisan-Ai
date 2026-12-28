@@ -13,7 +13,7 @@ export default function ReviewsSection({ productId, user, product }) {
 
   const isSellerOwner = user && product && product.seller_id === user.id;
 
-  const fetchReviews = async () => {
+  const fetchReviews = React.useCallback(async () => {
     setLoading(true);
     try {
       const data = await getProductReviews(productId);
@@ -23,13 +23,13 @@ export default function ReviewsSection({ productId, user, product }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [productId]);
 
   useEffect(() => {
     if (productId) {
       fetchReviews();
     }
-  }, [productId]);
+  }, [productId, fetchReviews]);
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();

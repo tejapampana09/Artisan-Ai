@@ -1,5 +1,5 @@
 import os
-from sqlalchemy.orm import Session
+from backend.app.config import ENVIRONMENT
 from backend.app.database import SessionLocal
 from backend.app.models import User
 from backend.app.services.auth import hash_password
@@ -8,8 +8,12 @@ def seed_dev_data():
     """
     Explicit dev-only seed script. Uses environment variables for credentials.
     """
+    if ENVIRONMENT != "development":
+        raise RuntimeError("Development only")
     email = os.getenv("DEV_ARTISAN_EMAIL", "dev-artisan@artisanai.com")
-    password = os.getenv("DEV_ARTISAN_PASSWORD", "dev-password123")
+    password = os.environ["DEV_ARTISAN_PASSWORD"]
+    if len(password) < 12:
+        raise ValueError("Use a development password of at least 12 characters")
     
     with SessionLocal() as db:
         artisan = db.query(User).filter(User.email == email).first()

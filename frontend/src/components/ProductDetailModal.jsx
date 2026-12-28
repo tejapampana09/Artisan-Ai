@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
-  X, Sparkles, Tag, ShieldCheck, Edit3, Save, Trash2, 
-  TrendingUp, ArrowRight, CheckCircle2, AlertCircle, Info, Lock
+  X, Sparkles, ShieldCheck, Edit3, Save, Trash2,
+  ArrowRight, CheckCircle2, AlertCircle, Info, Lock
 } from 'lucide-react';
-import { getPriceRecommendation, submitPriceDecision, toggleSmartPricing, evaluateAutoPrice } from '../api/index.js';
+import { getPriceRecommendation, submitPriceDecision, toggleSmartPricing, } from '../api/index.js';
 import { useOffline } from '../context/OfflineContext';
 import { useNotification } from '../context/NotificationContext';
 

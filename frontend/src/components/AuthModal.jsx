@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  X, User, Lock, Mail, Phone, Sparkles, CheckCircle2, 
-  LogIn, ShieldCheck, Store, ArrowRight, Smartphone, MapPin,
-  Award, Briefcase, ChevronRight, Clock
+  X, User, Lock, Mail, CheckCircle2,
+  LogIn, ShieldCheck, Store,
+  Clock
 } from 'lucide-react';
-import { loginUser, registerArtisan, clearAuthToken, googleAuth } from '../api/index.js';
+import { loginUser, loginBuyer, registerBuyer, registerArtisan, clearAuthToken, googleAuth } from '../api/index.js';
 import { clearUserOfflineCache } from '../services/offlineSync.js';
 
 export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavigateMode, initialTab = 'ORDERS' }) {
@@ -23,7 +23,9 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
   const [successMsg, setSuccessMsg] = useState('');
   const [submittedApp, setSubmittedApp] = useState(null);
 
-  // Studio Login credentials
+  const [buyerName, setBuyerName] = useState('');
+
+  // Login credentials
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
@@ -52,6 +54,10 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
     setError('');
     setSuccessMsg('');
     setSubmittedApp(null);
+    setLoginPassword('');
+    setLoginIdentifier('');
+    setBuyerName('');
+    setArtisanForm(previous => ({ ...previous, password: '' }));
   }, [initialTab, isOpen]);
 
   if (!isOpen) return null;
@@ -110,6 +116,17 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
     setLoading(true);
     setError('');
     try {
+      if (!isSellerMode) {
+        const identifier = loginIdentifier.trim();
+        const registering = authAction === 'REGISTER';
+        if (registering && buyerName.trim().length < 2) throw new Error('Enter your full name.');
+        const result = registering
+          ? await registerBuyer({ name: buyerName.trim(), email: identifier, password: loginPassword })
+          : await loginBuyer({ email_or_phone: identifier, password: loginPassword });
+        onAuthChange(result.user);
+        onClose();
+        return;
+      }
       const res = await loginUser({
         email_or_phone: loginIdentifier.trim(),
         password: loginPassword,
@@ -181,7 +198,7 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
 
   return (
     <div className="fixed inset-0 z-[100] bg-[#2A1E17]/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#FBF8F3] rounded-3xl max-w-lg w-full shadow-2xl border border-[#EADFCF] overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150">
+      <div className="auth-glass bg-[#FBF8F3] rounded-3xl max-w-lg w-full shadow-2xl border border-[#EADFCF] overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
         <div className="p-6 pb-4 relative border-b border-[#EADFCF]/60">
@@ -214,10 +231,10 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
                 <span>Customer Marketplace / కస్టమర్ పోర్టల్</span>
               </div>
               <h3 className="font-serif font-bold text-2xl text-[#2A1E17]">
-                Customer Sign In / లాగిన్
+                {authAction === 'REGISTER' ? 'Create a buyer account' : 'Customer Sign In / లాగిన్'}
               </h3>
               <p className="text-xs text-[#6B5B51] mt-1 leading-relaxed">
-                Sign in with Google to explore authentic handmade crafts, track orders, and support Indian rural creators.
+                Save your favourite crafts, ask the maker a question and track orders.
               </p>
             </div>
           )}
@@ -514,9 +531,42 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
               </form>
             )
           ) : (
-            /* ----------------- CUSTOMER / BUYER SECTION (GOOGLE ONLY) ----------------- */
+            /* Buyer account */
             <div className="space-y-4 py-2">
-              {/* 1-Click Google Sign In */}
+              <form className="space-y-3 text-xs" onSubmit={handleLogin}>
+                {authAction === 'REGISTER' && (
+                  <label className="block font-semibold">Full name
+                    <input className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-base bg-white"
+                      autoComplete="name" required minLength={2} maxLength={120} value={buyerName}
+                      onChange={event => setBuyerName(event.target.value)} />
+                  </label>
+                )}
+                <label className="block font-semibold">{authAction === 'REGISTER' ? 'Email address' : 'Email or phone'}
+                  <input className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-base bg-white"
+                    type={authAction === 'REGISTER' ? 'email' : 'text'} autoComplete="username" required
+                    value={loginIdentifier} onChange={event => setLoginIdentifier(event.target.value)} />
+                </label>
+                <label className="block font-semibold">Password
+                  <input type="password" className="block w-full rounded-xl border border-stone-200 p-3 mt-1 text-base bg-white"
+                    autoComplete={authAction === 'REGISTER' ? 'new-password' : 'current-password'}
+                    required minLength={authAction === 'REGISTER' ? 8 : 1} maxLength={128}
+                    value={loginPassword} onChange={event => setLoginPassword(event.target.value)} />
+                </label>
+                {authAction === 'REGISTER' && <p className="text-stone-600">Use at least 8 characters, including a capital letter and a number.</p>}
+                <button type="submit" disabled={loading || googleLoading}
+                  className="w-full rounded-xl py-3 bg-[#933D1E] text-white font-bold disabled:opacity-60">
+                  {loading ? 'Please wait…' : authAction === 'REGISTER' ? 'Create account' : 'Sign in'}
+                </button>
+                <button type="button" className="w-full text-[#933D1E] font-bold underline py-1"
+                  disabled={loading || googleLoading} onClick={() => {
+                    setAuthAction(authAction === 'REGISTER' ? 'LOGIN' : 'REGISTER');
+                    setLoginPassword('');
+                    setError('');
+                  }}>
+                  {authAction === 'REGISTER' ? 'Already registered? Sign in' : 'Create a buyer account'}
+                </button>
+              </form>
+              {GOOGLE_CLIENT_ID && (
               <button
                 type="button"
                 onClick={handleGoogleAuth}
@@ -535,18 +585,7 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
                 )}
                 <span>Continue with Google / గూగుల్ తో లాగిన్</span>
               </button>
-
-              <div className="p-4 bg-amber-50/70 border border-amber-200/80 rounded-2xl text-[11px] text-[#6B5B51] space-y-2">
-                <div className="flex items-center space-x-1.5 font-bold text-[#933D1E]">
-                  <ShieldCheck className="w-4 h-4 text-[#933D1E]" />
-                  <span>Secure & Instant Sign-In / సురక్షితమైన లాగిన్</span>
-                </div>
-                <ul className="space-y-1 text-[11px] text-stone-600 list-disc list-inside">
-                  <li>Instant one-click access using your verified Google profile</li>
-                  <li>Track artisan orders, doorstep delivery & voice enquiries</li>
-                  <li>Support heritage craftspeople directly with zero middlemen</li>
-                </ul>
-              </div>
+              )}
             </div>
           )}
 
@@ -555,7 +594,7 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
             {isSellerMode ? (
               <button
                 type="button"
-                onClick={() => { setIsSellerMode(false); setAuthAction('LOGIN'); setError(''); }}
+                onClick={() => { setLoginPassword(''); setIsSellerMode(false); setAuthAction('LOGIN'); setError(''); }}
                 className="text-xs text-[#6B5B51] hover:text-[#933D1E] font-medium cursor-pointer transition-colors"
               >
                 Shopping as a customer? <span className="underline font-bold text-[#933D1E]">Switch to Customer Portal</span>
@@ -566,7 +605,7 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => { setIsSellerMode(true); setAuthAction('LOGIN'); setError(''); }}
+                    onClick={() => { setLoginPassword(''); setIsSellerMode(true); setAuthAction('LOGIN'); setError(''); }}
                     className="underline font-bold text-[#933D1E] hover:text-[#7E3216] cursor-pointer"
                   >
                     Artisan Studio Login →
@@ -574,7 +613,7 @@ export default function AuthModal({ isOpen, onClose, user, onAuthChange, onNavig
                   <span>•</span>
                   <button
                     type="button"
-                    onClick={() => { setIsSellerMode(true); setAuthAction('REGISTER'); setError(''); }}
+                    onClick={() => { setLoginPassword(''); setIsSellerMode(true); setAuthAction('REGISTER'); setError(''); }}
                     className="underline font-semibold text-[#6B5B51] hover:text-[#933D1E] cursor-pointer"
                   >
                     Register

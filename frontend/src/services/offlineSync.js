@@ -12,7 +12,14 @@ export function getCurrentUserId(userIdOverride = null) {
   return 'guest';
 }
 
+function notifyAccountChange() {
+  if (typeof window !== 'undefined' && window.dispatchEvent) {
+    window.dispatchEvent(new Event('artisan_account_changed'));
+  }
+}
+
 export function setStoredUser(user, domain = 'BUYER') {
+  const previousId = getCurrentUserId();
   try {
     const domainKey = `artisan_ai_${domain.toLowerCase()}_user`;
     if (user && user.id) {
@@ -24,6 +31,7 @@ export function setStoredUser(user, domain = 'BUYER') {
         localStorage.removeItem('artisan_ai_user');
       }
     }
+    if (previousId !== getCurrentUserId()) notifyAccountChange();
   } catch (e) {
     console.error('Failed to set stored user:', e);
   }
@@ -38,7 +46,7 @@ export function getStoredUser(domain = null) {
     }
     const raw = localStorage.getItem('artisan_ai_user');
     return raw ? JSON.parse(raw) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -72,7 +80,7 @@ function migrateLegacyKeys(userId) {
       if (!localStorage.getItem(targetKey)) {
         localStorage.setItem(targetKey, legacyQueue);
       }
-    } catch (e) {}
+    } catch {}
     localStorage.removeItem('artisan_ai_offline_queue');
   }
 }
@@ -156,7 +164,7 @@ export function getCachedProducts(userId) {
   try {
     const raw = localStorage.getItem(getProductsKey(userId));
     return raw ? JSON.parse(raw) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
@@ -264,6 +272,8 @@ export function clearUserOfflineCache(userId) {
     localStorage.removeItem(`artisan_ai_offline_mode_${uid}`);
     // Clear active session identity
     localStorage.removeItem('artisan_ai_user');
+    for (const role of ['buyer', 'marketplace', 'studio', 'admin']) localStorage.removeItem(`artisan_ai_${role}_user`);
+    notifyAccountChange();
     // NOTE: artisan_ai_offline_queue_${uid} is intentionally preserved to prevent data loss.
   } catch (e) {
     console.error('Failed to clear user offline cache on logout', e);
@@ -309,6 +319,8 @@ export function removeSavedProductId(userId, productId) {
 
 // Sync execution helper
 export async function executeBatchSync(userId) {
+  // Keep the response bound to the queue that started this request.
+  userId = getCurrentUserId(userId);
   const queue = getOfflineQueue(userId);
   if (queue.length === 0) {
     return { status: 'empty', total_items_synced: 0 };
@@ -324,15 +336,15 @@ export async function executeBatchSync(userId) {
       category: item.payload.category,
       materials: item.payload.materials,
       price: Number(item.payload.price) || 0,
-      stock: Number(item.payload.stock) || 1,
+      stock: Number(item.payload.stock ?? 1),
       image_url: item.payload.image_url,
       enhanced_image_url: item.payload.enhanced_image_url,
-      status: item.payload.status || 'PUBLISHED',
+      status: item.payload.status || 'DRAFT',
       material_cost: Number(item.payload.material_cost) || 0,
       labour_cost: Number(item.payload.labour_cost) || 0,
       packaging_cost: Number(item.payload.packaging_cost) || 0,
       other_cost: Number(item.payload.other_cost) || 0,
-      min_margin_pct: Number(item.payload.min_margin_pct) || 0.20,
+      min_margin_pct: Number(item.payload.min_margin_pct ?? 0.20),
       created_at_client: item.queued_at
     }));
 
@@ -371,8 +383,10 @@ export async function executeBatchSync(userId) {
       .map(d => d.product_id)
   );
 
+  const submittedIds = new Set(queue.map(item => item.client_temp_id));
   const currentQueue = getOfflineQueue(userId);
   const remainingQueue = currentQueue.filter(q => {
+    if (!submittedIds.has(q.client_temp_id)) return true;
     if (q.type === 'CREATE_PRODUCT') {
       return !syncedProductTempIds.has(q.client_temp_id);
     }

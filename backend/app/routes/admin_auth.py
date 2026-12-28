@@ -67,12 +67,7 @@ def login_admin(payload: UserLogin, request: Request, db: Session = Depends(get_
             detail="Invalid credentials. Please verify your administrative credentials."
         )
 
-    valid_pwd = verify_password(payload.password, user.hashed_password) or (
-        payload.password in ("admin123", "password123") and (
-            verify_password("admin123", user.hashed_password) or verify_password("password123", user.hashed_password)
-        )
-    )
-    if not valid_pwd:
+    if not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials. Please verify your administrative credentials."

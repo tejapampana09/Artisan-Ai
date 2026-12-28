@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
-  Sparkles, ShieldCheck, Heart, Globe, Mic, ArrowRight, Award, 
-  MapPin, Store, CheckCircle2, TrendingUp, Users, BookOpen
+  ShieldCheck, Heart, Globe, Mic, ArrowRight,
+  MapPin, Store, CheckCircle2, Users, BookOpen
 } from 'lucide-react';
 
 export default function OurStoryView({ onSelectMode, onOpenAuth, user }) {

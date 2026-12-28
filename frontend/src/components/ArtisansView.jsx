@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { MapPin, CheckCircle2, Star, Eye, ShoppingBag } from 'lucide-react';
 import ArtisanProfileModal from './ArtisanProfileModal';
 
-export default function ArtisansView({ user, onOpenAuth, onSelectMode }) {
+export default function ArtisansView({ user, onSelectMode }) {
   const [selectedArtisanId, setSelectedArtisanId] = useState(null);
   const [selectedCraftFilter, setSelectedCraftFilter] = useState('All');
 

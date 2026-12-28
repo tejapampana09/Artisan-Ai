@@ -2,6 +2,8 @@
 
 Native Expo/React Native client for the existing Artisan AI FastAPI backend.
 
+[Phone studio and voice setup](../docs/phone-studio.md)
+
 ## Scope
 
 One mobile codebase with separate role experiences:
@@ -14,7 +16,7 @@ The mobile app does not contain Gemini or other server secrets. AI/business logi
 ## Setup
 
 ```bash
-npm install
+npm ci
 cp .env.example .env
 npm start
 ```
@@ -33,6 +35,7 @@ A physical Android phone must use a backend URL reachable from that phone (LAN I
 
 Seller:
 - Login (Email/Password & Google OAuth PKCE)
+- Ask AI with typed or spoken turns, seller earnings, editable stock and a four-photo gallery
 - Dashboard (Revenue, Orders, Enquiries, Readiness)
 - Products (List, Create, Edit, Delete, Status Transitions)
 - AI Catalog Draft Generation & Image Enhancement
@@ -75,3 +78,9 @@ npm run android
 ```
 
 Before an APK/AAB release, run Expo's current Android build workflow with the project's configured EAS/Android signing credentials.
+
+## Platform and dependency checks
+
+This project targets Android and iOS. Use the sibling frontend project for web. With Node 22 or 24, run `npm ci`, `npm test`, `npm run typecheck`, `npm audit` and `npx expo export --platform all` after changing dependencies.
+
+Expo Router 6 uses a CommonJS query parser. The small compatibility module under compat/uri-decoder exposes the default export of the maintained ES module as a callable function. Keep the query round-trip test when updating Expo. Check whether the compatibility module and dependency overrides are still needed after an SDK upgrade.

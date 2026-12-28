@@ -16,7 +16,7 @@ export function getLocalizedProductField(product, field, activeLanguage = 'en') 
       if (transMap && transMap[activeLanguage] && transMap[activeLanguage][field]) {
         return transMap[activeLanguage][field];
       }
-    } catch (e) {
+    } catch {
       // Ignore parse error
     }
   }

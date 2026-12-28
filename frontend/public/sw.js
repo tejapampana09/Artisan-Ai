@@ -41,7 +41,7 @@ self.addEventListener('push', (event) => {
   let data = { title: 'Artisan AI Alert 🔔', body: 'You have a new market order or enquiry update!' };
   try {
     if (event.data) data = event.data.json();
-  } catch (e) {
+  } catch {
     if (event.data) data.body = event.data.text();
   }
 

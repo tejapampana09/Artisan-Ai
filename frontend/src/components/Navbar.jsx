@@ -1,9 +1,11 @@
+import { Menu as OptionsIcon } from 'lucide-react';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   Store, ShoppingBag, Sparkles, UserCheck, Wifi, WifiOff, Home, 
-  Bell, Globe, User, Smartphone, MoreVertical, Package, Heart, 
-  MessageSquare, BookOpen, Users, LogOut, ArrowRight, Search, X, Loader2,
-  HelpCircle, FileText, Compass, MapPin
+  Bell, Globe, User, Smartphone, Package, Heart,
+  MessageSquare, BookOpen, LogOut, ArrowRight, Search, X, Loader2,
+  HelpCircle, FileText, Compass,
 } from 'lucide-react';
 import { useOffline } from '../context/OfflineContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -19,7 +21,6 @@ export default function Navbar({
   activeMode, 
   onToggleMode, 
   user, 
-  readyStatus, 
   onOpenAuth, 
   onOpenDownloadApp,
   searchQuery = '',
@@ -27,8 +28,9 @@ export default function Navbar({
   onSelectProduct,
   onLogout
 }) {
-  const { language, setIsSelectingLanguage, t } = useLanguage();
-  const { isOffline, toggleOfflineMode, queueCount } = useOffline();
+  const isPhone = usePhoneLayout();
+  const { language, setIsSelectingLanguage } = useLanguage();
+  const { isOffline, toggleOfflineMode } = useOffline();
   const toast = useNotification();
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -197,17 +199,7 @@ export default function Navbar({
     }
   };
 
-  const saveAllSeenNotifIds = (ids) => {
-    try {
-      const current = getSeenNotifIds();
-      ids.forEach(id => current.add(id));
-      localStorage.setItem('artisan_seen_notif_ids', JSON.stringify(Array.from(current)));
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  const fetchNotifications = async () => {
+  const fetchNotifications = React.useEffectEvent(async () => {
     if (isOffline) return; // Don't poll while offline
     try {
       const domain = user?.role === 'ARTISAN' ? 'STUDIO' : (user?.role === 'ADMIN' ? 'ADMIN' : 'MARKETPLACE');
@@ -248,15 +240,15 @@ export default function Navbar({
     } catch (err) {
       console.error('Failed to fetch notifications:', err);
     }
-  };
+  });
 
   useEffect(() => {
-    if (user) {
+    if (user && !isOffline) {
       isInitialFetchRef.current = true;
       fetchNotifications();
 
       // High-frequency polling (3.5s) for instant real-time updates
-      const interval = setInterval(fetchNotifications, 3500);
+      const interval = setInterval(() => fetchNotifications(), 15000);
 
       // Instant push on local actions across components
       const handleInstantRefresh = () => fetchNotifications();
@@ -267,7 +259,7 @@ export default function Navbar({
         window.removeEventListener('artisan_notification_refresh', handleInstantRefresh);
       };
     }
-  }, [user]);
+  }, [user, isOffline]);
 
   const handleEnableMobilePush = async () => {
     const granted = await requestNotificationPermission();
@@ -330,7 +322,7 @@ export default function Navbar({
       )}
 
       {/* Top Header - Overlaid transparently on carousel in HOME mode; solid on scroll and on other pages */}
-      <header className={`w-full h-[64px] flex items-center transition-all duration-300 z-40 ${
+      <header data-view={activeMode} className={`liquid-header w-full h-[64px] flex items-center transition-all duration-300 z-40 ${
         activeMode === 'HOME'
           ? (isScrolled 
               ? 'fixed top-0 left-0 right-0 bg-[#FAF7F2]/95 backdrop-blur-md shadow-2xs border-b border-[#E8E2D9] text-[#1C1C1C]' 
@@ -341,7 +333,7 @@ export default function Navbar({
           {/* Brand Logo & Name */}
           <div 
             onClick={() => onToggleMode(!user ? 'HOME' : user.role === 'BUYER' ? 'BUY' : 'SELL')}
-            className="flex items-center space-x-2.5 cursor-pointer group shrink-0"
+            className="glass-brand flex items-center space-x-2.5 cursor-pointer group shrink-0"
             title={!user ? "Return to Home" : user.role === 'BUYER' ? "Go to Marketplace" : "Go to Artisan Studio"}
           >
             <div className="w-9 h-9 flex items-center justify-center shrink-0">
@@ -350,19 +342,19 @@ export default function Navbar({
             <span className={`font-extrabold text-xl tracking-tight transition-colors ${
               isOverCarousel ? 'text-white drop-shadow-sm' : 'text-[#1C1C1C] group-hover:text-[#A6533B]'
             }`}>
-              ARTISAN AI
+              {isPhone ? 'Artisan AI' : 'ARTISAN AI'}
             </span>
           </div>
 
           {/* Desktop Center Header Navigation / Search Bar */}
           {activeMode === 'ADMIN' ? (
-            <div className="hidden sm:flex items-center space-x-2">
+            <div className="header-links hidden sm:flex items-center space-x-2">
               <span className="text-xs font-extrabold uppercase tracking-wider text-[#A6533B] bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-full shadow-2xs">
                 🛡️ Platform Admin Console
               </span>
             </div>
           ) : activeMode === 'HOME' ? (
-            <div className="hidden sm:flex items-center space-x-2">
+            <div className="header-links hidden sm:flex items-center space-x-2">
               <button
                 onClick={() => onToggleMode('CRAFT_MAP')}
                 className={`flex items-center space-x-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer px-3.5 py-1.5 rounded-lg shadow-2xs ${
@@ -464,12 +456,12 @@ export default function Navbar({
           )}
 
           {/* Right Action Icons (Seller Login, Search, Language, Notifications, Cart & Profile) */}
-          <div className="flex items-center space-x-2 sm:space-x-4">
+          <div className="header-tools flex items-center space-x-2 sm:space-x-4">
             {/* Mobile Seller Login (ONLY shown for unauthenticated guests, hidden once logged in) */}
             {!user && (
               <button
                 onClick={() => onOpenAuth('SELL_LOGIN')}
-                className="md:hidden flex items-center space-x-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-700 to-[#A6533B] text-white text-[11px] font-bold shadow-xs active:scale-95 cursor-pointer shrink-0"
+                className="seller-entry md:hidden flex items-center space-x-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-700 to-[#A6533B] text-white text-[11px] font-bold shadow-xs active:scale-95 cursor-pointer shrink-0"
                 title="Seller Login / సెల్లర్ లాగిన్"
               >
                 <Store className="w-3.5 h-3.5" />
@@ -539,6 +531,9 @@ export default function Navbar({
               </button>
             )}
 
+            {activeMode !== 'ADMIN' && <button className="md:hidden p-1.5" aria-label="More options" onClick={()=>setShowMoreMenu(true)}>
+              <OptionsIcon className="w-5 h-5"/>
+            </button>}
             {/* Profile for standard users (Hidden in Admin Console) */}
             {activeMode !== 'ADMIN' && (
               <button
@@ -933,7 +928,7 @@ export default function Navbar({
       )}
 
       {/* Floating Island Mobile Bottom Navigation Dock & Quick Cart Strip */}
-      <div className={`md:hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:right-auto sm:w-[420px] sm:left-1/2 sm:-translate-x-1/2 z-[99] pointer-events-none transition-all duration-300 ease-in-out ${
+      <div className={`dock-wrap md:hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:right-auto sm:w-[420px] sm:left-1/2 sm:-translate-x-1/2 z-[99] pointer-events-none transition-all duration-300 ease-in-out ${
         isNavVisible
           ? 'translate-y-0 opacity-100'
           : 'translate-y-28 opacity-0 pointer-events-none'
@@ -960,7 +955,7 @@ export default function Navbar({
         )}
 
         {/* Floating Glassmorphic Pill Dock */}
-        <nav className="pointer-events-auto bg-white/94 backdrop-blur-2xl border border-stone-200/80 shadow-[0_14px_36px_rgba(42,30,23,0.18),0_2px_10px_rgba(0,0,0,0.06)] rounded-3xl py-1.5 px-2 flex items-center justify-around relative">
+        <nav aria-label="Main" className="liquid-dock pointer-events-auto bg-white/94 backdrop-blur-2xl border border-stone-200/80 shadow-[0_14px_36px_rgba(42,30,23,0.18),0_2px_10px_rgba(0,0,0,0.06)] rounded-3xl py-1.5 px-2 flex items-center justify-around relative">
           {/* Tab 1: Home */}
           <button
             onClick={() => onToggleMode('HOME')}

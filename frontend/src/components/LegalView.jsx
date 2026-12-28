@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, FileText, Lock, RefreshCw, Mail, Phone, MapPin, 
-  Clock, ArrowLeft, Send, CheckCircle2, AlertCircle, HelpCircle,
-  Sparkles, ExternalLink
+  ArrowLeft, Send, CheckCircle2, AlertCircle, HelpCircle,
+
 } from 'lucide-react';
 
 export default function LegalView({ initialTab = 'TERMS', onSelectMode }) {
@@ -194,9 +194,9 @@ export default function LegalView({ initialTab = 'TERMS', onSelectMode }) {
             </section>
 
             <section className="space-y-3 text-xs sm:text-sm text-[#4A4A4A] leading-relaxed">
-              <h3 className="text-sm sm:text-base font-bold text-[#1C1C1C]">3. Checkout and Payment</h3>
+              <h3 className="text-sm sm:text-base font-bold text-[#1C1C1C]">3. Payment Gateway Security</h3>
               <p>
-                Checkout currently supports Cash on Delivery (COD) only. Buyers pay in cash when their order arrives. Checkout does not collect online payment credentials.
+                Artisan AI does not store sensitive card numbers or CVVs. All payments are processed through PCI-DSS Level 1 certified gateways (Razorpay, UPI, Net Banking) utilizing 256-bit encryption.
               </p>
             </section>
 

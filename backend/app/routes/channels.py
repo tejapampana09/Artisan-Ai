@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 
-from backend.app.services.auth import get_current_user
+from backend.app.services.auth import require_artisan
 from backend.app.models import User, Product
 from backend.app.database import get_db
 from sqlalchemy.orm import Session
@@ -16,7 +16,7 @@ class ChannelPublishRequest(BaseModel):
     channel_name: str # "INTERNAL", "EXPORT_HUB_SANDBOX", or "ONDC"
 
 @router.get("/list")
-def list_sales_channels(current_user: User = Depends(get_current_user)):
+def list_sales_channels(current_user: User = Depends(require_artisan)):
     """
     Returns available sales channel providers.
     Explicitly labels mock/sandbox channels to prevent false external claims.
@@ -56,8 +56,13 @@ def list_sales_channels(current_user: User = Depends(get_current_user)):
 def publish_to_channel(
     req: ChannelPublishRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_artisan)
 ):
+    product = db.query(Product).filter(Product.id == req.product_id, Product.seller_id == current_user.id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    if product.status != "PUBLISHED":
+        raise HTTPException(status_code=400, detail="Choose a published product first.")
     if req.channel_name == "INTERNAL":
         adapter = InternalMarketplaceAdapter()
         return adapter.publish_product({"id": req.product_id})
@@ -65,9 +70,6 @@ def publish_to_channel(
         adapter = MockMarketplaceAdapter(channel_name=req.channel_name)
         return adapter.publish_product({"id": req.product_id})
     elif req.channel_name == "ONDC":
-        product = db.query(Product).filter(Product.id == req.product_id).first()
-        if not product:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
         if not is_product_ondc_eligible(product):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -79,7 +81,7 @@ def publish_to_channel(
             "status": "ONDC_ELIGIBLE",
             "is_real_integration": True,
             "verification_status": ondc_report["verification_status"],
-            "message": "Product is verified and eligible for ONDC network discovery.",
+            "message": "The product meets the local ONDC criteria. No network listing was sent.",
             "product_id": product.id
         }
     else:

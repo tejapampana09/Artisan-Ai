@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   MessageSquare, Store, ShoppingBag, Send, RefreshCw, 
-  CheckCircle2, Clock, MapPin, Sparkles, User
+
 } from 'lucide-react';
 import { getEnquiries, replyToEnquiry } from '../api/index.js';
 import { useNotification } from '../context/NotificationContext';
 
-export default function EnquiriesView({ user, onSelectMode, onOpenAuth }) {
+export default function EnquiriesView({ user }) {
   const notify = useNotification();
   const [enquirySubTab, setEnquirySubTab] = useState('SENT'); // 'SENT' | 'RECEIVED'
   const [buyerEnquiries, setBuyerEnquiries] = useState([]);

@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Heart, ShoppingBag, Trash2, ArrowRight, Share2, Bell, Sparkles } from 'lucide-react';
+import { Heart, ShoppingBag, Trash2, Share2, Bell, } from 'lucide-react';
 import { getProducts } from '../api/index.js';
 import { getSavedProductIds, removeSavedProductId } from '../services/offlineSync';
 import { useNotification } from '../context/NotificationContext';
 import { WishlistCardSkeleton } from './SkeletonLoader';
 import ShareProductModal from './ShareProductModal';
 
-export default function WishlistView({ user, onSelectMode, onOpenAuth }) {
+export default function WishlistView({ user, onSelectMode }) {
   const notify = useNotification();
   const [wishlistProducts, setWishlistProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [shareProduct, setShareProduct] = useState(null);
 
-  const loadWishlist = async () => {
+  const loadWishlist = React.useCallback(async () => {
     setLoading(true);
     try {
       const savedIds = getSavedProductIds(user?.id);
@@ -30,11 +30,11 @@ export default function WishlistView({ user, onSelectMode, onOpenAuth }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     loadWishlist();
-  }, [user?.id]);
+  }, [loadWishlist]);
 
   const handleRemove = (productId) => {
     removeSavedProductId(user?.id, productId);

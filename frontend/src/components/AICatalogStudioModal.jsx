@@ -1,14 +1,15 @@
+import PhoneReview from './PhoneReview';
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
+import StudioTalk from './StudioTalk';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  X, Mic, Sparkles, Image as ImageIcon, CheckCircle2,
-  Globe, ShieldCheck, ArrowRight, Wand2,
+  X, Mic, MicOff, Sparkles, Image as ImageIcon, CheckCircle2, 
+  Volume2, Globe, ShieldCheck, ArrowRight, Wand2,
   Camera, Upload, Trash2, AlertTriangle, Zap, TrendingUp
 } from 'lucide-react';
-import { processAICatalog, approveAndPublishAICatalog, enhanceProductImage } from '../api/index.js';
+import { processAICatalog, approveAndPublishAICatalog, enhanceProductImage, getApiBase } from '../api/index.js';
 import { useOffline } from '../context/OfflineContext';
 import { useNotification } from '../context/NotificationContext';
-import CatalogVoice from './CatalogVoice';
-import { emptyCraft, catalogFacts, languages } from '../services/catalogLive.js';
 import { useLanguage } from '../context/LanguageContext';
 
 const SAMPLE_PHOTOS = [
@@ -46,6 +47,14 @@ const SAMPLE_PHOTOS = [
   }
 ];
 
+const LANGUAGES = [
+  { code: 'te', label: 'తెలుగు (Telugu)' },
+  { code: 'hi', label: 'हिन्दी (Hindi)' },
+  { code: 'en', label: 'English' },
+  { code: 'ta', label: 'தமிழ் (Tamil)' },
+  { code: 'bn', label: 'বাংলা (Bengali)' },
+];
+
 const STUDIO_BACKDROPS = [
   { id: 'marble_pedestal', name: 'Studio Slate White', style: 'radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%)', label: '🏛️ Slate White' },
   { id: 'neutral_warm', name: 'Artisan Warm Cream', style: 'radial-gradient(circle at center, #fffbeb 0%, #fef3c7 100%)', label: '✨ Warm Cream' },
@@ -54,19 +63,110 @@ const STUDIO_BACKDROPS = [
   { id: 'courtyard', name: 'Heritage Courtyard', style: 'linear-gradient(to right, #9a3412, #c2410c)', label: '🌺 Courtyard' }
 ];
 
-export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
+const getCatalogQuestions = () => {
+  return [
+    {
+      id: 'q1_title',
+      num: 1,
+      te: 'మీరు తయారు చేసిన ఈ వస్తువు పేరు ఏంటి? ఇది ఏ రకమైన చేతివృత్తికి సంబంధించినది?',
+      hi: 'आपने जो यह वस्तु बनाई है, उसका नाम क्या है? यह किस प्रकार की हस्तकला से जुड़ी है?',
+      en: 'What is the name of this product, and what type of craft does it belong to?',
+      ta: 'நீங்கள் தயாரித்த இந்த பொருளின் பெயர் என்ன? இது எந்த வகையான கைவினையைச் சேர்ந்தது?',
+      bn: 'আপনি তৈরি করা এই পণ্যটির নাম কী? এটি কোন ধরনের হস্তশিল্পের সঙ্গে যুক্ত?',
+      speech: {
+        te: 'మీరు తయారు చేసిన ఈ వస్తువు పేరు ఏంటి? ఇది ఏ రకమైన చేతివృత్తికి సంబంధించినది?',
+        hi: 'आपने जो यह चीज़ बनाई है, उसका नाम क्या है? यह किस तरह की हस्तकला से जुड़ी है?',
+        en: 'What do you call this product? And what kind of traditional craft is it?',
+        ta: 'நீங்கள் தயாரித்த இந்த பொருளின் பெயர் என்ன? இது எந்த வகையான பாரம்பரிய கைவினையைச் சேர்ந்தது?',
+        bn: 'আপনি যে পণ্যটি তৈরি করেছেন, সেটার নাম কী? এটি কোন ধরনের ঐতিহ্যবাহী হস্তশিল্প?'
+      },
+      placeholder: {
+        te: 'ఉదాహరణ: చేతితో నేసిన కలంకారి దుపట్టా...',
+        hi: 'उदाहरण: हाथ से बना कलमकारी दुपट्टा...',
+        en: 'e.g. Handpainted Kalamkari Silk Dupatta...',
+        ta: 'எடுத்துக்காட்டு: கைத்தறி கலம்காரி துப்பட்டா...',
+        bn: 'উদাহরণ: হাতে তৈরি কলমকারি শাড়ি...'
+      }
+    },
+    {
+      id: 'q2_materials',
+      num: 2,
+      te: 'దీన్ని తయారు చేయడానికి ఏ పదార్థాలు వాడారు? ఇది పూర్తిగా చేతితో తయారు చేశారా?',
+      hi: 'इसे बनाने के लिए आपने किन सामग्रियों का इस्तेमाल किया? क्या यह पूरी तरह हाथ से बनाया गया है?',
+      en: 'What materials did you use to make it? Is it completely handmade?',
+      ta: 'இதை தயாரிக்க என்ன பொருட்களை பயன்படுத்தினீர்கள்? இது முழுவதும் கையால் செய்யப்பட்டதா?',
+      bn: 'এটি তৈরি করতে আপনি কী কী উপকরণ ব্যবহার করেছেন? এটি কি পুরোপুরি হাতে তৈরি?',
+      speech: {
+        te: 'దీన్ని తయారు చేయడానికి ఏ పదార్థాలు వాడారు? ఇది పూర్తిగా చేతితో తయారు చేశారా?',
+        hi: 'इसे बनाने में आपने कौन-कौन सी चीज़ें इस्तेमाल कीं? क्या यह पूरी तरह हाथ से बनाया गया है?',
+        en: 'What materials did you use to make it? And is it completely handmade?',
+        ta: 'இதை செய்ய என்னென்ன பொருட்களை பயன்படுத்தினீர்கள்? இது முழுவதும் கையால் செய்யப்பட்டதா?',
+        bn: 'এটি তৈরি করতে কী কী উপকরণ ব্যবহার করেছেন? এটি কি পুরোপুরি হাতে তৈরি?'
+      },
+      placeholder: {
+        te: 'ఉదాహరణ: పట్టు నూలు, సహజ రంగులు, చెక్క...',
+        hi: 'उदाहरण: रेशम, प्राकृतिक रंग, लकड़ी...',
+        en: 'e.g. Pure silk, natural dyes, wood...',
+        ta: 'எடுத்துக்காட்டு: பட்டு, இயற்கை சாயங்கள், மரம்...',
+        bn: 'উদাহরণ: খাঁটি রেশম, প্রাকৃতিক রং, কাঠ...'
+      }
+    },
+    {
+      id: 'q3_story',
+      num: 3,
+      te: 'ఒక్క వస్తువును తయారు చేయడానికి సాధారణంగా ఎంత సమయం పడుతుంది? ఈ కళకు సంబంధించిన ప్రత్యేకత లేదా మీ కుటుంబ కథ ఏదైనా ఉందా?',
+      hi: 'एक वस्तु बनाने में आमतौर पर कितना समय लगता है? इस कला की कोई खासियत या आपके परिवार से जुड़ी कोई कहानी है?',
+      en: 'How much time does it usually take to make one piece? Is there anything special about this craft or a story from your family?',
+      ta: 'ஒரு பொருளை தயாரிக்க பொதுவாக எவ்வளவு நேரம் ஆகும்? இந்த கைவினையின் சிறப்பு அல்லது உங்கள் குடும்பத்துடன் தொடர்புடைய கதை ஏதேனும் உள்ளதா?',
+      bn: 'একটি পণ্য তৈরি করতে সাধারণত কত সময় লাগে? এর বিশেষত্ব বা আপনার পরিবারের সঙ্গে জড়িত কোনো গল্প আছে কি?',
+      speech: {
+        te: 'ఒక్క వస్తువును తయారు చేయడానికి సాధారణంగా ఎంత సమయం పడుతుంది? ఈ కళకు సంబంధించిన ప్రత్యేకత లేదా మీ కుటుంబ కథ ఏదైనా ఉందా?',
+        hi: 'एक चीज़ बनाने में आमतौर पर कितना समय लगता है? इस कला की कोई खास बात या आपके परिवार से जुड़ी कहानी है?',
+        en: 'How long does it usually take to make one piece? And is there anything special about this craft, or a story passed down in your family?',
+        ta: 'ஒரு பொருளை செய்ய பொதுவாக எவ்வளவு நேரம் ஆகும்? இந்த கைவினையின் சிறப்பு அல்லது உங்கள் குடும்பத்தில் சொல்லப்பட்டு வரும் கதை ஏதேனும் உள்ளதா?',
+        bn: 'একটি পণ্য তৈরি করতে সাধারণত কত সময় লাগে? এই শিল্পের বিশেষত্ব বা আপনার পরিবারে চলে আসা কোনো গল্প আছে কি?'
+      },
+      placeholder: {
+        te: 'ఉదాహరణ: 10 రోజులు పడుతుంది, మా కుటుంబంలో మూడు తరాలుగా ఈ కళను చేస్తున్నాం...',
+        hi: 'उदाहरण: इसे बनाने में 10 दिन लगते हैं और हमारे परिवार में यह कला तीन पीढ़ियों से चली आ रही है...',
+        en: 'e.g. It takes 10 days, and our family has practiced this craft for three generations...',
+        ta: 'எடுத்துக்காட்டு: 10 நாட்கள் ஆகும், எங்கள் குடும்பத்தில் மூன்று தலைமுறைகளாக இந்தக் கலையை செய்து வருகிறோம்...',
+        bn: 'উদাহরণ: ১০ দিন সময় লাগে, আমাদের পরিবার তিন প্রজন্ম ধরে এই শিল্প করে আসছে...'
+      }
+    }
+  ];
+};
+
+export default function AICatalogStudioModal({ isOpen, onClose, onPublished, mode }) {
+  const phone = usePhoneLayout();
+  const [classic,setClassic] = useState(false);
+  const [advanced,setAdvanced] = useState(false);
+  const [reviewError,setReviewError] = useState('');
+  const [messages,setMessages] = useState([]);
+  const [skipped,setSkipped] = useState([]);
+  const [stock,setStock] = useState('');
+  const [extraPhotos,setExtraPhotos] = useState([]);
   const { isOffline, queueProductDraft } = useOffline();
   const notify = useNotification();
   
   const [step, setStep] = useState('INPUT'); // 'INPUT' | 'PROCESSING' | 'REVIEW'
-  const [craft, setCraft] = useState(emptyCraft);
-  const [inputSubStep, setInputSubStep] = useState('PHOTO');
+  const [qnaAnswers, setQnaAnswers] = useState({
+    q1_title: '',
+    q2_materials: '',
+    q3_story: ''
+  });
+  const [activeQnaIndex, setActiveQnaIndex] = useState(0);
+  const [inputSubStep, setInputSubStep] = useState('PHOTO'); // 'PHOTO' | 'QNA' | 'COSTS'
+  const [micError, setMicError] = useState(null);
   const [reviewLang, setReviewLang] = useState('en'); // 'en' | 'native'
 
   const { language: activeLanguage } = useLanguage();
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [customImageUrl, setCustomImageUrl] = useState('');
-  const [selectedLang, setSelectedLang] = useState(Object.hasOwn(languages, activeLanguage) ? activeLanguage : 'te');
+  const [selectedLang, setSelectedLang] = useState(activeLanguage || 'te');
+  const [speakingQId, setSpeakingQId] = useState(null);
+  const [voiceText, setVoiceText] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
   const [selectedBackdrop, setSelectedBackdrop] = useState('marble_pedestal');
   const [costs, setCosts] = useState({ material: '', labour: '', packaging: '', other: '', selling_price: '' });
   const [aiDraft, setAiDraft] = useState(null);
@@ -77,12 +177,179 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
   const [enhancedImageUrl, setEnhancedImageUrl] = useState('');
   const [chosenImageOption, setChosenImageOption] = useState('enhanced');
 
-  const fileInputRef = useRef(null);
-  const cameraInputRef = useRef(null);
+  // Sync combined text into voiceText
+  useEffect(() => {
+    const parts = [
+      qnaAnswers.q1_title ? `Product Name: ${qnaAnswers.q1_title}` : '',
+      qnaAnswers.q2_materials ? `Handmade & Materials: ${qnaAnswers.q2_materials}` : '',
+      qnaAnswers.q3_story ? `Craft Process & Story: ${qnaAnswers.q3_story}` : '',
+    ].filter(Boolean);
+    
+    if (parts.length > 0 || (phone && !classic)) {
+      setVoiceText(parts.join('\n'));
+    }
+  }, [qnaAnswers, phone, classic]);
 
   useEffect(() => {
-    if (Object.hasOwn(languages, activeLanguage)) setSelectedLang(activeLanguage);
-  }, [activeLanguage]);
+    if (activeLanguage) {
+      setSelectedLang(activeLanguage);
+    }
+  }, [activeLanguage, isOpen]);
+  
+  const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const activeAudioRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const isRecordingRef = useRef(false);
+  const baseTranscriptRef = useRef('');
+  const currentQnaAnswersRef = useRef(qnaAnswers);
+  const currentVoiceTextRef = useRef(voiceText);
+  const activeTargetKeyRef = useRef(null);
+
+  useEffect(() => {
+    currentQnaAnswersRef.current = qnaAnswers;
+  }, [qnaAnswers]);
+
+  useEffect(() => {
+    currentVoiceTextRef.current = voiceText;
+  }, [voiceText]);
+
+  const stopCurrentAudio = () => {
+    if (activeAudioRef.current) {
+      try {
+        activeAudioRef.current.pause();
+      } catch {}
+      activeAudioRef.current = null;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingQId(null);
+  };
+
+  // Speak question out loud in natural human flow in selected language
+  const speakQuestion = (qId, rawText, overrideLang = null) => {
+    const langToUse = overrideLang || selectedLang;
+
+    // Toggle stop if already speaking this question
+    if (speakingQId === qId && (activeAudioRef.current || ('speechSynthesis' in window && window.speechSynthesis.speaking))) {
+      stopCurrentAudio();
+      return;
+    }
+
+    stopCurrentAudio();
+
+    // Clean text to sound like a natural human spoken question
+    // (strip leading digits like "1. ", "(చేనేత/టెక్స్‌టైల్)" parentheticals, etc.)
+    const cleanText = rawText
+      .replace(/^\d+[.)]\s*/, '')
+      .replace(/\([^)]*\)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!cleanText) return;
+
+    setSpeakingQId(qId);
+
+    const langMap = {
+      te: 'te-IN',
+      hi: 'hi-IN',
+      ta: 'ta-IN',
+      bn: 'bn-IN',
+      en: 'en-IN'
+    };
+    const targetLang = langMap[langToUse] || 'en-IN';
+
+    const onStart = () => setSpeakingQId(qId);
+    const onEnd = () => {
+      activeAudioRef.current = null;
+      setSpeakingQId((curr) => (curr === qId ? null : curr));
+    };
+
+    // Check if browser has native voice for requested language
+    const voices = ('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : [];
+    const matchingVoice = voices.find(
+      (v) => v.lang.toLowerCase().replace('_', '-').startsWith(langToUse) ||
+             v.lang.toLowerCase().replace('_', '-').startsWith(targetLang.toLowerCase())
+    );
+
+    if ('speechSynthesis' in window && matchingVoice) {
+      setTimeout(() => {
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = targetLang;
+        utterance.voice = matchingVoice;
+        utterance.rate = 0.9;
+        utterance.pitch = 1.0;
+        utterance.onstart = onStart;
+        utterance.onend = onEnd;
+        utterance.onerror = onEnd;
+        window.speechSynthesis.speak(utterance);
+      }, 50);
+    } else {
+      // High quality Backend TTS Audio Endpoint for Telugu, Hindi, Tamil, Bengali, English
+      try {
+        const apiBase = getApiBase();
+        const ttsUrl = `${apiBase}/tts?text=${encodeURIComponent(cleanText)}&lang=${langToUse}`;
+        const audio = new Audio(ttsUrl);
+        activeAudioRef.current = audio;
+        audio.onplay = onStart;
+        audio.onended = onEnd;
+        audio.onerror = () => {
+          activeAudioRef.current = null;
+          if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = targetLang;
+            utterance.rate = 0.9;
+            utterance.onstart = onStart;
+            utterance.onend = onEnd;
+            utterance.onerror = onEnd;
+            window.speechSynthesis.speak(utterance);
+          } else {
+            onEnd();
+          }
+        };
+        audio.play().catch(() => {
+          activeAudioRef.current = null;
+          if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = targetLang;
+            utterance.rate = 0.9;
+            utterance.onstart = onStart;
+            utterance.onend = onEnd;
+            utterance.onerror = onEnd;
+            window.speechSynthesis.speak(utterance);
+          } else {
+            onEnd();
+          }
+        });
+      } catch {
+        onEnd();
+      }
+    }
+  };
+
+  const handleNavQnaIndex = (newIdx) => {
+    stopRecording();
+    stopCurrentAudio();
+    setActiveQnaIndex(newIdx);
+    const questions = getCatalogQuestions();
+    const targetQ = questions[newIdx];
+    if (targetQ) {
+      const rawText =
+        targetQ.speech?.[selectedLang] ||
+        targetQ[selectedLang] ||
+        targetQ.en;
+      speakQuestion(targetQ.id, rawText, selectedLang);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      isRecordingRef.current = false;
+      recognitionRef.current?.abort();
+      stopCurrentAudio();
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -93,9 +360,10 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
         const img = new Image();
         img.onload = () => {
           let { width, height } = img;
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
+          if (Math.max(width,height) > maxWidth) {
+            const scale = maxWidth / Math.max(width,height);
+            height = Math.max(1,Math.round(height*scale));
+            width = Math.max(1,Math.round(width*scale));
           }
           const canvas = document.createElement('canvas');
           canvas.width = width;
@@ -135,7 +403,6 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
     if (!file) return;
     const dataUrl = await compressImage(file);
     if (!dataUrl) return;
-    clearSample();
     setCustomImageUrl(dataUrl);
     setSelectedPhoto(null);
     setImgErrorOriginal(false);
@@ -153,44 +420,161 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
     triggerImageEnhancement(dataUrl);
   };
 
-  const isSampleText = (c) => SAMPLE_PHOTOS.some(
-    (p) => (c.name && c.name === p.name) || (c.notes && [p.te, p.hi, p.en].includes(c.notes))
-  );
-  const hasSample = () => selectedPhoto && craft.name === selectedPhoto.name && !craft.materials && Object.values(selectedPhoto).includes(craft.notes);
-  const clearSample = () => {
-    if (hasSample() || isSampleText(craft)) setCraft(emptyCraft);
-  };
-
-  const removePhoto = () => {
-    clearSample();
-    setSelectedPhoto(null);
-    setCustomImageUrl('');
-    setEnhancedImageUrl('');
-  };
-
+  // Sync sample prompt when photo or language changes
   const handlePhotoSelect = (p) => {
-    if (selectedPhoto?.name === p.name) return removePhoto();
-    if (hasSample() || (!craft.notes.trim() && !craft.name && !craft.materials)) {
-      setCraft({ ...emptyCraft, name: p.name, notes: p[selectedLang] || p.en });
+    if (selectedPhoto?.name === p.name) {
+      setSelectedPhoto(null);
+      setCustomImageUrl('');
+      setEnhancedImageUrl('');
+    } else {
+      setSelectedPhoto(p);
+      setCustomImageUrl(p.url);
+      setChosenImageOption('enhanced');
+      const sample = p[selectedLang] || p.en;
+      if (!voiceText.trim()) {
+        setVoiceText(sample);
+      }
+      // Trigger immediate AI Studio Enhancement
+      triggerImageEnhancement(p.url);
     }
-    setSelectedPhoto(p);
-    setCustomImageUrl(p.url);
-    setChosenImageOption('enhanced');
-    triggerImageEnhancement(p.url);
   };
 
-  const handleLangSelect = (language) => {
-    setSelectedLang(language);
-    if (hasSample()) setCraft(prev => ({ ...prev, notes: selectedPhoto[language] || selectedPhoto.en }));
+  const handleLangSelect = (code) => {
+    setSelectedLang(code);
+    stopCurrentAudio();
+    if (selectedPhoto && (!voiceText.trim() || Object.values(selectedPhoto).includes(voiceText))) {
+      const sample = selectedPhoto[code] || selectedPhoto.en;
+      if (sample) setVoiceText(sample);
+    }
+
+    // Auto read active question in the newly selected language
+    const questions = getCatalogQuestions();
+    const activeQ = questions[activeQnaIndex] || questions[0];
+    if (activeQ) {
+      const rawText =
+        activeQ.speech?.[code] ||
+        activeQ[code] ||
+        activeQ.en;
+      speakQuestion(activeQ.id, rawText, code);
+    }
+  };
+
+  // Use the browser recognition service without recording a second audio stream.
+  const startRecording = async (targetQnaKey = null) => {
+    try {
+      // 1. Cleanly tear down any ongoing audio or previous mic session
+      stopCurrentAudio();
+      stopRecording();
+      activeTargetKeyRef.current = targetQnaKey;
+      setMicError(null);
+      if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+        setMicError('Voice input unavailable. Use keyboard dictation or type your answer.');
+        return;
+      }
+      setIsRecording(true);
+      isRecordingRef.current = true;
+
+      // Capture whatever text was already in the input before starting speech
+      const initialText = (targetQnaKey ? currentQnaAnswersRef.current[targetQnaKey] : currentVoiceTextRef.current) || '';
+      baseTranscriptRef.current = initialText.trim();
+
+      // Dedicated session starter for SpeechRecognition to prevent Chrome InvalidStateError
+      const startSpeechSession = () => {
+        if (!isRecordingRef.current) return;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return;
+
+        try {
+          if (recognitionRef.current) {
+            try {
+              recognitionRef.current.onend = null;
+              recognitionRef.current.abort();
+            } catch {}
+            recognitionRef.current = null;
+          }
+
+          const recognition = new SpeechRecognition();
+          recognitionRef.current = recognition;
+          const langMap = { te: 'te-IN', hi: 'hi-IN', en: 'en-IN', ta: 'ta-IN', bn: 'bn-IN' };
+          recognition.lang = langMap[selectedLang] || 'en-IN';
+          recognition.interimResults = true;
+          recognition.continuous = true;
+
+          recognition.onresult = (event) => {
+            let sessionTranscript = '';
+            for (let i = 0; i < event.results.length; i++) {
+              sessionTranscript += event.results[i][0].transcript;
+            }
+            if (sessionTranscript && sessionTranscript.trim()) {
+              const base = baseTranscriptRef.current;
+              const combined = base ? `${base} ${sessionTranscript.trim()}` : sessionTranscript.trim();
+              const currentKey = activeTargetKeyRef.current;
+              if (currentKey) {
+                setQnaAnswers((prev) => ({ ...prev, [currentKey]: combined }));
+              } else {
+                setVoiceText(combined);
+              }
+            }
+          };
+
+          recognition.onerror = (e) => {
+            if (e.error !== 'no-speech' && e.error !== 'aborted') {
+              stopRecording();
+              setMicError('Check microphone access or type your answer.');
+              console.warn('SpeechRecognition error:', e.error);
+            }
+          };
+
+          recognition.onend = () => {
+            // When browser pauses on silence, update base and spin up a fresh session seamlessly
+            if (isRecordingRef.current) {
+              const currentKey = activeTargetKeyRef.current;
+              const latestText = (currentKey ? currentQnaAnswersRef.current[currentKey] : currentVoiceTextRef.current) || '';
+              baseTranscriptRef.current = latestText.trim();
+              setTimeout(() => {
+                if (isRecordingRef.current) {
+                  startSpeechSession();
+                }
+              }, 120);
+            }
+          };
+
+          recognition.start();
+        } catch (err) {
+          stopRecording();
+          setMicError('Voice input could not start. Please type your answer.');
+          console.warn('Speech recognition start failed:', err);
+        }
+      };
+
+      startSpeechSession();
+    } catch (err) {
+      console.warn('Microphone permission or hardware error:', err);
+      setIsRecording(false);
+      isRecordingRef.current = false;
+      setMicError('Microphone input unavailable. You can type your description directly below.');
+      notify.warning('Microphone access unavailable. Please type your craft description.');
+    }
+  };
+
+  const stopRecording = () => {
+    isRecordingRef.current = false;
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.stop();
+      } catch {}
+      recognitionRef.current = null;
+    }
+    setIsRecording(false);
   };
 
   const handleGenerateAI = async () => {
-    const details = catalogFacts(craft, selectedPhoto?.category);
-    const voiceText = details.voice_description;
     if (!voiceText.trim() && !selectedPhoto && !customImageUrl.trim()) {
       notify.warning('Please speak or type a craft description, or upload/select a photo.');
       return;
     }
+    setReviewError('');setAdvanced(false);setReviewLang('en');
     setStep('PROCESSING');
     setImgErrorOriginal(false);
     setImgErrorEnhanced(false);
@@ -208,13 +592,13 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
       setTimeout(() => {
         const costBasis = mat + lab + pkg + oth;
         const minFair = costBasis > 0 ? Math.round(costBasis * 1.20) : null;
-        const rawTitle = craft.name.trim() || voiceText.trim().split('\n')[0].slice(0, 50) || (selectedPhoto ? selectedPhoto.name : 'Craft Draft (Pending Title)');
+        const rawTitle = qnaAnswers.q1_title.trim() || voiceText.trim().split('\n')[0].slice(0, 50) || (selectedPhoto ? selectedPhoto.name : 'Craft Draft (Pending Title)');
         const offlineDraft = {
           title: rawTitle,
           category: effectiveCat || 'Handcrafted',
-          materials: craft.materials.trim(),
+          materials: qnaAnswers.q2_materials,
           description: voiceText.trim() || '',
-          craft_story: '',
+          craft_story: qnaAnswers.q3_story,
           suggested_price: targetSellingPrice || (costBasis > 0 ? Math.round(costBasis * 1.40) : null),
           min_fair_price: minFair,
           pricing_available: costBasis > 0 || !!targetSellingPrice,
@@ -237,9 +621,32 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
       return;
     }
 
+    const parsedMaterials = qnaAnswers.q2_materials
+      ? qnaAnswers.q2_materials.split(',').map(m => m.trim()).filter(Boolean)
+      : [];
+
+    const hasExplicitUserInput = Boolean(
+      qnaAnswers.q1_title?.trim() ||
+      qnaAnswers.q2_materials?.trim() ||
+      qnaAnswers.q3_story?.trim() ||
+      voiceText.trim()
+    );
+
+    const artisanFacts = hasExplicitUserInput ? {
+      product_name: qnaAnswers.q1_title?.trim() || (voiceText.trim() ? voiceText.trim().split('\n')[0].slice(0, 60) : ''),
+      craft_type: effectiveCat || '',
+      materials: parsedMaterials,
+      handmade: null,
+      making_time: '',
+      artisan_story: qnaAnswers.q3_story?.trim() || '',
+      special_characteristics: voiceText.trim()
+    } : null;
+
     try {
       const res = await processAICatalog({
-        ...details,
+        artisan_facts: artisanFacts,
+        qna_answers: qnaAnswers,
+        voice_description: voiceText.trim(),
         language: selectedLang,
         image_url: effectiveImg,
         category_hint: effectiveCat,
@@ -252,6 +659,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
       // A server-generated recommendation is the initial selling price, while
       // still leaving the artisan free to edit it before publishing.
       const rawPrice = (
+        (phone ? targetSellingPrice : null) ??
         res?.suggested_price ??
         res?.price_recommendation?.recommended_price ??
         res?.market_summary?.median_price ??
@@ -279,6 +687,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
   };
 
   const handleDraftChange = (field, val) => {
+    if (field === 'suggested_price') setCosts(c=>({...c,selling_price:String(val??'')}));
     setAiDraft((prev) => {
       if (!prev) return prev;
       const updated = { ...prev };
@@ -312,10 +721,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
             [field]: val
           };
           updated.translations = JSON.stringify(transObj);
-        } catch { /* Preserve the previous translation. */ }
-      }
-      if (field === 'suggested_price') {
-        setCosts((c) => ({ ...c, selling_price: String(val ?? '') }));
+        } catch {}
       }
       return updated;
     });
@@ -324,19 +730,32 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
   const resetForm = () => {
     setStep('INPUT');
     setInputSubStep('PHOTO');
-    setCraft(emptyCraft);
+    setActiveQnaIndex(0);
+    setQnaAnswers({ q1_title: '', q2_materials: '', q3_story: '' });
     setSelectedPhoto(null);
     setCustomImageUrl('');
-    setEnhancedImageUrl('');
+    setVoiceText('');
     setCosts({ material: '', labour: '', packaging: '', other: '', selling_price: '' });
     setAiDraft(null);
     setPublishing(false);
+    setMicError(null);
     setReviewLang('en');
     setImgErrorOriginal(false);
     setImgErrorEnhanced(false);
   };
 
+  const handleCloseModal = () => {
+    resetForm();
+    onClose();
+  };
+
   const handleApproveAndPublish = async () => {
+    if (phone && (!/^\d{1,6}$/.test(stock))) {
+      notify.warning('Enter available stock before submitting.'); return;
+    }
+    if (isOffline && extraPhotos.length) {
+      notify.warning('Reconnect before submitting a multi-photo listing.'); return;
+    }
     const candidatePrice = (
       aiDraft.suggested_price ??
       aiDraft.market_summary?.median_price ??
@@ -381,7 +800,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
         craft_story_en: pubStory,
         translations: aiDraft.translations,
         price: finalPrice,
-        stock: 5,
+        stock: stock === '' ? 5 : Number(stock),
         material_cost: aiDraft.material_cost,
         labour_cost: aiDraft.labour_cost,
         packaging_cost: aiDraft.packaging_cost,
@@ -416,13 +835,14 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
         craft_story_en: pubStory,
         translations: aiDraft.translations,
         price: finalPrice,
-        stock: 5,
+        stock: stock === '' ? 5 : Number(stock),
         material_cost: aiDraft.material_cost,
         labour_cost: aiDraft.labour_cost,
         packaging_cost: aiDraft.packaging_cost,
         other_cost: aiDraft.other_cost || 0.0,
         min_margin_pct: 0.20,
         auto_smart_pricing_enabled: Boolean(aiDraft.auto_smart_pricing_enabled),
+        secondary_images: extraPhotos,
         image_url: selectedImgToPublish,
         enhanced_image_url: selectedImgToPublish,
         status: 'PENDING_APPROVAL'
@@ -431,15 +851,53 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
       resetForm();
       onClose();
     } catch (err) {
+      setReviewError(err.message || 'Submission failed. Please review your edits.');
       notify.error(err.message || 'Submission failed. Please review your edits.');
     } finally {
       setPublishing(false);
     }
   };
 
+  if (phone && !classic && step === 'PROCESSING') {
+    return <div className="fixed inset-0 z-[150] grid place-items-center bg-black/40 backdrop-blur-sm">
+      <div role="status" className="bg-white p-6 rounded-3xl text-stone-800">
+        {selectedLang==='te'?'డ్రాఫ్ట్ తయారవుతోంది…':'Preparing your draft…'}
+        <button className="block text-sm underline mt-4" onClick={handleCloseModal}>{selectedLang==='te'?'మూసివేయండి':'Close'}</button>
+      </div>
+    </div>;
+  }
+  if (phone && !classic && !advanced && step==='REVIEW' && aiDraft) {
+    return <PhoneReview draft={aiDraft} lang={selectedLang} stock={stock} setStock={setStock}
+      change={handleDraftChange} photos={extraPhotos} choice={chosenImageOption} setChoice={setChosenImageOption}
+      back={()=>setStep('INPUT')} close={handleCloseModal} advanced={()=>setAdvanced(true)}
+      submit={handleApproveAndPublish} offline={isOffline} error={reviewError} publishing={publishing}/>;
+  }
+  if (phone && !classic && step === 'INPUT') {
+    const number = value => value === '' ? null : value;
+    const draft = {
+      title:qnaAnswers.q1_title, materials:qnaAnswers.q2_materials, story:qnaAnswers.q3_story,
+      stock:number(stock), material:number(costs.material), labour:number(costs.labour),
+      packaging:number(costs.packaging), other:number(costs.other), price:number(costs.selling_price)
+    };
+    function update(d) {
+      setQnaAnswers({q1_title:d.title, q2_materials:d.materials, q3_story:d.story});
+      setStock(String(d.stock??''));
+      setCosts({material:d.material??'', labour:d.labour??'', packaging:d.packaging??'',
+        other:d.other??'', selling_price:d.price??''});
+    }
+    return <StudioTalk messages={messages} setMessages={setMessages} skipped={skipped} setSkipped={setSkipped} mode={mode} lang={selectedLang} setLang={setSelectedLang}
+      draft={draft} update={update} photos={[customImageUrl,...extraPhotos].filter(Boolean)}
+      setPhotos={images=>{
+        setCustomImageUrl(images[0]||''); setExtraPhotos(images.slice(1));
+        setSelectedPhoto(null); setEnhancedImageUrl(''); setChosenImageOption('original');
+      }}
+      compress={compressImage} onClose={handleCloseModal} generate={handleGenerateAI}
+      classic={()=>setClassic(true)} offline={isOffline}/>;
+  }
+
   return (
     <div className="fixed inset-0 z-50 bg-[#2A1E17]/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-[#FBF8F3] text-stone-900 rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl border border-[#EADFCF] max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-[#FBF8F3] text-stone-900 rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl border border-[#EADFCF] max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex justify-between items-center pb-3 border-b border-[#EADFCF]/60 shrink-0">
           <div className="flex items-center space-x-2">
@@ -447,17 +905,17 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
               <Wand2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#2A1E17]">AI Catalog Studio</h3>
-              <p className="text-xs text-[#6B5B51]">Add a photo and tell Gemini about your craft.</p>
+              <h3 className="text-base font-bold text-[#2A1E17]">Voice-First AI Smart Cataloging Studio</h3>
+              <p className="text-xs text-[#6B5B51]">Capture photo + Speak in native language → AI Catalog Draft</p>
             </div>
           </div>
-          <button aria-label="Close catalog" onClick={() => { resetForm(); onClose(); }} className="p-1.5 text-[#9E8E83] hover:text-[#6B5B51] rounded-lg cursor-pointer">
+          <button onClick={onClose} className="p-1.5 text-[#9E8E83] hover:text-[#6B5B51] rounded-lg cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* 5-Stage Product Lifecycle State Machine */}
-        <div className="pt-2 pb-2 border-b border-[#EADFCF]/60 hidden sm:flex items-center justify-between text-[10px] font-bold text-[#9E8E83] shrink-0 overflow-x-auto">
+        <div className="pt-2 pb-2 border-b border-[#EADFCF]/60 flex items-center justify-between text-[10px] font-bold text-[#9E8E83] shrink-0 overflow-x-auto">
           <div className="flex items-center space-x-1 sm:space-x-2">
             <span className={`px-2 py-0.5 rounded-full ${step === 'INPUT' ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-[#F4EBE1] text-[#6B5B51]'}`}>
               1. DRAFT
@@ -482,49 +940,49 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto sm:pr-1 mt-3 sm:mb-3 space-y-4">
+        <div className="flex-1 overflow-y-auto pr-1 my-3 space-y-4">
         {/* STEP 1: Input Flow */}
         {step === 'INPUT' && (
-          <div className="space-y-2 sm:mt-4 sm:space-y-4">
+          <div className="mt-4 space-y-4">
             {/* Sub-step Progress Navigation Tabs */}
-            <div className="grid grid-cols-3 gap-1 sm:gap-2 p-1.5 bg-[#F4EBE1] rounded-2xl border border-[#EADFCF] text-xs font-bold text-[#6B5B51]">
+            <div className="grid grid-cols-3 gap-2 p-1.5 bg-[#F4EBE1] rounded-2xl border border-[#EADFCF] text-xs font-bold text-[#6B5B51]">
               <button
                 type="button"
                 onClick={() => setInputSubStep('PHOTO')}
-                className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
                   inputSubStep === 'PHOTO'
                     ? 'bg-white text-[#933D1E] shadow-xs border border-[#933D1E]/30 font-extrabold'
                     : 'hover:text-[#2A1E17]'
                 }`}
               >
                 <ImageIcon className="w-3.5 h-3.5 text-[#933D1E]" />
-                <span>1. Photo</span>
+                <span>1. Craft Photo</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setInputSubStep('VOICE')}
-                className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
-                  inputSubStep === 'VOICE'
+                onClick={() => setInputSubStep('QNA')}
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
+                  inputSubStep === 'QNA'
                     ? 'bg-white text-[#933D1E] shadow-xs border border-[#933D1E]/30 font-extrabold'
                     : 'hover:text-[#2A1E17]'
                 }`}
               >
-                <Mic className="w-3.5 h-3.5 text-[#933D1E]" />
-                <span>2. Gemini Live</span>
+                <Volume2 className="w-3.5 h-3.5 text-[#933D1E]" />
+                <span>2. AI Guided Q&A</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setInputSubStep('COSTS')}
-                className={`py-2 px-1 sm:px-3 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer ${
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
                   inputSubStep === 'COSTS'
                     ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200 font-extrabold'
                     : 'hover:text-[#2A1E17]'
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>3. Costs</span>
+                <span>3. Cost & Margin</span>
               </button>
             </div>
 
@@ -539,7 +997,10 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
                   {customImageUrl && (
                     <button
                       type="button"
-                      onClick={removePhoto}
+                      onClick={() => {
+                        setCustomImageUrl('');
+                        setSelectedPhoto(null);
+                      }}
                       className="text-[11px] text-rose-600 hover:text-rose-700 font-semibold flex items-center space-x-1 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
@@ -727,7 +1188,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+                <div className="flex items-center justify-between pt-3">
                   {(customImageUrl || selectedPhoto) ? (
                     <button
                       type="button"
@@ -735,35 +1196,229 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
                       className="inline-flex items-center space-x-1.5 bg-gradient-to-r from-[#933D1E] to-[#A84320] hover:from-amber-700 hover:to-orange-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer"
                     >
                       <Zap className="w-4 h-4 text-yellow-300 fill-yellow-300 animate-pulse" />
-                      <span>Instant photo catalog</span>
+                      <span>⚡ Instant Photo Catalog (Skip Q&A)</span>
                     </button>
                   ) : <div />}
                   <button
                     type="button"
-                    onClick={() => setInputSubStep('VOICE')}
+                    onClick={() => {
+                      setInputSubStep('QNA');
+                      handleNavQnaIndex(0);
+                    }}
                     className="inline-flex items-center space-x-1.5 bg-[#933D1E] hover:bg-[#7E3216] text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all cursor-pointer"
                   >
-                    <span>Next · Gemini Live</span>
+                    <span>Next: AI Guided Questions</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
             )}
 
-            {inputSubStep === 'VOICE' && (
-              <CatalogVoice
-                language={selectedLang}
-                setLanguage={handleLangSelect}
-                craft={craft}
-                setCraft={setCraft}
-                costs={costs}
-                setCosts={setCosts}
-                photo={customImageUrl.startsWith('data:image/jpeg;base64,') ? customImageUrl : ''}
-                offline={isOffline}
-                onBack={() => setInputSubStep('PHOTO')}
-                onNext={() => setInputSubStep('COSTS')}
-                onGenerateDraft={handleGenerateAI}
-              />
+            {/* SUB-STEP 2: Adaptive Guided AI Q&A */}
+            {inputSubStep === 'QNA' && (
+              <div className="space-y-4 pt-1">
+                {/* Language Picker Header */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 bg-indigo-50 border border-[#933D1E]/30 rounded-2xl gap-2">
+                  <div>
+                    <span className="text-xs font-extrabold text-indigo-900 block">AI Adaptive Voice & Text Guided Interview</span>
+                    <span className="text-[11px] text-[#933D1E] block">Listen to each question out loud, then speak or type your answer:</span>
+                  </div>
+                  <div className="flex items-center space-x-1.5 bg-white px-2.5 py-1 rounded-xl border border-[#933D1E]/30 shrink-0">
+                    <Globe className="w-3.5 h-3.5 text-[#933D1E]" />
+                    <select
+                      value={selectedLang}
+                      onChange={(e) => handleLangSelect(e.target.value)}
+                      className="text-xs font-bold text-indigo-900 bg-transparent focus:outline-none cursor-pointer"
+                    >
+                      {LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>{l.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Honest Microphone Access Error State Alert */}
+                {micError && (
+                  <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-900">
+                    <div className="flex items-center space-x-2">
+                      <AlertTriangle className="w-4 h-4 text-[#933D1E] shrink-0" />
+                      <div>
+                        <span className="font-bold">Microphone Access Notice: </span>
+                        <span>{micError}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setMicError(null); startRecording(); }}
+                      className="px-2.5 py-1 text-[11px] font-bold bg-white border border-amber-300 rounded-lg text-[#933D1E] hover:bg-amber-100 cursor-pointer shrink-0 ml-2"
+                    >
+                      Retry Mic
+                    </button>
+                  </div>
+                )}
+
+                {/* Question Wizard Step Indicators Bar */}
+                <div className="flex items-center justify-between bg-[#FAF7F2] border border-[#EADFCF] p-2.5 rounded-2xl gap-2">
+                  <div className="flex items-center space-x-2 overflow-x-auto py-0.5">
+                    {getCatalogQuestions().map((q, idx) => {
+                      const isDone = Boolean(qnaAnswers[q.id]?.trim());
+                      const isActive = activeQnaIndex === idx;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => handleNavQnaIndex(idx)}
+                          className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all shrink-0 cursor-pointer ${
+                            isActive
+                              ? 'bg-[#933D1E] text-white shadow-xs'
+                              : isDone
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : 'bg-white text-[#6B5B51] border border-[#EADFCF] hover:bg-[#F4EBE1]'
+                          }`}
+                        >
+                          <span>Q{q.num}</span>
+                          {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="text-[11px] font-extrabold text-[#933D1E] bg-indigo-100 px-2.5 py-1 rounded-xl border border-[#933D1E]/30 shrink-0">
+                    Question {activeQnaIndex + 1} of 3
+                  </span>
+                </div>
+
+                {/* Active Focused Question Card (Wizard Style) */}
+                {(() => {
+                  const questions = getCatalogQuestions();
+                  const q = questions[activeQnaIndex] || questions[0];
+                  const questionText = q[selectedLang] || q.en;
+                  const phText = q.placeholder?.[selectedLang] || q.placeholder?.en || 'Type or click microphone to speak answer...';
+                  const answerVal = qnaAnswers[q.id] || '';
+
+                  return (
+                    <div className="p-4 rounded-2xl border-2 border-indigo-300 bg-white shadow-xs space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="flex items-start space-x-2">
+                          <span className="w-6 h-6 rounded-full bg-[#933D1E] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                            {q.num}
+                          </span>
+                          <h4 className="text-sm font-extrabold text-[#2A1E17] leading-snug">
+                            {questionText}
+                          </h4>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const spokenText =
+                              q.speech?.[selectedLang] ||
+                              q[selectedLang] ||
+                              q.en;
+
+                            speakQuestion(q.id, spokenText);
+                          }}
+                          title="Listen to question spoken out loud in selected language"
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer shrink-0 ${
+                            speakingQId === q.id
+                              ? 'bg-amber-500 text-white ring-2 ring-amber-300 animate-pulse shadow-xs'
+                              : 'bg-indigo-50 hover:bg-indigo-100 text-[#933D1E] border border-[#933D1E]/30'
+                          }`}
+                        >
+                          <Volume2 className={`w-4 h-4 ${speakingQId === q.id ? 'animate-bounce' : ''}`} />
+                          <span>{speakingQId === q.id ? 'Stop' : 'Listen Question'}</span>
+                        </button>
+                      </div>
+
+                      <div className="relative mt-2">
+                        <textarea
+                          rows="3"
+                          value={answerVal}
+                          onChange={(e) => setQnaAnswers({ ...qnaAnswers, [q.id]: e.target.value })}
+                          placeholder={phText}
+                          className="w-full text-xs border border-[#EADFCF] rounded-xl p-3 pr-28 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isRecording) {
+                              stopRecording();
+                            } else {
+                              startRecording(q.id);
+                            }
+                          }}
+                          className={`absolute right-2 top-2 px-3 py-2 rounded-xl transition-all text-xs font-extrabold flex items-center space-x-1.5 cursor-pointer shadow-xs ${
+                            isRecording
+                              ? 'bg-rose-600 text-white animate-pulse'
+                              : 'bg-[#933D1E] hover:bg-[#7E3216] text-white'
+                          }`}
+                        >
+                          {isRecording ? (
+                            <>
+                              <MicOff className="w-4 h-4" />
+                              <span>Stop Mic</span>
+                            </>
+                          ) : (
+                            <>
+                              <Mic className="w-4 h-4" />
+                              <span>Speak Answer</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Combined Voice Text Preview / Additional Details */}
+                <div className="p-3 bg-[#FAF7F2] border border-[#EADFCF] rounded-xl">
+                  <span className="text-[11px] font-bold text-[#6B5B51] block mb-1">
+                    Combined Craft Description for Gemini AI:
+                  </span>
+                  <p className="text-xs text-[#2A1E17] italic bg-white p-2 rounded-lg border border-[#EADFCF] leading-snug">
+                    {voiceText || 'Answer the questions above or speak via microphone to build your catalog description.'}
+                  </p>
+                </div>
+
+                {/* Wizard Navigation Controls (Previous / Next Question / Next: Cost) */}
+                <div className="flex justify-between items-center pt-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeQnaIndex > 0) {
+                        handleNavQnaIndex(activeQnaIndex - 1);
+                      } else {
+                        stopCurrentAudio();
+                        setInputSubStep('PHOTO');
+                      }
+                    }}
+                    className="px-3.5 py-2 text-xs font-extrabold text-[#2A1E17] hover:bg-[#F4EBE1] rounded-xl border border-[#EADFCF] transition-all cursor-pointer shrink-0"
+                  >
+                    {activeQnaIndex > 0 ? `← Prev Question (${activeQnaIndex} of 3)` : '← Back to Photo'}
+                  </button>
+
+                  {activeQnaIndex < 2 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleNavQnaIndex(activeQnaIndex + 1)}
+                      className="inline-flex items-center space-x-1.5 bg-[#933D1E] hover:bg-[#7E3216] text-white px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer"
+                    >
+                      <span>Next Question ({activeQnaIndex + 2} of 3)</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopCurrentAudio();
+                        setInputSubStep('COSTS');
+                      }}
+                      className="inline-flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer"
+                    >
+                      <span>Next: Cost & Margin</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
 
             {/* SUB-STEP 3: Cost Breakdown & Profit Protection */}
@@ -858,10 +1513,10 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
                 <div className="flex justify-between items-center pt-3 border-t border-[#EADFCF]/60">
                   <button
                     type="button"
-                    onClick={() => setInputSubStep('VOICE')}
+                    onClick={() => setInputSubStep('QNA')}
                     className="px-3 py-2 text-xs font-semibold text-[#6B5B51] hover:text-[#2A1E17]"
                   >
-                    ← Gemini Live
+                    ← Back to Questions
                   </button>
 
                   <button
@@ -870,7 +1525,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
                     className="inline-flex items-center space-x-2 bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 hover:from-amber-700 hover:to-orange-700 text-white px-6 py-3 rounded-2xl font-extrabold text-xs shadow-lg active:scale-95 transition-all cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4 animate-pulse" />
-                    <span>Generate draft</span>
+                    <span>Run AI Catalog Studio Pipeline</span>
                   </button>
                 </div>
               </div>
@@ -888,7 +1543,7 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
             <div>
               <h4 className="font-bold text-[#2A1E17] text-base">Running Multimodal AI Catalog Pipeline...</h4>
               <p className="text-xs text-[#6B5B51] mt-1 max-w-md mx-auto">
-                Preparing your catalog from the photo, craft details and costs.
+                Analyzing craft photo, heritage materials, transcribing voice description, and computing fair pricing.
               </p>
             </div>
             <div className="max-w-xs mx-auto space-y-2 text-left bg-white p-3.5 rounded-xl border border-[#EADFCF] shadow-2xs">
@@ -1142,6 +1797,9 @@ export default function AICatalogStudioModal({ isOpen, onClose, onPublished }) {
               </div>
             </div>
 
+            {phone && <label className="block text-sm font-semibold">Available stock
+              <input aria-label="Available stock" type="number" min="0" max="999999" value={stock} onChange={e=>setStock(e.target.value)} className="w-full bg-white rounded-xl border p-3"/>
+            </label>}
             {/* Editable Draft Fields */}
             <div className="space-y-3">
               <div>

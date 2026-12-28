@@ -194,9 +194,9 @@ async def identify_craft_from_image_helper(
     }
     for model in models_to_try:
         try:
-            api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             async with httpx.AsyncClient(timeout=10.0) as client:
-                resp = await client.post(api_url, json=payload, headers={"Content-Type": "application/json"})
+                resp = await client.post(api_url, json=payload, headers={"Content-Type": "application/json", "x-goog-api-key": api_key})
             if resp.status_code == 200:
                 res_json = resp.json()
                 candidates = res_json.get("candidates") or []
@@ -326,10 +326,10 @@ class GeminiGroundingMarketResearchProvider(BaseMarketResearchProvider):
             try:
                 api_url = (
                     f"https://generativelanguage.googleapis.com/v1beta/models/"
-                    f"{model}:generateContent?key={self.api_key}"
+                    f"{model}:generateContent"
                 )
                 async with httpx.AsyncClient(timeout=12.0) as client:
-                    resp = await client.post(api_url, json=grounded_payload, headers={"Content-Type": "application/json"})
+                    resp = await client.post(api_url, json=grounded_payload, headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key})
 
                 if resp.status_code == 429:
                     logger.warning("[Market] Gemini model %s quota exceeded (429), trying next model", model)
@@ -434,7 +434,7 @@ class GeminiGroundingMarketResearchProvider(BaseMarketResearchProvider):
                 }
                 async with httpx.AsyncClient(timeout=12.0) as client:
                     extraction_resp = await client.post(
-                        api_url, json=extraction_payload, headers={"Content-Type": "application/json"}
+                        api_url, json=extraction_payload, headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key}
                     )
                 if extraction_resp.status_code != 200:
                     logger.warning(

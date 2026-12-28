@@ -1,6 +1,7 @@
+import { usePhoneLayout } from '../hooks/usePhoneLayout';
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Heart, ShoppingBag, ShieldCheck, MapPin, Sparkles, Check, CheckCircle2, Award, Globe, RefreshCw, Maximize2, Tag, Share2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { recordEvent, translateProduct, getProducts } from '../api/index.js';
+import { X, Heart, ShoppingBag, ShieldCheck, MapPin, Sparkles, Check, CheckCircle2, Award, Globe, RefreshCw, Maximize2, Share2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { recordEvent, translateProduct, getProducts, getProduct } from '../api/index.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { useNotification } from '../context/NotificationContext.jsx';
 import { getLocalizedProductField } from '../utils/multilingual.js';
@@ -24,8 +25,20 @@ export default function BuyerProductModal({
   allProducts = [],
   onSelectProduct
 }) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const toast = useNotification();
+  const phone = usePhoneLayout();
+  const [photoIndex,setPhotoIndex]=useState(0);
+  const [extra,setExtra]=useState(null);
+  useEffect(()=>{
+    setPhotoIndex(0);
+    if(!phone||!product?.id||!isOpen)return;
+    let cancelled=false;
+    getProduct(product.id).then(data=>{
+      if(!cancelled)setExtra({id:data.id,images:data.secondary_images||[]});
+    }).catch(()=>{if(!cancelled)setExtra(null);});
+    return ()=>{cancelled=true;};
+  },[phone,product?.id,isOpen]);
   const [showCertificate, setShowCertificate] = useState(false);
   const [showArtisanModal, setShowArtisanModal] = useState(false);
   const [showOverviewModal, setShowOverviewModal] = useState(false);
@@ -49,7 +62,7 @@ export default function BuyerProductModal({
         modalContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
-  }, [isOpen, product?.id]);
+  }, [isOpen, product]);
 
   // Fetch similar category products if allProducts is empty
   useEffect(() => {
@@ -89,7 +102,7 @@ export default function BuyerProductModal({
         target_language: language
       });
       setTranslatedData(res);
-    } catch (err) {
+    } catch {
       toast.error('Translation failed. Please try again.');
     } finally {
       setIsTranslating(false);
@@ -113,6 +126,8 @@ export default function BuyerProductModal({
 
   if (!isOpen || !product) return null;
 
+  const gallery = [product.enhanced_image_url||product.image_url,...(extra?.id===product.id?extra.images:product.secondary_images||[])].filter(Boolean);
+  const currentPhoto = gallery[phone?photoIndex:0]||gallery[0];
   const displayTitle = translatedData?.title || getLocalizedProductField(product, 'title', language);
   const displayDesc = translatedData?.description || getLocalizedProductField(product, 'description', language);
   const displayStory = translatedData?.craft_story || getLocalizedProductField(product, 'craft_story', language);
@@ -130,7 +145,7 @@ export default function BuyerProductModal({
           title="Click to view 4K Image Overview"
         >
           <img
-            src={product.enhanced_image_url || product.image_url}
+            src={currentPhoto}
             alt={displayTitle}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
@@ -210,6 +225,11 @@ export default function BuyerProductModal({
           </div>
         </div>
 
+        {phone && gallery.length>1 && <div className="flex gap-2 justify-center mt-3">
+          {gallery.map((src,i)=><button key={i} aria-label={'Photo '+(i+1)} aria-pressed={photoIndex===i} onClick={()=>setPhotoIndex(i)}>
+            <img src={src} alt="" className={'w-14 h-14 rounded-xl object-cover '+(photoIndex===i?'ring-2 ring-amber-800':'')}/>
+          </button>)}
+        </div>}
         {/* Main Content Body */}
         <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 pb-28 space-y-6 flex-1">
           {/* Title & Price Section */}
@@ -539,7 +559,7 @@ export default function BuyerProductModal({
       {/* Digital Heritage & Craft Provenance Passport Overlay Modal
           Rendered OUTSIDE the overflow-y-auto container so fixed positioning covers the full viewport */}
       {showCertificate && (
-            <div className="fixed inset-0 z-60 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-[125] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
               <div className="bg-amber-50/95 rounded-3xl max-w-lg w-full p-6 shadow-2xl border-4 border-amber-400 relative space-y-4 max-h-[90vh] overflow-y-auto">
                 <button
                   onClick={() => setShowCertificate(false)}
@@ -590,13 +610,14 @@ export default function BuyerProductModal({
                         Handcrafted by {product.seller?.name || 'certified artisan'} in {product.region_of_origin || product.seller?.location || 'India'}.
                       </p>
                     </div>
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
-                        `${window.location.origin}/verify/product/${product.id}`
-                      )}`}
-                      alt="Provenance Verification QR"
-                      className="w-16 h-16 rounded border border-amber-300 shadow-2xs shrink-0"
-                    />
+                    <a href={`#craft-${product.id}`} className="text-xs text-amber-900 font-semibold underline"
+                      onClick={() => setShowCertificate(false)}>
+                      <img src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
+                        `${window.location.origin}${window.location.pathname}#craft-${product.id}`
+                      )}`} alt="Product QR" onError={event => { event.currentTarget.hidden = true; }}
+                        className="w-16 h-16 rounded border border-amber-300 shadow-2xs shrink-0" />
+                      View craft
+                    </a>
                   </div>
                 </div>
 
@@ -627,7 +648,7 @@ export default function BuyerProductModal({
         <ImageOverviewModal
           isOpen={showOverviewModal}
           onClose={() => setShowOverviewModal(false)}
-          product={product}
+          product={{...product,enhanced_image_url:currentPhoto}}
           onBuyNow={(p) => {
             onClose();
             onOpenOrder(p, 'ORDER');

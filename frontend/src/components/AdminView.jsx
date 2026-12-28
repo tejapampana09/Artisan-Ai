@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, User, Lock, Mail, Phone, MapPin, Sparkles, CheckCircle2, 
-  PlusCircle, Users, BarChart3, Store, ArrowRight, KeyRound, LogOut, ShoppingBag,
-  Check, AlertTriangle, Eye, Trash2, ShieldAlert, RefreshCw, Layers, Clock, AlertCircle,
+  ShieldCheck, User, Lock, Mail, Sparkles, CheckCircle2,
+  PlusCircle, Users, BarChart3, Store, KeyRound, LogOut,
+  Check, AlertTriangle, Trash2, ShieldAlert, RefreshCw, Layers, Clock,
   Edit3, Compass, Save, X
 } from 'lucide-react';
 import { 

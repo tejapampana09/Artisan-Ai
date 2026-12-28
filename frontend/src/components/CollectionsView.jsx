@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
-import { MapPin, Tag, ArrowRight } from 'lucide-react';
-import { useLanguage } from '../context/LanguageContext';
+import React from 'react';
+import { MapPin, ArrowRight } from 'lucide-react';
 
-export default function CollectionsView({ onSelectMode, onOpenAuth }) {
-  const { language } = useLanguage();
-  const [selectedRegion, setSelectedRegion] = useState('All');
+export default function CollectionsView({ onSelectMode }) {
 
   const collectionsList = [
     {
@@ -86,7 +83,7 @@ export default function CollectionsView({ onSelectMode, onOpenAuth }) {
 
       {/* Collections Showcase Cards */}
       <div className="space-y-6">
-        {collectionsList.map((col, idx) => (
+        {collectionsList.map((col) => (
           <div 
             key={col.id}
             className="bg-white rounded-2xl border border-[#E8E2D9] overflow-hidden shadow-2xs hover:border-[#A6533B]/60 transition-all grid grid-cols-1 md:grid-cols-12"

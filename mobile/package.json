@@ -17,6 +17,7 @@
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^16.1.5",
     "@react-navigation/native": "^7.1.8",
+    "decode-uri-component": "file:compat/uri-decoder",
     "expo": "~54.0.0",
     "expo-asset": "~12.0.13",
     "expo-audio": "~1.1.1",
@@ -47,7 +48,7 @@
   },
   "overrides": {
     "postcss": "8.5.32",
-    "decode-uri-component": "0.5.1",
+    "decode-uri-component": "$decode-uri-component",
     "tar": "8.2.3",
     "metro": "0.83.8",
     "metro-babel-transformer": "0.83.8",

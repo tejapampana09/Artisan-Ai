@@ -1,3 +1,4 @@
+import { resolveRouteMode, workspace, studioTab } from './utils/routes';
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
@@ -8,11 +9,11 @@ import AuthModal from './components/AuthModal';
 import NotificationCenter from './components/NotificationCenter';
 import { useNotification } from './context/NotificationContext';
 import SplashScreen from './components/SplashScreen';
-import { OfflineProvider, useOffline } from './context/OfflineContext';
+import { OfflineProvider } from './context/OfflineContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { checkHealth, checkReady, getCurrentUser, getAuthToken, setAuthToken, clearAuthToken, logoutUser } from './api/index.js';
 
-import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { LanguageProvider } from './context/LanguageContext';
 import LanguageSelectorModal from './components/LanguageSelectorModal';
 import DownloadAppModal from './components/DownloadAppModal';
 import { setStoredUser, getStoredUser } from './services/offlineSync';
@@ -35,37 +36,11 @@ const roleDomain = (role) => (
   role === 'ARTISAN' ? 'STUDIO' : role === 'ADMIN' ? 'ADMIN' : role === 'BUYER' ? 'BUYER' : null
 );
 
-const roleHomeMode = (role) => (
-  role === 'ARTISAN' ? 'SELL' : role === 'ADMIN' ? 'ADMIN' : 'BUY'
-);
-
-const getInitialModeFromUrl = () => {
-  try {
-    const hash = window.location.hash.toLowerCase().replace('#', '');
-    const path = window.location.pathname.toLowerCase();
-    const route = hash || path;
-    if (route.includes('privacy')) return 'PRIVACY';
-    if (route.includes('terms')) return 'TERMS';
-    if (route.includes('refund') || route.includes('cancellation')) return 'REFUND';
-    if (route.includes('contact') || route.includes('support')) return 'CONTACT';
-    if (route.includes('become-artisan') || route.includes('seller-onboarding') || route.includes('artisan-guide')) return 'BECOME_ARTISAN';
-    if (route.includes('story')) return 'STORY';
-    if (route.includes('artisans')) return 'ARTISANS';
-    if (route.includes('craft-map') || route.includes('crafts-map') || route.includes('map')) return 'CRAFT_MAP';
-    if (route.includes('collections')) return 'COLLECTIONS';
-    if (route.includes('profile')) return 'PROFILE';
-    if (route.includes('studio') || route.includes('seller')) return 'SELL';
-    if (route.includes('shop')) return 'BUY';
-    return 'HOME';
-  } catch {
-    return 'HOME';
-  }
-};
+const getInitialModeFromUrl = () => resolveRouteMode(window.location.hash || window.location.pathname);
 
 function AppContent() {
-  const [activeMode, setActiveMode] = useState(getInitialModeFromUrl);
+  const [activeMode, setActiveMode] = useState(() => workspace(getInitialModeFromUrl(),getStoredUser()?.role));
   const [user, setUser] = useState(getStoredUser());
-  const [readyStatus, setReadyStatus] = useState(null);
   const [showSplash, setShowSplash] = useState(() => {
     try {
       return !sessionStorage.getItem('artisan_splash_seen');
@@ -78,7 +53,7 @@ function AppContent() {
   const [authInitialTab, setAuthInitialTab] = useState('ORDERS');
   const [isDownloadAppOpen, setIsDownloadAppOpen] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [sellerTab, setSellerTab] = useState('DASHBOARD');
+  const [sellerTab, setSellerTab] = useState(() => studioTab(window.location.hash));
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductFromSearch, setSelectedProductFromSearch] = useState(null);
 
@@ -92,10 +67,9 @@ function AppContent() {
 
   useEffect(() => {
     const handleUrlChange = () => {
-      const mode = getInitialModeFromUrl();
-      if (mode && mode !== 'HOME') {
-        setActiveMode(mode);
-      }
+      const mode = workspace(getInitialModeFromUrl(),user?.role);
+      setActiveMode(mode);
+      if(mode==='SELL') setSellerTab(studioTab(window.location.hash));
     };
     window.addEventListener('hashchange', handleUrlChange);
     window.addEventListener('popstate', handleUrlChange);
@@ -103,7 +77,7 @@ function AppContent() {
       window.removeEventListener('hashchange', handleUrlChange);
       window.removeEventListener('popstate', handleUrlChange);
     };
-  }, []);
+  }, [user?.role]);
 
   // Auto-logout when JWT expires: any 401 from the API fires this event
   useEffect(() => {
@@ -145,16 +119,11 @@ function AppContent() {
     }
   }, [showSplash]);
 
-  const { isOffline } = useOffline();
-  const { t } = useLanguage();
-
   const loadInitialData = async () => {
     try {
       // Non-blocking background health and readiness checks
       checkHealth().catch(() => {});
-      checkReady().then(ready => {
-        if (ready) setReadyStatus(ready);
-      }).catch(() => {});
+      checkReady().catch(() => {});
 
       const storedUser = getStoredUser();
       const domain = roleDomain(storedUser?.role);
@@ -174,15 +143,9 @@ function AppContent() {
           setAuthToken(token, verifiedDomain);
         }
         setUser(userData);
-        setStoredUser(userData);
+        setStoredUser(userData, verifiedDomain || 'BUYER');
 
-        const publicPages = ['TERMS', 'PRIVACY', 'REFUND', 'CONTACT', 'BECOME_ARTISAN', 'STORY', 'ARTISANS', 'COLLECTIONS', 'CRAFT_MAP'];
-        setActiveMode(prev => {
-          if (publicPages.includes(prev)) return prev;
-          if (userData.role === 'BUYER') return 'BUY';
-          if (userData.role === 'ADMIN') return 'ADMIN';
-          return 'SELL';
-        });
+        setActiveMode(prev => workspace(prev,userData.role));
       } else {
         setUser(null);
       }
@@ -197,30 +160,14 @@ function AppContent() {
   }, [refreshTrigger]);
 
   const handleToggleMode = async (newMode) => {
-    let targetMode = newMode;
-    const role = user?.role;
-    if (user && targetMode === 'HOME') {
-      targetMode = roleHomeMode(role);
-    }
-
-    // Role workspaces are intentionally isolated. Public pages remain
-    // navigable, but an authenticated role cannot enter another role's area.
-    if (user) {
-      const buyerOnlyModes = ['BUY', 'CART', 'ORDERS', 'WISHLIST', 'ENQUIRIES', 'PROFILE'];
-      const isWrongWorkspace =
-        (targetMode === 'SELL' && role !== 'ARTISAN') ||
-        (targetMode === 'ADMIN' && role !== 'ADMIN') ||
-        (buyerOnlyModes.includes(targetMode) && role !== 'BUYER');
-      if (isWrongWorkspace) {
-        targetMode = roleHomeMode(role);
-      }
-    }
+    const targetMode = workspace(newMode,user?.role);
+    if (targetMode==='SELL') setSellerTab('DASHBOARD');
     setActiveMode(targetMode);
 
     try {
       const modeToHash = {
         'HOME': '',
-        'BUY': 'shop',
+        'BUY': 'shop', 'CART':'cart', 'ORDERS':'orders', 'WISHLIST':'wishlist', 'ENQUIRIES':'enquiries', 'PROFILE':'profile', 'ADMIN':'admin',
         'SELL': 'studio',
         'STORY': 'story',
         'ARTISANS': 'artisans',
@@ -247,6 +194,11 @@ function AppContent() {
     document.body.scrollTop = 0;
   };
 
+  const selectSellerTab = React.useCallback(tab=>{
+    setSellerTab(tab);
+    window.history.replaceState(null,'',tab==='DASHBOARD'?'#studio':'#studio/'+tab.toLowerCase());
+  },[]);
+
   const handleRefreshAll = () => {
     setRefreshTrigger(prev => prev + 1);
   };
@@ -257,6 +209,9 @@ function AppContent() {
     setUser(null);
     setStoredUser(null);
     setActiveMode('HOME');
+    setSellerTab('DASHBOARD');
+    setSearchQuery('');
+    setSelectedProductFromSearch(null);
     // Clear the URL hash so #studio / #sell doesn't re-trigger Sell mode on next render
     try {
       window.history.replaceState(null, '', window.location.pathname);
@@ -269,11 +224,11 @@ function AppContent() {
   const handleOpenAuth = (tabOrMode = 'ORDERS') => {
     const target = typeof tabOrMode === 'string' ? tabOrMode : 'ORDERS';
     if (target === 'CART') {
-      setActiveMode('CART');
+      handleToggleMode('CART');
       return;
     }
     if (user && ['ORDERS', 'WISHLIST', 'ENQUIRIES', 'PROFILE', 'CART'].includes(target)) {
-      setActiveMode(target);
+      handleToggleMode(target);
     } else {
       setAuthInitialTab(target);
       setIsAuthOpen(true);
@@ -296,7 +251,6 @@ function AppContent() {
           activeMode={activeMode}
           onToggleMode={handleToggleMode}
           user={user}
-          readyStatus={readyStatus}
           onOpenAuth={handleOpenAuth}
           onOpenDownloadApp={() => setIsDownloadAppOpen(true)}
           searchQuery={searchQuery}
@@ -316,6 +270,7 @@ function AppContent() {
         <div className={activeMode === 'HOME' ? 'w-full p-0 m-0' : ''}>
           {activeMode === 'HOME' ? (
             <LandingPage
+              onProduct={(product) => { setSelectedProductFromSearch(product); handleToggleMode("BUY"); }}
               onSelectMode={handleToggleMode}
               onOpenAuth={handleOpenAuth}
               user={user}
@@ -396,7 +351,7 @@ function AppContent() {
               onAuthChange={setUser}
               onLogout={handleLogout}
               activeSellerTab={sellerTab}
-              onSelectSellerTab={setSellerTab}
+              onSelectSellerTab={selectSellerTab}
               key={`sell_${refreshTrigger}`} 
             />
           ) : activeMode === 'ADMIN' ? (
@@ -431,7 +386,9 @@ function AppContent() {
           if (!newUser) {
             setActiveMode('HOME');
           } else if (newUser.role === 'BUYER') {
-            setActiveMode('BUY');
+            const destination = ['ORDERS', 'WISHLIST', 'PROFILE', 'ENQUIRIES'].includes(authInitialTab)
+              ? authInitialTab : activeMode === 'CART' ? 'CART' : 'BUY';
+            setActiveMode(destination);
           } else if (newUser.role === 'ADMIN') {
             setActiveMode('ADMIN');
           } else {

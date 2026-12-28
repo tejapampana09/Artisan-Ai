@@ -2,6 +2,7 @@
   "expo": {
     "name": "Artisan AI",
     "slug": "artisan-ai-mobile",
+    "platforms": ["android", "ios"],
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -24,6 +25,10 @@
       "expo-secure-store",
       "expo-image-picker",
       "expo-audio",
+      ["expo-speech-recognition", {
+        "microphonePermission": "Use your microphone to speak about your products.",
+        "speechRecognitionPermission": "Turn spoken product details and questions into text."
+      }],
       "expo-font",
       "expo-asset",
       "expo-web-browser",
