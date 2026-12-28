@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LIVE_WEBRTC_HTML,
+  chunkBase64,
   createLiveEventParser,
   explainLiveFailure,
   parseLiveAmount,
+  serializeBridgeMessage,
 } from '../src/services/catalogLiveProtocol.ts';
 
 test('parseLiveAmount handles rupee labels and rejects negatives or ranges', () => {
@@ -81,11 +83,24 @@ test('createLiveEventParser extracts transcripts, wrapped tool calls, costs, and
   assert.equal(failed, 1);
 });
 
-test('LIVE_WEBRTC_HTML listens to incoming datachannel and never embeds API keys or tokens', () => {
+test('LIVE_WEBRTC_HTML supports chunked photos, mic constraint fallback, disconnect grace, and never embeds tokens', () => {
   assert.ok(LIVE_WEBRTC_HTML.includes("addEventListener('datachannel'"));
   assert.ok(LIVE_WEBRTC_HTML.includes("createDataChannel('events')"));
+  assert.ok(LIVE_WEBRTC_HTML.includes('PIC_CHUNK'));
+  assert.ok(LIVE_WEBRTC_HTML.includes('getUserMedia({ audio: true })'));
+  assert.ok(LIVE_WEBRTC_HTML.includes('disconnectTimer'));
   assert.ok(LIVE_WEBRTC_HTML.includes('interaction.complete'));
   assert.ok(!LIVE_WEBRTC_HTML.includes('x-goog-api-key'));
   assert.ok(!LIVE_WEBRTC_HTML.includes('auth_token'));
+  assert.ok(explainLiveFailure({ code: 'permission_blocked' }).toLowerCase().includes('settings'));
   assert.ok(explainLiveFailure({ name: 'NotAllowedError' }).toLowerCase().includes('microphone'));
+});
+
+test('chunkBase64 and serializeBridgeMessage handle large payloads and line separators safely', () => {
+  assert.deepEqual(chunkBase64('abcdefghij', 4), ['abcd', 'efgh', 'ij']);
+  assert.deepEqual(chunkBase64('', 4), []);
+  const script = serializeBridgeMessage({ type: 'INIT', text: 'a\u2028b\u2029c' });
+  assert.ok(script.endsWith('; true;'));
+  assert.ok(!script.includes('\u2028'));
+  assert.ok(!script.includes('\u2029'));
 });

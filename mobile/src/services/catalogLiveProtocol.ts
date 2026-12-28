@@ -262,42 +262,65 @@ export function createLiveEventParser(cb: LiveEventCallbacks) {
   };
 }
 
-export function explainLiveFailure(err?: { name?: string; status?: number; message?: string } | null): string {
+export function explainLiveFailure(err?: { name?: string; status?: number; message?: string; code?: string } | null): string {
+  if (err?.code === "permission_blocked") {
+    return "Microphone access is blocked. Open phone Settings to allow it.";
+  }
   if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
     return "Allow microphone access in your phone settings and try again.";
   }
   if (err?.name === "NotFoundError") {
-    return "No microphone found on this device. You can type below.";
+    return "No microphone found on this device. You can use Speak or type below.";
   }
   if (err?.name === "NotReadableError") {
-    return "The microphone is busy. Close other calls and try again.";
+    return "The microphone is busy right now. Close other audio apps or use Speak below.";
+  }
+  if (err?.code === "bridge_timeout") {
+    return "Voice engine took too long to load. Tap Retry or use Speak below.";
   }
   if (err?.status === 401 || err?.status === 403) {
-    return "Sign in to your artisan account to use Gemini Live.";
+    return "Please sign in to your artisan account to use Gemini Live.";
   }
   if (err?.status === 429) {
-    return "Too many voice sessions. Try again in a minute.";
+    return "Too many voice sessions right now. Try again in a minute.";
   }
   if (err?.status === 503) {
-    return "Gemini Live is unavailable on this server. You can type below.";
+    return "Gemini Live is unavailable on the server. You can use Speak or type below.";
   }
-  return "The voice connection ended. Your notes are still here. Try again or type below.";
+  return "Voice connection ended. Your notes are safe — tap Retry or use Speak below.";
 }
 
-// Self-contained Chromium WebRTC page loaded at https://localhost inside a hidden WebView.
+export function serializeBridgeMessage(msg: Record<string, unknown>): string {
+  const json = JSON.stringify(msg)
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+  return `window.__artisanLive && window.__artisanLive(${json}); true;`;
+}
+
+export function chunkBase64(data: string, chunkSize = 10000): string[] {
+  if (!data) return [];
+  const out: string[] = [];
+  for (let i = 0; i < data.length; i += chunkSize) {
+    out.push(data.slice(i, i + chunkSize));
+  }
+  return out;
+}
+
+// Self-contained Chromium WebRTC page loaded at https://localhost inside the hidden WebView.
 // Never receives API keys or auth tokens; React Native handles all authenticated HTTP requests.
 export const LIVE_WEBRTC_HTML = `<!doctype html>
 <html>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body>
+<body style="margin:0;padding:0;background:transparent;">
 <audio id="a" autoplay playsinline></audio>
 <script>
 (function() {
   var audio = document.getElementById('a');
-  var mic = null, peer = null, activeChannel = null, timer = null;
+  var mic = null, peer = null, activeChannel = null, timer = null, disconnectTimer = null;
   var channels = new Set();
   var gen = 0, stopped = true, greeted = false, readyToGreet = false;
-  var pendingPicture = '', pendingCraft = { name: '', materials: '', notes: '' };
+  var pendingPicture = '', pictureChunks = [];
+  var pendingCraft = { name: '', materials: '', notes: '' };
 
   function post(msg) {
     try {
@@ -333,12 +356,20 @@ export const LIVE_WEBRTC_HTML = `<!doctype html>
     target.send(JSON.stringify(obj));
   }
 
+  function clearDisconnectTimer() {
+    if (disconnectTimer) {
+      clearTimeout(disconnectTimer);
+      disconnectTimer = null;
+    }
+  }
+
   function cleanup(notifyReason, endCause) {
     if (stopped) return;
     stopped = true;
     gen++;
     clearTimeout(timer);
     timer = null;
+    clearDisconnectTimer();
     try {
       if (getOpenChannel()) sendJson({ event_type: 'interaction.complete' });
     } catch (e) {}
@@ -359,6 +390,19 @@ export const LIVE_WEBRTC_HTML = `<!doctype html>
     if (notifyReason !== null) {
       post({ type: 'ENDED', reason: notifyReason || '', endCause: endCause || 'stopped' });
     }
+  }
+
+  function requestMicStream() {
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    }).catch(function(err) {
+      var name = (err && err.name) || '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'NotFoundError') {
+        throw err;
+      }
+      // Some Android WebView builds reject explicit audio constraints with OverconstrainedError/NotReadableError.
+      return navigator.mediaDevices.getUserMedia({ audio: true });
+    });
   }
 
   function tryGreet(myGen) {
@@ -438,8 +482,13 @@ export const LIVE_WEBRTC_HTML = `<!doctype html>
     stopped = false;
     greeted = false;
     readyToGreet = false;
-    pendingPicture = msg.picture || '';
-    pendingCraft = msg.craft || { name: '', materials: '', notes: '' };
+    if (msg && msg.craft) pendingCraft = msg.craft;
+    if (msg && typeof msg.picture === 'string') {
+      pendingPicture = msg.picture;
+    } else {
+      pendingPicture = pictureChunks.join('');
+    }
+    pictureChunks = [];
     var myGen = ++gen;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) {
@@ -447,9 +496,7 @@ export const LIVE_WEBRTC_HTML = `<!doctype html>
       return;
     }
 
-    navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    }).then(function(stream) {
+    requestMicStream().then(function(stream) {
       if (stopped || myGen !== gen) {
         stream.getTracks().forEach(function(t) { t.stop(); });
         return;
@@ -470,14 +517,32 @@ export const LIVE_WEBRTC_HTML = `<!doctype html>
       peer.ontrack = function(event) {
         if (stopped || myGen !== gen || event.track.kind !== 'audio') return;
         audio.srcObject = new MediaStream([event.track]);
-        audio.play().catch(function() {
-          if (!stopped && myGen === gen) post({ type: 'PLAYBACK_BLOCKED' });
-        });
+        audio.muted = false;
+        audio.volume = 1;
+        var p = audio.play();
+        if (p && p.catch) {
+          p.catch(function() {
+            if (!stopped && myGen === gen) post({ type: 'PLAYBACK_BLOCKED' });
+          });
+        }
       };
       peer.onconnectionstatechange = function() {
         if (stopped || myGen !== gen || !peer) return;
-        if (peer.connectionState === 'failed' || peer.connectionState === 'closed' || peer.connectionState === 'disconnected') {
-          cleanup('error', 'pc_' + peer.connectionState);
+        var state = peer.connectionState;
+        if (state === 'connected') {
+          clearDisconnectTimer();
+        } else if (state === 'disconnected') {
+          // Give mobile networks 4s to recover from brief Wi-Fi/cellular blips.
+          if (!disconnectTimer) {
+            disconnectTimer = setTimeout(function() {
+              disconnectTimer = null;
+              if (!stopped && myGen === gen && peer && peer.connectionState === 'disconnected') {
+                cleanup('error', 'pc_disconnected');
+              }
+            }, 4000);
+          }
+        } else if (state === 'failed' || state === 'closed') {
+          cleanup('error', 'pc_' + state);
         }
       };
       peer.addEventListener('datachannel', function(event) {
@@ -509,7 +574,13 @@ export const LIVE_WEBRTC_HTML = `<!doctype html>
 
   window.__artisanLive = function(msg) {
     if (!msg || typeof msg !== 'object') return;
-    if (msg.type === 'START') {
+    if (msg.type === 'INIT') {
+      pictureChunks = [];
+      pendingPicture = '';
+      pendingCraft = msg.craft || { name: '', materials: '', notes: '' };
+    } else if (msg.type === 'PIC_CHUNK') {
+      if (typeof msg.chunk === 'string') pictureChunks.push(msg.chunk);
+    } else if (msg.type === 'START') {
       start(msg);
     } else if (msg.type === 'ANSWER') {
       if (stopped || !peer || (msg.gen && msg.gen !== gen)) return;
@@ -524,8 +595,14 @@ export const LIVE_WEBRTC_HTML = `<!doctype html>
     } else if (msg.type === 'MUTE') {
       if (mic) mic.getAudioTracks().forEach(function(t) { t.enabled = !msg.muted; });
     } else if (msg.type === 'RESUME_AUDIO') {
-      try { audio.play().catch(function() {}); } catch (e) {}
+      try {
+        audio.muted = false;
+        audio.volume = 1;
+        var rp = audio.play();
+        if (rp && rp.catch) rp.catch(function() {});
+      } catch (e) {}
     } else if (msg.type === 'STOP') {
+      pictureChunks = [];
       cleanup('', msg.cause || 'user_stop');
     }
   };

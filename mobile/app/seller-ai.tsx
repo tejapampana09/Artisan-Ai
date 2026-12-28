@@ -663,11 +663,39 @@ export default function SellerAICatalogStudio() {
           });
         }}
       />}
-      {step==="INPUT" && <Pressable style={{padding:16,marginHorizontal:16,backgroundColor:"#7f361a",borderRadius:20,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8}}
-        onPress={()=>{audioPlayerRef.current?.pause();setTalk(true);}}>
-        <Ionicons name="mic" size={18} color="#fff"/>
-        <Text style={{color:"#fff",textAlign:"center",fontSize:17,fontWeight:"600"}}>{selectedLang==="te"?"జెమినీ లైవ్ · AI ని అడగండి":"Gemini Live · Ask AI"}</Text>
-      </Pressable>}
+      {step==="INPUT" && (
+        <Pressable
+          onPress={()=>{audioPlayerRef.current?.pause();setTalk(true);}}
+          style={({pressed})=>({
+            flexDirection:"row",
+            alignItems:"center",
+            gap:12,
+            marginHorizontal:16,
+            marginTop:4,
+            marginBottom:4,
+            padding:14,
+            borderRadius:20,
+            backgroundColor:theme.colors.primary,
+            opacity:pressed?0.9:1,
+            ...theme.shadows.md,
+          })}
+        >
+          <View style={{width:44,height:44,borderRadius:14,backgroundColor:"rgba(255,255,255,0.18)",alignItems:"center",justifyContent:"center"}}>
+            <Ionicons name="mic" size={22} color="#FFFFFF"/>
+          </View>
+          <View style={{flex:1}}>
+            <Text style={{color:"#FFFFFF",fontSize:16,fontWeight:"800"}}>
+              {selectedLang==="te"?"జెమినీ లైవ్ · మాట్లాడి నింపండి":"Gemini Live · Talk to List"}
+            </Text>
+            <Text style={{color:"#FDECE3",fontSize:12,fontWeight:"500",marginTop:2}}>
+              {selectedLang==="te"?"ఫోటో పెట్టి మాట్లాడండి — వివరాలు ఆటో-ఫిల్ అవుతాయి":"Add a photo & speak — fields auto-fill live"}
+            </Text>
+          </View>
+          <View style={{width:32,height:32,borderRadius:16,backgroundColor:"rgba(255,255,255,0.16)",alignItems:"center",justifyContent:"center"}}>
+            <Ionicons name="arrow-forward" size={16} color="#FFFFFF"/>
+          </View>
+        </Pressable>
+      )}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Step Indicator Header (Exact match to Web 3-Step Flow) */}
         <View style={styles.stepIndicatorRow}>
