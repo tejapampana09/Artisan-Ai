@@ -25,6 +25,7 @@ import {
   ApiError, 
   formatApiErrorMessage 
 } from '../src/api/client.js';
+import { placeOrder } from '../src/api/marketplace.js';
 
 test('getApiBase returns relative /api by default', () => {
   const base = getApiBase();
@@ -134,4 +135,18 @@ test('formatApiErrorMessage formats string and array errors properly', () => {
     'email: field required'
   );
   assert.equal(formatApiErrorMessage(null, 'Fallback'), 'Fallback');
+});
+
+test('checkout sends a single COD order without opening an online payment session', async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push([url, options.method, JSON.parse(options.body)]);
+    return Response.json({ order_id: 12 }, { status: 201 });
+  });
+  const order = { product_id: 7, quantity: 2, delivery_address: 'Test address' };
+  const result = await placeOrder(order);
+  assert.equal(result.order_id, 12);
+  assert.deepEqual(requests, [
+    [getApiBase() + '/marketplace/order', 'POST', { ...order, payment_method: 'COD' }],
+  ]);
 });

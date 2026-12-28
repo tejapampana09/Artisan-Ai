@@ -10,7 +10,7 @@ export async function submitEnquiry(data) {
 export async function placeOrder(data) {
   return await apiRequest('/marketplace/order', {
     method: 'POST',
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, payment_method: 'COD' }),
   });
 }
 
@@ -50,7 +50,7 @@ export async function updateOrderStatus(orderId, newStatus) {
   });
 }
 
-export async function createPayment(orderId, provider = 'RAZORPAY', idempotencyKey = null) {
+export async function createPayment(orderId, provider = 'COD', idempotencyKey = null) {
   return await apiRequest('/marketplace/payments/create', {
     method: 'POST',
     body: JSON.stringify({

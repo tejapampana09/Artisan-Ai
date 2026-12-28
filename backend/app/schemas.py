@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, ConfigDict, field_validator
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
 
 class HealthResponse(BaseModel):
@@ -270,6 +270,7 @@ class EventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     order_id: Optional[int] = None
+    order_total: Optional[float] = None
 
     id: int
     event_type: str
@@ -321,7 +322,7 @@ class OrderCreate(BaseModel):
     buyer_phone: Optional[str] = Field(default=None, max_length=25)
     quantity: int = Field(default=1, ge=1)
     delivery_address: str = Field(..., min_length=3, max_length=500)
-    payment_method: Optional[str] = Field(default="UPI", max_length=50)
+    payment_method: Literal["COD"] = "COD"
 
 class OrderStatusUpdate(BaseModel):
     status: str = Field(..., description="Order status: PENDING_PAYMENT, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED")
@@ -343,7 +344,7 @@ class OrderResponse(BaseModel):
     total_price: float
     total_amount: Optional[float] = None
     delivery_address: str
-    payment_method: Optional[str] = "UPI"
+    payment_method: Optional[str] = "COD"
     payment_status: str = "UNPAID"
     payment_tx_id: Optional[str] = None
     status: str
@@ -351,7 +352,7 @@ class OrderResponse(BaseModel):
 
 class PaymentCreateRequest(BaseModel):
     order_id: int
-    provider: str = Field(default="RAZORPAY", description="Payment provider: RAZORPAY, UPI_QR, COD")
+    provider: str = Field(default="COD", description="Checkout currently supports Cash on Delivery.")
     idempotency_key: Optional[str] = None
 
 class PaymentVerifyRequest(BaseModel):

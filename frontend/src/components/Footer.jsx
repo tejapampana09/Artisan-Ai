@@ -1,5 +1,5 @@
 import React from 'react';
-import { Store, Lock } from 'lucide-react';
+import { Store, Banknote } from 'lucide-react';
 
 export default function Footer({ onSelectMode, onOpenAuth, user }) {
   const handleNav = (mode) => {
@@ -153,24 +153,15 @@ export default function Footer({ onSelectMode, onOpenAuth, user }) {
         </div>
       </div>
 
-      {/* Copyright & 100% Secure Payments Section */}
+      {/* Copyright and checkout method */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-4 text-center">
         <p className="text-xs text-[#6B6B6B]">
           © 2026 Artisan AI Marketplace. All rights reserved.
         </p>
 
-        <div className="flex flex-col items-center justify-center space-y-2">
-          <div className="flex items-center space-x-1.5 text-xs font-semibold text-[#1C1C1C]">
-            <Lock className="w-3.5 h-3.5 text-emerald-600" />
-            <span>100% SECURE PAYMENTS</span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <span className="px-2.5 py-1 rounded bg-white border border-[#E8E2D9] text-[10px] font-bold text-[#1C1C1C]">VISA / Mastercard</span>
-            <span className="px-2.5 py-1 rounded bg-white border border-[#E8E2D9] text-[10px] font-bold text-[#1C1C1C]">Net Banking</span>
-            <span className="px-2.5 py-1 rounded bg-white border border-[#E8E2D9] text-[10px] font-bold text-[#1C1C1C]">UPI (GooglePay / PhonePe)</span>
-            <span className="px-2.5 py-1 rounded bg-white border border-[#E8E2D9] text-[10px] font-bold text-[#A6533B]">Razorpay</span>
-          </div>
+        <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#26583B]">
+          <Banknote className="h-4 w-4" aria-hidden="true" />
+          <span>Cash on Delivery (COD)</span>
         </div>
       </div>
     </footer>

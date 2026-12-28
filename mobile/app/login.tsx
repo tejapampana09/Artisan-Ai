@@ -334,7 +334,7 @@ export default function Login() {
                 </View>
                 <View style={styles.perkRow}>
                   <Ionicons name="checkmark-circle" size={16} color="#2E7D32" style={{ marginRight: 8 }} />
-                  <Text style={styles.perkText}>Secure UPI, Card & Cash on Delivery checkout</Text>
+                  <Text style={styles.perkText}>Cash on Delivery (COD)</Text>
                 </View>
               </View>
 

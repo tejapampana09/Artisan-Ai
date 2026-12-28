@@ -342,13 +342,7 @@ def place_order(
         buyer_name = order.buyer_name.strip() if order.buyer_name and order.buyer_name.strip() else current_user.name
         buyer_phone = order.buyer_phone.strip() if order.buyer_phone and order.buyer_phone.strip() else (current_user.phone or None)
 
-        # Payments are disabled for the local prototype. Orders should move
-        # straight into fulfilment instead of blocking the artisan on payment.
-        from backend.app.config import ENVIRONMENT
-        pay_method = "COD" if ENVIRONMENT == "production" else "NOT_REQUIRED"
-        pay_status = "UNPAID" if ENVIRONMENT == "production" else "NOT_REQUIRED"
-
-        # 1. Dedicated structured order record ready for fulfilment.
+        # Confirm fulfilment immediately. The buyer still owes cash on delivery.
         order_record = Order(
             product_id=product.id,
             user_id=current_user.id,
@@ -358,8 +352,8 @@ def place_order(
             unit_price=unit_price,
             total_price=total_price,
             delivery_address=order.delivery_address.strip(),
-            payment_method=pay_method,
-            payment_status=pay_status,
+            payment_method=order.payment_method,
+            payment_status="UNPAID",
             payment_tx_id=None,
             status="CONFIRMED",
             created_at=datetime.now(timezone.utc)
@@ -368,7 +362,7 @@ def place_order(
         db.flush()
 
         # 2. Public analytics event with operational info
-        sanitized_meta = f"Quantity: {order.quantity} | Total: ₹{float(total_price):,.0f} | Payment: {pay_status} | Status: CONFIRMED"
+        sanitized_meta = f"Quantity: {order.quantity} | Total: ₹{float(total_price):,.0f} | Payment: {order_record.payment_status} | Status: CONFIRMED"
 
         evt = Event(
             event_type="ORDER",
@@ -413,6 +407,7 @@ def place_order(
 
         response = EventResponse.model_validate(evt)
         response.order_id = order_record.id
+        response.order_total = float(total_price)
         return response
     except Exception as e:
         db.rollback()
@@ -466,7 +461,7 @@ def list_orders(
             total_price=float(o.total_price),
             total_amount=float(o.total_price),
             delivery_address=o.delivery_address,
-            payment_method=getattr(o, "payment_method", "UPI"),
+            payment_method=o.payment_method,
             payment_status=getattr(o, "payment_status", "UNPAID") or "UNPAID",
             payment_tx_id=getattr(o, "payment_tx_id", None),
             status=o.status,

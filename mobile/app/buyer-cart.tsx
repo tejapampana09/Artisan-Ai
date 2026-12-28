@@ -37,7 +37,6 @@ export default function BuyerCart() {
   const [deliveryName, setDeliveryName] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryPhone, setDeliveryPhone] = useState("");
-  const [paymentMode, setPaymentMode] = useState<"COD" | "RAZORPAY">("COD");
   const [detectingGps, setDetectingGps] = useState(false);
 
   const refreshCart = async () => {
@@ -171,6 +170,7 @@ export default function BuyerCart() {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const deliveryFee = 0; // Standard free delivery
   const grandTotal = subtotal + deliveryFee;
+  const amountDue = grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
   const handlePlaceOrder = async () => {
     if (items.length === 0) {
@@ -207,17 +207,20 @@ export default function BuyerCart() {
     try {
       // Place order for each item in cart
       const orderIds: string[] = [];
+      let confirmedTotal = 0;
       for (const item of items) {
         const order = await api.placeOrder({
           product_id: item.id,
           quantity: item.quantity,
           delivery_address: deliveryAddress.trim(),
           buyer_name: deliveryName.trim() || undefined,
-          buyer_phone: deliveryPhone.trim() || undefined
+          buyer_phone: deliveryPhone.trim() || undefined,
+          payment_method: "COD"
         });
 
         if (!order?.order_id) throw new Error("Order confirmation is missing. Check My Orders before retrying.");
         orderIds.push(String(order.order_id));
+        confirmedTotal += order.order_total ?? item.price * item.quantity;
         // COD is collected on delivery, never verified by a buyer-side request.
         const remaining = await removeFromCart(item.id);
         setItems(remaining);
@@ -229,9 +232,8 @@ export default function BuyerCart() {
         pathname: "/order-confirmation",
         params: {
           count: String(items.length),
-          total: String(grandTotal),
-          orderIds: orderIds.join(","),
-          paymentMode
+          total: String(confirmedTotal),
+          orderIds: orderIds.join(",")
         }
       });
     } catch (err: any) {
@@ -478,49 +480,12 @@ export default function BuyerCart() {
             />
           </View>
 
-          {/* Payment Method Selector Card */}
           <View style={styles.sectionCard}>
             <View style={styles.cardHeaderRow}>
-              <Ionicons name="card-outline" size={19} color={theme.accent} style={{ marginRight: 6 }} />
-              <Text style={styles.cardTitle}>Payment Method</Text>
+              <Ionicons name="cash-outline" size={20} color={theme.accent} style={{ marginRight: 8 }} />
+              <Text style={styles.cardTitle}>Cash on Delivery (COD)</Text>
             </View>
-
-            {/* COD Option */}
-            <Pressable
-              style={[
-                styles.paymentOptionRow,
-                paymentMode === "COD" && styles.paymentOptionActive
-              ]}
-              onPress={() => setPaymentMode("COD")}
-            >
-              <View style={styles.radioOuter}>
-                {paymentMode === "COD" && <View style={styles.radioInner} />}
-              </View>
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={styles.paymentOptionTitle}>Cash on Delivery (COD)</Text>
-                <Text style={styles.paymentOptionSub}>Pay directly upon receiving your handcrafted package</Text>
-              </View>
-              <Ionicons name="cash-outline" size={20} color={theme.accent} />
-            </Pressable>
-
-            {/* Online UPI / Razorpay Option */}
-            <Pressable
-              style={[
-                styles.paymentOptionRow,
-                paymentMode === "RAZORPAY" && styles.paymentOptionActive
-              ]}
-              disabled
-              accessibilityState={{ disabled: true }}
-            >
-              <View style={styles.radioOuter}>
-                {paymentMode === "RAZORPAY" && <View style={styles.radioInner} />}
-              </View>
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={styles.paymentOptionTitle}>Instant Online Payment</Text>
-                <Text style={styles.paymentOptionSub}>Currently unavailable — please use Cash on Delivery</Text>
-              </View>
-              <Ionicons name="shield-checkmark-outline" size={20} color="#2E7D32" />
-            </Pressable>
+            <Text style={styles.summaryLabel}>Pay ₹{amountDue} in cash when your order arrives.</Text>
           </View>
 
           {/* Bill Summary Card */}
@@ -528,7 +493,7 @@ export default function BuyerCart() {
             <Text style={styles.cardTitle}>Price Breakdown</Text>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Items Subtotal</Text>
-              <Text style={styles.summaryValue}>₹{subtotal}</Text>
+              <Text style={styles.summaryValue}>₹{subtotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Artisan Packaging & Insurance</Text>
@@ -541,7 +506,7 @@ export default function BuyerCart() {
             <View style={styles.divider} />
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total Amount</Text>
-              <Text style={styles.totalValue}>₹{grandTotal}</Text>
+              <Text style={styles.totalValue}>₹{amountDue}</Text>
             </View>
           </View>
 
@@ -553,7 +518,7 @@ export default function BuyerCart() {
             >
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Ionicons name="log-in-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
-                <Text style={styles.checkoutBtnText}>Sign In to Place Order · ₹{grandTotal}</Text>
+                <Text style={styles.checkoutBtnText}>Sign In to Place Order · ₹{amountDue}</Text>
               </View>
             </Pressable>
           ) : (
@@ -570,7 +535,7 @@ export default function BuyerCart() {
               ) : (
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <Ionicons name="shield-checkmark" size={18} color="#fff" style={{ marginRight: 8 }} />
-                  <Text style={styles.checkoutBtnText}>Place Order · ₹{grandTotal}</Text>
+                  <Text style={styles.checkoutBtnText}>Place Order · ₹{amountDue}</Text>
                 </View>
               )}
             </Pressable>
@@ -649,7 +614,7 @@ export default function BuyerCart() {
             {/* Order total pill */}
             <View style={styles.orderSummaryPill}>
               <Text style={styles.orderSummaryLabel}>Cart Total:</Text>
-              <Text style={styles.orderSummaryValue}>₹{grandTotal}</Text>
+              <Text style={styles.orderSummaryValue}>₹{amountDue}</Text>
             </View>
 
             {/* Action Buttons */}
@@ -868,45 +833,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.ink,
     marginBottom: 10
-  },
-  paymentOptionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FAF6F0",
-    borderWidth: 1.5,
-    borderColor: theme.border,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10
-  },
-  paymentOptionActive: {
-    backgroundColor: "#FFF9F5",
-    borderColor: theme.accent
-  },
-  radioOuter: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: theme.accent,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.accent
-  },
-  paymentOptionTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: theme.ink
-  },
-  paymentOptionSub: {
-    fontSize: 11,
-    color: theme.muted,
-    marginTop: 2
   },
   summaryRow: {
     flexDirection: "row",

@@ -127,7 +127,7 @@ class Order(Base):
     unit_price = Column(Numeric(12, 2), nullable=False)
     total_price = Column(Numeric(12, 2), nullable=False)
     delivery_address = Column(Text, nullable=False)
-    payment_method = Column(String, default="UPI", nullable=True) # UPI, CARD, NETBANKING, COD, RAZORPAY
+    payment_method = Column(String, default="COD", nullable=True)
     payment_status = Column(String, default="UNPAID", nullable=False) # UNPAID, VERIFIED, REFUNDED
     payment_tx_id = Column(String, nullable=True)
     status = Column(String, default="PENDING_PAYMENT", nullable=False) # PENDING_PAYMENT, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED

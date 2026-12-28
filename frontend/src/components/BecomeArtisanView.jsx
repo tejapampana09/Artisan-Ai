@@ -77,9 +77,9 @@ export default function BecomeArtisanView({ onSelectMode, onOpenAuth, user }) {
       stepNumber: '06',
       title: 'Sell & Earn',
       teluguTitle: 'నేరుగా విక్రయించండి',
-      subtitle: 'Direct Payouts & Zero Middlemen',
-      description: 'Receive customer orders and bulk wholesale enquiries directly to your Studio dashboard and WhatsApp. Direct payments are transferred to your bank account with zero middleman deductions.',
-      badge: '100% Direct Profit',
+      subtitle: 'Cash on Delivery',
+      description: 'Manage orders and wholesale enquiries in your Studio. Customers pay in cash when they receive their orders.',
+      badge: 'COD',
       icon: <Banknote className="w-5 h-5 text-emerald-700" />
     }
   ];
@@ -113,8 +113,8 @@ export default function BecomeArtisanView({ onSelectMode, onOpenAuth, user }) {
       a: 'No! Artisan AI is built specifically for Indian craftspeople. You can record your craft description by speaking in Telugu, Hindi, Tamil, Bengali, or English. Gemini AI does the rest.'
     },
     {
-      q: 'How and when do I receive payment for sold items?',
-      a: 'Payments are transferred directly into your verified bank account or UPI ID. There are no middlemen delaying your hard-earned funds.'
+      q: 'How do buyers pay for their orders?',
+      a: 'Checkout currently supports Cash on Delivery (COD) only. Buyers pay in cash when their order arrives.'
     },
     {
       q: 'Is there any fee to join or register as an artisan?',

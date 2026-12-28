@@ -128,7 +128,8 @@ def test_repeated_cancellation_restores_stock_once(db):
     assert order.product.stock == original_stock + order.quantity
 
 
-def test_checkout_returns_real_order_id_and_unpaid_cod(client, db, monkeypatch):
+@pytest.mark.parametrize('checkout', [{}, {'payment_method': 'COD'}])
+def test_checkout_returns_real_order_id_and_unpaid_cod(client, db, monkeypatch, checkout):
     from backend.app import config
     from backend.app.models import Event
     from backend.tests.conftest import make_buyer
@@ -139,12 +140,35 @@ def test_checkout_returns_real_order_id_and_unpaid_cod(client, db, monkeypatch):
     monkeypatch.setattr(config, 'ENVIRONMENT', 'production')
     response = client.post('/api/marketplace/order', headers=headers, json={
         'product_id': 1, 'quantity': 1, 'buyer_name': 'Buyer',
-        'delivery_address': 'Test delivery address'
+        'delivery_address': 'Test delivery address', **checkout
     })
     assert response.status_code == 201, response.text
     payload = response.json()
     order = db.get(Order, payload['order_id'])
     assert order is not None
     assert payload['id'] != payload['order_id']
+    assert payload['order_total'] == float(order.total_price)
     assert order.payment_method == 'COD'
     assert order.payment_status == 'UNPAID'
+    assert order.status == 'CONFIRMED'
+    assert order.payment_tx_id is None
+    assert db.query(Payment).count() == 0
+    orders = client.get('/api/marketplace/orders', headers=headers).json()
+    saved = next(row for row in orders if row['id'] == order.id)
+    assert (saved['payment_method'], saved['payment_status']) == ('COD', 'UNPAID')
+
+
+def test_online_checkout_cannot_silently_create_cod_order(client, db):
+    from backend.tests.conftest import make_buyer
+    from backend.app.models import Product
+    _, _, _, headers = make_buyer(client)
+    stock = db.get(Product, 1).stock
+    count = db.query(Order).count()
+    for method in ('UPI', 'CARD', 'RAZORPAY', 'NETBANKING'):
+        response = client.post('/api/marketplace/order', headers=headers, json={
+            'product_id': 1, 'quantity': 1, 'buyer_name': 'Buyer',
+            'delivery_address': 'Test delivery address', 'payment_method': method
+        })
+        assert response.status_code == 422, response.text
+    assert db.get(Product, 1).stock == stock
+    assert db.query(Order).count() == count

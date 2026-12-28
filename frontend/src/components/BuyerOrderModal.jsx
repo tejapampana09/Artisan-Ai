@@ -44,13 +44,14 @@ export default function BuyerOrderModal({ product, mode = 'ORDER', isOpen, onClo
         const orderRes = await placeOrder({
           product_id: product.id,
           buyer_name: formData.buyer_name,
+          buyer_phone: formData.buyer_phone,
           quantity: formData.quantity,
-          delivery_address: formData.delivery_address,
-          payment_method: 'COD',
-          payment_tx_id: null
+          delivery_address: formData.delivery_address
         });
+        if (!orderRes?.order_id) throw new Error('Check My Orders before retrying. Order confirmation is missing.');
         window.dispatchEvent(new CustomEvent('artisan_notification_refresh'));
-        onSuccess(`Order #${orderRes?.order_id || ''} placed successfully for ${formData.quantity} unit(s) of "${product.title}"!`);
+        const due = orderRes.order_total ?? totalPrice;
+        onSuccess(`Order #${orderRes.order_id} confirmed. Pay ₹${due.toLocaleString('en-IN')} in cash on delivery.`);
       } else {
         await submitEnquiry({
           product_id: product.id,
@@ -261,6 +262,9 @@ export default function BuyerOrderModal({ product, mode = 'ORDER', isOpen, onClo
                 <span className="text-[#6B6B6B] font-medium">{isOrder ? 'Total Amount:' : 'Estimated Total:'}</span>
                 <span className="font-bold text-[#1C1C1C] text-base">₹{totalPrice.toLocaleString('en-IN')}</span>
               </div>
+              {isOrder && (
+                <p className="font-semibold text-[#26583B]">Cash on Delivery (COD)</p>
+              )}
             </div>
 
             <div className="flex justify-end space-x-2 pt-2">
