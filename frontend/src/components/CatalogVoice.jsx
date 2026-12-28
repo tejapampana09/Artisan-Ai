@@ -18,7 +18,6 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
   const [caption, setCaption] = useState(null);
   const [autoDraft, setAutoDraft] = useState(false);
   const [hasTranscript, setHasTranscript] = useState(false);
-  const [diag, setDiag] = useState(null);
   const controls = useRef(null);
   const audio = useRef(null);
   const mountedRef = useRef(true);
@@ -153,7 +152,6 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
     if (!transcript.length && !notes.trim()) return;
     liveRefineInFlightRef.current = true;
     setAutoFilling(true);
-    setDiag(prev => ({ ...(prev || {}), refineStatus: 'live:running' }));
     try {
       const refined = await extractLiveDraft({
         language: langRef.current,
@@ -164,12 +162,8 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
       });
       if (!mountedRef.current || phaseRef.current !== 'live' || sessionIdRef.current !== mySession) return;
       applyRefined(refined, { snapshotCraft: snapCraft, snapshotCosts: snapCosts, nonDestructive: true });
-      const hasAny = !!(refined?.product_name || refined?.materials?.length || Object.keys(refined?.costs || {}).length);
-      setDiag(prev => ({ ...(prev || {}), refineStatus: hasAny ? 'live:ok' : 'live:empty' }));
-    } catch (err) {
-      if (mountedRef.current && sessionIdRef.current === mySession) {
-        setDiag(prev => ({ ...(prev || {}), refineStatus: 'live:err:' + (err?.status || err?.code || 'fail') }));
-      }
+    } catch {
+      // Non-fatal: End/manual refine remains available.
     } finally {
       liveRefineInFlightRef.current = false;
       if (mountedRef.current && sessionIdRef.current === mySession) setAutoFilling(false);
@@ -196,7 +190,6 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
     }
     setRefining(true);
     setError('');
-    setDiag(prev => ({ ...(prev || {}), refineStatus: 'final:running' }));
     try {
       const refined = await extractLiveDraft({
         language: langRef.current,
@@ -207,11 +200,8 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
       });
       if (!mountedRef.current) return;
       applyRefined(refined);
-      const hasAny = !!(refined?.product_name || refined?.materials?.length || refined?.craft_details || Object.keys(refined?.costs || {}).length);
-      setDiag(prev => ({ ...(prev || {}), refineStatus: hasAny ? 'final:ok' : 'final:empty' }));
-    } catch (err) {
+    } catch {
       if (mountedRef.current) {
-        setDiag(prev => ({ ...(prev || {}), refineStatus: 'final:err:' + (err?.status || err?.code || 'fail') }));
         setError('Could not auto-refine right now. Your notes are still here to edit.');
       }
     } finally {
@@ -238,12 +228,6 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
       lastTranscriptRef.current = transcript;
       setHasTranscript(true);
     }
-    setDiag(prev => ({
-      ...(prev || {}),
-      ...(meta.debug || {}),
-      endCause: meta.endCause || 'user_stop',
-      transcriptLen: transcript.length,
-    }));
     const notes = liveCraftRef.current?.notes || '';
     const shouldRefine = !port && !offline && (transcript.length > 0 || notes.trim().length > 0);
     if (shouldRefine) {
@@ -259,7 +243,6 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
     setError('');
     setAutoDraft(false);
     setJustUpdated(false);
-    setDiag({ eventCount: 0, msgCount: 0, firstKeys: '', dcOut: '', dcIn: '', eventTypes: [], sources: [], userTurns: 0, modelTurns: 0, toolCalls: 0, lastTool: '', lastServerError: '', endCause: '', refineStatus: 'idle', transcriptLen: 0 });
     clearLiveRefine();
     lastTranscriptRef.current = [];
     setHasTranscript(false);
@@ -284,9 +267,6 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
       language, craft, photo, audio: audio.current,
       getSession: port ? lang => sessionFromStudio(port, lang) : requestSession,
       getState: () => ({ craft: liveCraftRef.current, costs: liveCostsRef.current }),
-      onDebug: snapshot => {
-        if (mountedRef.current) setDiag(prev => ({ ...(prev || {}), ...snapshot }));
-      },
       onReady: () => {
         phaseRef.current = 'live';
         setPhase('live');
@@ -468,20 +448,6 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
             : phase !== 'idle' ? 'End the conversation to auto-refine and edit your details.'
             : 'Review or edit your details before generating your draft.'}
         </p>
-        {diag && (
-          <details className="rounded-xl border border-[#EADFCF] bg-[#FAF7F2] px-3 py-2 text-[11px] font-normal text-[#6B5B51]">
-            <summary className="cursor-pointer font-semibold text-[#58483B]">
-              Voice diagnostics · events {diag.eventCount ?? 0} · user {diag.userTurns ?? 0} · tools {diag.toolCalls ?? 0}
-            </summary>
-            <div className="mt-1.5 space-y-0.5 break-words font-mono text-[10px]">
-              <p>dc: out={diag.dcOut || '?'} · in={diag.dcIn || '(none)'} · msgs={diag.msgCount ?? 0}</p>
-              <p>types: {(diag.eventTypes || []).join(', ') || '(none)'}{diag.firstKeys ? ` · keys: ${diag.firstKeys}` : ''}</p>
-              <p>sources: {(diag.sources || []).join(', ') || '(none)'} · model: {diag.modelTurns ?? 0} · saved_turns: {diag.transcriptLen ?? 0}</p>
-              <p>last_tool: {diag.lastTool || '(none)'} · refine: {diag.refineStatus || 'idle'}</p>
-              <p>end: {diag.endCause || '(active)'}{diag.lastServerError ? ` · srv: ${diag.lastServerError}` : ''}</p>
-            </div>
-          </details>
-        )}
       </div>
       {port && <p className="text-xs text-[#6B5B51]">Only the details above will go back to your original HTTP tab when you tap Use details.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EADFCF] pt-3">
