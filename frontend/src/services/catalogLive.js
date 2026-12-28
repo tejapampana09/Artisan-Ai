@@ -66,12 +66,41 @@ function parseAmount(value) {
   return null;
 }
 
+function normalizeSource(raw, isInput = false) {
+  if (isInput) return 'user';
+  const s = String(raw || '').trim().toLowerCase();
+  if (s === 'user' || s === 'artisan' || s === 'human') return 'user';
+  if (s === 'model' || s === 'assistant' || s === 'gemini') return 'model';
+  return s;
+}
+
 // Gemini emits separate transcripts. Only the artisan's words belong in live notes,
 // while the full Q&A conversation is kept for live/post-call structured extraction.
-export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onComplete, getState, send, fail }) {
+export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onComplete, onDebug, getState, send, fail }) {
   const turns = new Map();
   const conversation = [];
   let pendingComplete = false;
+  const debug = {
+    eventCount: 0,
+    eventTypes: [],
+    sources: [],
+    userTurns: 0,
+    modelTurns: 0,
+    toolCalls: 0,
+    lastTool: '',
+    lastServerError: '',
+  };
+  function track(list, value, max = 10) {
+    if (!value || list.includes(value) || list.length >= max) return;
+    list.push(value);
+  }
+  function emitDebug() {
+    onDebug?.({
+      ...debug,
+      eventTypes: debug.eventTypes.slice(),
+      sources: debug.sources.slice(),
+    });
+  }
   function finish(id) {
     const turn = turns.get(id);
     turns.delete(id);
@@ -80,6 +109,9 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
     if (turn?.source === 'user' || turn?.source === 'model') {
       conversation.push({ role: turn.source, text: text.slice(0, 4000) });
       if (conversation.length > 120) conversation.shift();
+      if (turn.source === 'user') debug.userTurns++;
+      else debug.modelTurns++;
+      emitDebug();
     }
     if (turn?.source === 'user') onWords(text);
     if (turn?.source === 'user' || turn?.source === 'model') {
@@ -87,51 +119,78 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
     }
   }
   function receive(event) {
-    const { event_type: type, transcript_id: id } = event;
+    if (!event || typeof event !== 'object') return;
+    const type = event.event_type || event.type || '';
+    const id = event.transcript_id || '';
+    if (type) {
+      debug.eventCount++;
+      track(debug.eventTypes, type, 12);
+    }
     if (type === 'output.transcript.start' || type === 'input.transcript.start') {
-      const source = type === 'input.transcript.start' ? 'user' : event.source;
-      turns.set(id || (source === 'user' ? 'input' : 'output'), { source, final: '', interim: '' });
+      const source = normalizeSource(event.source, type === 'input.transcript.start');
+      if (source) track(debug.sources, source, 6);
+      const key = id || (source ? 'src:' + source : (type === 'input.transcript.start' ? 'input' : 'output'));
+      turns.set(key, { source, final: '', interim: '' });
+      emitDebug();
     } else if (type === 'output.transcript.delta' || type === 'input.transcript.delta') {
-      const key = id || (type === 'input.transcript.delta' ? 'input' : 'output');
+      const isInput = type === 'input.transcript.delta';
+      const rawSource = normalizeSource(event.source, isInput);
+      if (rawSource) track(debug.sources, rawSource, 6);
+      const key = id || (rawSource ? 'src:' + rawSource : (isInput ? 'input' : 'output'));
       let turn = turns.get(key);
-      if (!turn && (type === 'input.transcript.delta' || event.source)) {
-        turn = { source: type === 'input.transcript.delta' ? 'user' : event.source, final: '', interim: '' };
+      if (!turn && (isInput || rawSource)) {
+        turn = { source: rawSource, final: '', interim: '' };
         turns.set(key, turn);
       }
-      if (!turn || !event.text) return;
-      if (event.transcription_type === 'interim') turn.interim = event.text;
+      const chunk = typeof event.text === 'string' ? event.text
+        : typeof event.delta === 'string' ? event.delta
+        : typeof event.transcript === 'string' ? event.transcript : '';
+      if (!turn || !chunk) return;
+      if (event.transcription_type === 'interim') turn.interim = chunk;
       else {
-        turn.final += event.text;
+        turn.final += chunk;
         turn.interim = '';
       }
       onCaption(turn.source, turn.final + turn.interim);
     } else if (type === 'output.transcript.stop' || type === 'input.transcript.stop') {
-      finish(id || (type === 'input.transcript.stop' ? 'input' : 'output'));
+      const isInput = type === 'input.transcript.stop';
+      const rawSource = normalizeSource(event.source, isInput);
+      const key = id || (rawSource ? 'src:' + rawSource : (isInput ? 'input' : 'output'));
+      if (turns.has(key)) finish(key);
+      else if (!id && !event.source && !isInput) {
+        for (const openKey of Array.from(turns.keys())) finish(openKey);
+      }
     } else if (type === 'output.interrupted') {
       onCaption('user', '');
     } else if (type === 'function_call' || type === 'output.function_call') {
-      if (event.name === 'finish_interview') {
+      const fc = event.function_call && typeof event.function_call === 'object' ? event.function_call : event;
+      const fnName = fc.name;
+      const callId = fc.call_id ?? fc.id;
+      debug.toolCalls++;
+      if (fnName === 'finish_interview') {
+        debug.lastTool = 'finish_interview';
+        emitDebug();
         if (typeof console !== 'undefined' && console.debug) {
-          console.debug('[CatalogLive] tool_call', event.name, { call_id: event.call_id });
+          console.debug('[CatalogLive] tool_call', fnName, { call_id: callId });
         }
-        send({ event_type: 'function_result', name: event.name, call_id: event.call_id,
+        send({ event_type: 'function_result', name: fnName, call_id: callId,
           is_error: false, result: { generating_draft: true } });
         pendingComplete = true;
         return;
       }
       const patch = {};
       const costPatch = {};
-      let args = event.arguments ?? event.args;
+      let args = fc.arguments ?? fc.args ?? fc.input ?? fc.parameters;
       if (typeof args === 'string') {
         try { args = JSON.parse(args); } catch { args = null; }
       }
       if (typeof console !== 'undefined' && console.debug) {
-        console.debug('[CatalogLive] tool_call', event.name, {
-          call_id: event.call_id,
+        console.debug('[CatalogLive] tool_call', fnName, {
+          call_id: callId,
           keys: args && typeof args === 'object' ? Object.keys(args) : [],
         });
       }
-      if (event.name === 'update_craft' && args && typeof args === 'object') {
+      if (fnName === 'update_craft' && args && typeof args === 'object') {
         if (typeof args.product_name === 'string' && args.product_name.trim()) {
           patch.name = args.product_name.trim().slice(0, 255);
         }
@@ -162,6 +221,8 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
       if (hasCosts) onCosts?.(costPatch);
       const snapshot = updated ? getState?.() : null;
       const savedFields = [...Object.keys(patch), ...Object.keys(costPatch)];
+      debug.lastTool = `${fnName || 'unknown'}:${updated ? savedFields.join(',') : 'empty'}`;
+      emitDebug();
       const resultPayload = updated
         ? {
             updated: true,
@@ -171,15 +232,19 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
           }
         : {
             updated: false,
-            error: event.name !== 'update_craft'
+            error: fnName !== 'update_craft'
               ? 'Unknown tool.'
               : 'No valid craft details or non-negative numeric rupee costs found.',
           };
-      send({ event_type: 'function_result', name: event.name, call_id: event.call_id,
+      send({ event_type: 'function_result', name: fnName, call_id: callId,
         is_error: !updated, result: resultPayload });
     } else if (['error', 'interaction.completed', 'interaction.cancelled', 'interaction.requires_reconnection'].includes(type)
       || (type === 'interaction.status_update' && ['failed', 'cancelled', 'completed'].includes(event.status))) {
-      fail();
+      debug.lastServerError = type === 'interaction.status_update' ? `${type}:${event.status}` : type;
+      emitDebug();
+      fail(debug.lastServerError);
+    } else if (type && debug.eventCount <= 5) {
+      emitDebug();
     }
   }
   return {
@@ -192,10 +257,17 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onCom
       }
     },
     flush() {
-      for (const id of turns.keys()) finish(id);
+      for (const id of Array.from(turns.keys())) finish(id);
     },
     getConversation() {
       return conversation.slice();
+    },
+    getDebug() {
+      return {
+        ...debug,
+        eventTypes: debug.eventTypes.slice(),
+        sources: debug.sources.slice(),
+      };
     },
   };
 }
@@ -232,15 +304,15 @@ function explainFailure(err) {
 
 // Return controls synchronously so a close during permission or signaling is safe.
 export function startLive({ language, craft, photo, getSession, audio, onReady, onEnd,
-  onWords, onCaption, onFacts, onCosts, onTurn, getState, onPlaybackBlocked }) {
+  onWords, onCaption, onFacts, onCosts, onTurn, onDebug, getState, onPlaybackBlocked }) {
   let mic, peer, channel, timer;
   const controller = new AbortController();
   const stopped = () => controller.signal.aborted;
   const send = message => channel.send(JSON.stringify(message));
   const events = liveEvents({
-    onWords, onCaption, onFacts, onCosts, onTurn, getState,
-    onComplete: () => end('', { autoGenerate: true }),
-    send, fail: () => end(explainFailure()),
+    onWords, onCaption, onFacts, onCosts, onTurn, onDebug, getState,
+    onComplete: () => end('', { autoGenerate: true, endCause: 'finish_interview' }),
+    send, fail: detail => end(explainFailure(), { endCause: detail || 'server_event' }),
   });
 
   function end(reason = '', meta = {}) {
@@ -256,7 +328,12 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
     audio.pause();
     audio.srcObject = null;
     events.flush();
-    onEnd(reason, { conversation: events.getConversation(), autoGenerate: !!meta.autoGenerate });
+    onEnd(reason, {
+      conversation: events.getConversation(),
+      autoGenerate: !!meta.autoGenerate,
+      endCause: meta.endCause || 'user_stop',
+      debug: events.getDebug(),
+    });
   }
 
   async function connect() {
@@ -268,9 +345,9 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
       return;
     }
     mic = stream;
-    timer = setTimeout(() => end('Voice took too long to connect. Please try again.'), 30000);
+    timer = setTimeout(() => end('Voice took too long to connect. Please try again.', { endCause: 'connect_timeout' }), 30000);
     const track = mic.getAudioTracks()[0];
-    track.onended = () => end('Your microphone disconnected. Reconnect it and try again.');
+    track.onended = () => end('Your microphone disconnected. Reconnect it and try again.', { endCause: 'mic_ended' });
     peer = new RTCPeerConnection();
     peer.addTrack(track, mic);
     peer.addTransceiver('video', { direction: 'recvonly' });
@@ -280,19 +357,22 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
       audio.play().catch(() => { if (!stopped()) onPlaybackBlocked(); });
     };
     peer.onconnectionstatechange = () => {
-      if (['failed', 'closed', 'disconnected'].includes(peer.connectionState)) end(explainFailure());
+      if (['failed', 'closed', 'disconnected'].includes(peer.connectionState)) {
+        end(explainFailure(), { endCause: 'pc_' + peer.connectionState });
+      }
     };
 
     channel = peer.createDataChannel('events');
     channel.binaryType = 'arraybuffer';
-    channel.onclose = channel.onerror = () => end(explainFailure());
+    channel.onclose = () => end(explainFailure(), { endCause: 'dc_close' });
+    channel.onerror = () => end(explainFailure(), { endCause: 'dc_error' });
     channel.onmessage = ({ data }) => {
       if (stopped()) return;
       let frame;
       try {
         frame = JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data));
       } catch {
-        end(explainFailure());
+        end(explainFailure(), { endCause: 'bad_json' });
         return;
       }
       try {
@@ -314,7 +394,7 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
         send({ event_type: 'input', content: [{ type: 'text', text:
           'Begin the craft conversation now. Here are the existing draft fields for context only. ' + context }] });
         onReady();
-      } catch { end(explainFailure()); }
+      } catch { end(explainFailure(), { endCause: 'dc_open_send_failed' }); }
     };
 
     await peer.setLocalDescription(offer);
@@ -330,9 +410,9 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
     if (!stopped()) await peer.setRemoteDescription({ type: 'answer', sdp: answer_sdp });
   }
 
-  connect().catch(err => end(explainFailure(err)));
+  connect().catch(err => end(explainFailure(err), { endCause: 'connect_error:' + (err?.status || err?.name || 'unknown') }));
   return {
-    stop: () => end(),
+    stop: (cause = 'user_stop') => end('', { endCause: cause }),
     mute: muted => mic?.getAudioTracks().forEach(track => { track.enabled = !muted; }),
   };
 }

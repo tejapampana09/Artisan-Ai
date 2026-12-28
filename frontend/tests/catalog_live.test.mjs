@@ -130,6 +130,36 @@ test('parseAmount handles rupee labels, emits enriched function_result, fires on
   assert.equal(typeof sent[3].result.error, 'string');
 });
 
+test('liveEvents separates user and model without transcript_id, handles uppercase source, delta text, wrapped function_call, and reports getDebug', () => {
+  const words = [];
+  const facts = {};
+  const sent = [];
+  const events = liveEvents({
+    onWords: w => words.push(w),
+    onCaption: () => {},
+    onFacts: patch => Object.assign(facts, patch),
+    send: msg => sent.push(msg),
+    fail: () => { throw new Error('unexpected fail'); },
+  });
+  events.receive({ events: [
+    { event_type: 'output.transcript.start', source: 'MODEL' },
+    { event_type: 'output.transcript.delta', source: 'MODEL', delta: 'Cheppandi?' },
+    { event_type: 'output.transcript.delta', source: 'USER', delta: 'Flower basket', transcription_type: 'final' },
+    { event_type: 'output.transcript.stop' },
+    { event_type: 'function_call', function_call: { id: 'w1', name: 'update_craft', arguments: { product_name: 'Flower basket' } } },
+  ] });
+  assert.deepEqual(words, ['Flower basket']);
+  assert.deepEqual(facts, { name: 'Flower basket' });
+  assert.deepEqual(sent[0].call_id, 'w1');
+  const dbg = events.getDebug();
+  assert.equal(dbg.eventCount, 5);
+  assert.equal(dbg.userTurns, 1);
+  assert.equal(dbg.modelTurns, 1);
+  assert.equal(dbg.toolCalls, 1);
+  assert.equal(dbg.lastTool, 'update_craft:name');
+  assert.deepEqual(dbg.sources, ['model', 'user']);
+});
+
 test('Photo-only drafts stay empty and reviewed facts reach the existing catalog schema', () => {
   assert.deepEqual(catalogFacts(emptyCraft), { artisan_facts: null, voice_description: '' });
   const { artisan_facts, voice_description } = catalogFacts({ name: 'Cup', materials: ' clay, slip , ', notes: '  Wheel thrown  ' }, 'Pottery');
