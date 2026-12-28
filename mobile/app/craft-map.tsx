@@ -336,7 +336,7 @@ export default function CraftMapScreen() {
       top: -6px; left: -6px;
       width: 36px; height: 36px;
       border-radius: 50%;
-      background: #A6533B;
+      background: #9F3C16;
       animation: pulse 1.8s infinite;
     }
     .artisan-pulse-ring {
@@ -445,6 +445,8 @@ export default function CraftMapScreen() {
           .addTo(markersLayerGroup);
       }
 
+      function escapeHtml(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+
       // 2. Clusters markers
       if (data.clusters && data.clusters.length > 0) {
         data.clusters.forEach(function(cluster) {
@@ -453,12 +455,12 @@ export default function CraftMapScreen() {
           var clusterHtml = '<div style="display:flex; flex-direction:column; align-items:center; cursor:pointer;">' +
             '<div style="position:relative; width:' + (isSelected ? '32px' : '26px') + '; height:' + (isSelected ? '32px' : '26px') + '; display:flex; align-items:center; justify-content:center;">' +
             (isSelected ? '<div class="pulse-ring"></div>' : '') +
-            '<div style="width:' + (isSelected ? '24px' : '20px') + '; height:' + (isSelected ? '24px' : '20px') + '; border-radius:50%; background:' + (isSelected ? '#8C3F2B' : '#A6533B') + '; border:2.5px solid #FFFFFF; box-shadow:0 3px 8px rgba(0,0,0,0.35); display:flex; align-items:center; justify-content:center;">' +
+            '<div style="width:' + (isSelected ? '24px' : '20px') + '; height:' + (isSelected ? '24px' : '20px') + '; border-radius:50%; background:' + (isSelected ? '#7A2D10' : '#9F3C16') + '; border:2.5px solid #FFFFFF; box-shadow:0 3px 8px rgba(0,0,0,0.35); display:flex; align-items:center; justify-content:center;">' +
             '<div style="width:6px; height:6px; border-radius:50%; background:#FFFFFF;"></div>' +
             '</div>' +
             '</div>' +
-            '<div style="margin-top:2px; background:' + (isSelected ? '#1C1917' : 'rgba(255,255,255,0.95)') + '; color:' + (isSelected ? '#FFFFFF' : '#1C1917') + '; font-size:10px; font-weight:700; padding:1px 6px; border-radius:6px; border:1px solid ' + (isSelected ? '#A6533B' : '#D1C7BA') + '; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,0.2);">' +
-            cluster.name +
+            '<div style="margin-top:2px; background:' + (isSelected ? '#1C1917' : 'rgba(255,255,255,0.95)') + '; color:' + (isSelected ? '#FFFFFF' : '#1C1917') + '; font-size:10px; font-weight:700; padding:1px 6px; border-radius:6px; border:1px solid ' + (isSelected ? '#9F3C16' : '#D1C7BA') + '; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,0.2);">' +
+            escapeHtml(cluster.name) +
             '</div>' +
             '</div>';
 
@@ -493,12 +495,12 @@ export default function CraftMapScreen() {
           var artisanHtml = '<div style="display:flex; flex-direction:column; align-items:center; cursor:pointer;">' +
             '<div style="position:relative; width:' + (isSelected ? '30px' : '24px') + '; height:' + (isSelected ? '30px' : '24px') + '; display:flex; align-items:center; justify-content:center;">' +
             (isSelected ? '<div class="artisan-pulse-ring"></div>' : '') +
-            '<div style="width:' + (isSelected ? '22px' : '18px') + '; height:' + (isSelected ? '22px' : '18px') + '; border-radius:50%; background:' + (isSelected ? '#065F46' : '#10B981') + '; border:2.5px solid #FFFFFF; box-shadow:0 3px 6px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;">' +
+            '<div style="width:' + (isSelected ? '22px' : '18px') + '; height:' + (isSelected ? '22px' : '18px') + '; border-radius:50%; background:' + (isSelected ? '#0F5D2C' : '#15803D') + '; border:2.5px solid #FFFFFF; box-shadow:0 3px 6px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;">' +
             '<div style="width:5px; height:5px; border-radius:50%; background:#FFFFFF;"></div>' +
             '</div>' +
             '</div>' +
-            '<div style="margin-top:2px; background:' + (isSelected ? '#064E3B' : 'rgba(255,255,255,0.95)') + '; color:' + (isSelected ? '#FFFFFF' : '#065F46') + '; font-size:9.5px; font-weight:700; padding:1px 5px; border-radius:5px; border:1px solid ' + (isSelected ? '#10B981' : '#A7F3D0') + '; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,0.18);">' +
-            (pin.name || 'Studio') +
+            '<div style="margin-top:2px; background:' + (isSelected ? '#0F5D2C' : 'rgba(255,255,255,0.95)') + '; color:' + (isSelected ? '#FFFFFF' : '#0F5D2C') + '; font-size:9.5px; font-weight:700; padding:1px 5px; border-radius:5px; border:1px solid ' + (isSelected ? '#15803D' : '#A7F3D0') + '; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,0.18);">' +
+            escapeHtml(pin.name || 'Studio') +
             '</div>' +
             '</div>';
 
@@ -568,8 +570,8 @@ export default function CraftMapScreen() {
   }, [userLocation, selectedCluster, selectedArtisan]);
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FBF8F3" />
+    <SafeAreaView style={styles.container} edges={["top", "left", "right", "bottom"]}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FCF9F8" />
 
       {/* 1. Full Screen Interactive Leaflet Map */}
       <View style={styles.mapWrapper}>
@@ -588,7 +590,7 @@ export default function CraftMapScreen() {
         {/* Loading Overlay */}
         {loading && (
           <View style={styles.mapLoadingOverlay}>
-            <ActivityIndicator size="large" color="#A6533B" />
+            <ActivityIndicator size="large" color="#9F3C16" />
             <Text style={styles.mapLoadingText}>Loading Interactive Heritage Map...</Text>
           </View>
         )}
@@ -596,12 +598,12 @@ export default function CraftMapScreen() {
         {/* 2. Floating Top Header & Search Bar */}
         <View style={styles.floatingHeaderArea}>
           <View style={styles.topBar}>
-            <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+            <Pressable onPress={() => { if (router.canGoBack()) router.back(); else router.replace("/buyer"); }} style={styles.backBtn} hitSlop={8}>
               <Ionicons name="arrow-back" size={20} color="#1C1917" />
             </Pressable>
 
             <View style={styles.searchBarBox}>
-              <Ionicons name="search" size={16} color="#78716C" style={{ marginRight: 6 }} />
+              <Ionicons name="search" size={16} color="#6E5D52" style={{ marginRight: 6 }} />
               <TextInput
                 style={styles.searchInput}
                 placeholder="Search craft, cluster, state..."
@@ -611,7 +613,7 @@ export default function CraftMapScreen() {
               />
               {searchQuery.length > 0 && (
                 <Pressable onPress={() => setSearchQuery("")} hitSlop={6}>
-                  <Ionicons name="close-circle" size={16} color="#78716C" />
+                  <Ionicons name="close-circle" size={16} color="#6E5D52" />
                 </Pressable>
               )}
             </View>
@@ -637,7 +639,7 @@ export default function CraftMapScreen() {
               <Ionicons
                 name="shapes"
                 size={13}
-                color={activeTab === "clusters" ? "#FFFFFF" : "#57534E"}
+                color={activeTab === "clusters" ? "#FFFFFF" : "#5C4B40"}
                 style={{ marginRight: 4 }}
               />
               <Text style={[styles.modeTabBtnText, activeTab === "clusters" && styles.modeTabBtnTextActive]}>
@@ -655,7 +657,7 @@ export default function CraftMapScreen() {
               <Ionicons
                 name="storefront"
                 size={13}
-                color={activeTab === "artisans" ? "#FFFFFF" : "#57534E"}
+                color={activeTab === "artisans" ? "#FFFFFF" : "#5C4B40"}
                 style={{ marginRight: 4 }}
               />
               <Text style={[styles.modeTabBtnText, activeTab === "artisans" && styles.modeTabBtnTextActive]}>
@@ -706,7 +708,7 @@ export default function CraftMapScreen() {
             <Ionicons
               name="navigate"
               size={20}
-              color={userLocation ? "#059669" : "#A6533B"}
+              color={userLocation ? "#15803D" : "#9F3C16"}
             />
           </Pressable>
 
@@ -734,7 +736,7 @@ export default function CraftMapScreen() {
         {/* Floating Toast Notification */}
         {!!addedToast && (
           <View style={styles.floatingToast}>
-            <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+            <Ionicons name="checkmark-circle" size={18} color="#15803D" />
             <Text style={styles.floatingToastText}>{addedToast}</Text>
           </View>
         )}
@@ -752,7 +754,7 @@ export default function CraftMapScreen() {
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
                     <View style={styles.giBadge}>
-                      <Ionicons name="shield-checkmark" size={11} color="#B45309" style={{ marginRight: 3 }} />
+                      <Ionicons name="shield-checkmark" size={11} color="#835500" style={{ marginRight: 3 }} />
                       <Text style={styles.giBadgeText}>GI REGISTERED HERITAGE CLUSTER</Text>
                     </View>
                     {selectedDistanceKm !== null && (
@@ -763,7 +765,7 @@ export default function CraftMapScreen() {
                   </View>
                   <Text style={styles.cardTitle} numberOfLines={1}>{selectedCluster.name}</Text>
                   <Text style={styles.cardSubtitle}>
-                    <Ionicons name="location-sharp" size={12} color="#A6533B" /> {selectedCluster.district ? `${selectedCluster.district}, ` : ""}{selectedCluster.state}
+                    <Ionicons name="location-sharp" size={12} color="#9F3C16" /> {selectedCluster.district ? `${selectedCluster.district}, ` : ""}{selectedCluster.state}
                   </Text>
                 </View>
 
@@ -772,7 +774,7 @@ export default function CraftMapScreen() {
                   style={styles.cardCloseBtn}
                   hitSlop={8}
                 >
-                  <Ionicons name="close" size={18} color="#78716C" />
+                  <Ionicons name="close" size={18} color="#6E5D52" />
                 </Pressable>
               </View>
 
@@ -792,7 +794,7 @@ export default function CraftMapScreen() {
               {/* Heritage Background & Materials */}
               <View style={styles.heritageSection}>
                 <View style={styles.sectionHeaderRow}>
-                  <Ionicons name="information-circle" size={14} color="#A6533B" />
+                  <Ionicons name="information-circle" size={14} color="#9F3C16" />
                   <Text style={styles.sectionHeaderTitle}>HERITAGE BACKGROUND & MATERIALS</Text>
                 </View>
                 <Text style={styles.cardDesc}>
@@ -800,10 +802,10 @@ export default function CraftMapScreen() {
                 </Text>
                 <View style={styles.materialsRow}>
                   <Text style={styles.materialsText} numberOfLines={1}>
-                    Materials: <Text style={{ fontWeight: "700", color: "#44403C" }}>{selectedCluster.materials || "Natural Materials & Wood"}</Text>
+                    Materials: <Text style={{ fontWeight: "700", color: "#4A3C32" }}>{selectedCluster.materials || "Natural Materials & Wood"}</Text>
                   </Text>
                   <Text style={styles.materialsText}>
-                    GI Status: <Text style={{ fontWeight: "700", color: "#44403C" }}>{selectedCluster.gi_status ? "Certified GI" : "Heritage Legacy"}</Text>
+                    GI Status: <Text style={{ fontWeight: "700", color: "#4A3C32" }}>{selectedCluster.gi_status ? "Certified GI" : "Heritage Legacy"}</Text>
                   </Text>
                 </View>
               </View>
@@ -814,7 +816,7 @@ export default function CraftMapScreen() {
                   style={styles.directionsBtn}
                   onPress={() => openInMaps(selectedCluster.latitude, selectedCluster.longitude, `${selectedCluster.name} Heritage Craft Cluster`)}
                 >
-                  <Ionicons name="navigate-outline" size={15} color="#A6533B" style={{ marginRight: 6 }} />
+                  <Ionicons name="navigate-outline" size={15} color="#9F3C16" style={{ marginRight: 6 }} />
                   <Text style={styles.directionsBtnText}>Directions</Text>
                 </Pressable>
 
@@ -835,7 +837,7 @@ export default function CraftMapScreen() {
               {/* Master Artisans in this Cluster */}
               <View style={styles.clusterArtisansSection}>
                 <View style={styles.clusterArtisansHeader}>
-                  <Ionicons name="ribbon" size={15} color="#059669" />
+                  <Ionicons name="ribbon" size={15} color="#15803D" />
                   <Text style={styles.clusterArtisansTitle}>
                     MASTER ARTISANS IN THIS CLUSTER ({clusterArtisans.length})
                   </Text>
@@ -855,7 +857,7 @@ export default function CraftMapScreen() {
                           <View style={{ flex: 1, marginHorizontal: 10 }}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                               <Text style={styles.artisanCardName} numberOfLines={1}>{artisan.name}</Text>
-                              <Ionicons name="checkmark-circle" size={14} color="#059669" />
+                              <Ionicons name="checkmark-circle" size={14} color="#15803D" />
                             </View>
                             <Text style={styles.artisanCardCraft} numberOfLines={1}>{artisan.craft}</Text>
                             {artisan.latitude && artisan.longitude && (
@@ -974,7 +976,7 @@ export default function CraftMapScreen() {
                   </View>
                   <Text style={styles.cardTitle} numberOfLines={1}>{selectedArtisan.name}</Text>
                   <Text style={styles.cardSubtitle}>
-                    <Ionicons name="location-sharp" size={12} color="#A6533B" /> {selectedArtisan.location || selectedArtisan.state || "Studio Location"}
+                    <Ionicons name="location-sharp" size={12} color="#9F3C16" /> {selectedArtisan.location || selectedArtisan.state || "Studio Location"}
                   </Text>
                 </View>
 
@@ -983,7 +985,7 @@ export default function CraftMapScreen() {
                   style={styles.cardCloseBtn}
                   hitSlop={8}
                 >
-                  <Ionicons name="close" size={18} color="#78716C" />
+                  <Ionicons name="close" size={18} color="#6E5D52" />
                 </Pressable>
               </View>
 
@@ -1002,7 +1004,7 @@ export default function CraftMapScreen() {
                   style={styles.directionsBtn}
                   onPress={() => openInMaps(selectedArtisan.latitude, selectedArtisan.longitude, `${selectedArtisan.name} Studio`)}
                 >
-                  <Ionicons name="navigate-outline" size={15} color="#A6533B" style={{ marginRight: 6 }} />
+                  <Ionicons name="navigate-outline" size={15} color="#9F3C16" style={{ marginRight: 6 }} />
                   <Text style={styles.directionsBtnText}>Directions</Text>
                 </Pressable>
 
@@ -1022,7 +1024,7 @@ export default function CraftMapScreen() {
 
               {/* Available Creations for Selected Artisan */}
               {selectedArtisan.sample_products && selectedArtisan.sample_products.length > 0 && (
-                <View style={[styles.creationsBox, { marginTop: 14, borderTopWidth: 1, borderTopColor: "#E7E5E4", paddingTop: 10 }]}>
+                <View style={[styles.creationsBox, { marginTop: 14, borderTopWidth: 1, borderTopColor: "#E8DDD2", paddingTop: 10 }]}>
                   <Text style={styles.creationsHeader}>
                     AVAILABLE CREATIONS ({selectedArtisan.sample_products.length})
                   </Text>
@@ -1080,7 +1082,7 @@ export default function CraftMapScreen() {
           </View>
         ) : (
           <View style={styles.bottomHintCard}>
-            <Ionicons name="information-circle-outline" size={18} color="#A6533B" style={{ marginRight: 8 }} />
+            <Ionicons name="information-circle-outline" size={18} color="#9F3C16" style={{ marginRight: 8 }} />
             <Text style={styles.bottomHintText}>
               Tap any pin on the map to view heritage details, directions & live crafts.
             </Text>
@@ -1108,7 +1110,7 @@ export default function CraftMapScreen() {
                 <Text style={styles.layerOptionName}>Street Map</Text>
                 <Text style={styles.layerOptionDesc}>ArcGIS high-detail street layout</Text>
               </View>
-              {activeTileType === "STREET" && <Ionicons name="checkmark" size={18} color="#A6533B" />}
+              {activeTileType === "STREET" && <Ionicons name="checkmark" size={18} color="#9F3C16" />}
             </Pressable>
 
             <Pressable
@@ -1120,7 +1122,7 @@ export default function CraftMapScreen() {
                 <Text style={styles.layerOptionName}>Satellite Imagery</Text>
                 <Text style={styles.layerOptionDesc}>Photorealistic earth imagery</Text>
               </View>
-              {activeTileType === "SATELLITE" && <Ionicons name="checkmark" size={18} color="#A6533B" />}
+              {activeTileType === "SATELLITE" && <Ionicons name="checkmark" size={18} color="#9F3C16" />}
             </Pressable>
 
             <Pressable
@@ -1132,7 +1134,7 @@ export default function CraftMapScreen() {
                 <Text style={styles.layerOptionName}>Terrain & Topo</Text>
                 <Text style={styles.layerOptionDesc}>Contour & regional topography</Text>
               </View>
-              {activeTileType === "TOPO" && <Ionicons name="checkmark" size={18} color="#A6533B" />}
+              {activeTileType === "TOPO" && <Ionicons name="checkmark" size={18} color="#9F3C16" />}
             </Pressable>
 
             <Pressable
@@ -1144,7 +1146,7 @@ export default function CraftMapScreen() {
                 <Text style={styles.layerOptionName}>OpenStreetMap</Text>
                 <Text style={styles.layerOptionDesc}>Open community global map</Text>
               </View>
-              {activeTileType === "OSM" && <Ionicons name="checkmark" size={18} color="#A6533B" />}
+              {activeTileType === "OSM" && <Ionicons name="checkmark" size={18} color="#9F3C16" />}
             </Pressable>
           </View>
         </Pressable>
@@ -1156,7 +1158,7 @@ export default function CraftMapScreen() {
         animationType="slide"
         onRequestClose={() => setShowListModal(false)}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: "#FAF9F6" }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: "#FCF9F8" }}>
           <View style={styles.listModalHeader}>
             <Text style={styles.listModalTitle}>
               {activeTab === "clusters"
@@ -1249,7 +1251,7 @@ export default function CraftMapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF8F3"
+    backgroundColor: "#FCF9F8"
   },
   mapWrapper: {
     flex: 1,
@@ -1297,7 +1299,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     elevation: 4,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.12,
     shadowRadius: 6
   },
@@ -1310,7 +1312,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 12,
     elevation: 4,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.12,
     shadowRadius: 6
   },
@@ -1328,7 +1330,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     elevation: 4,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.12,
     shadowRadius: 6
   },
@@ -1347,20 +1349,20 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(255, 255, 255, 0.95)",
     borderWidth: 1,
-    borderColor: "#E5E5E5",
+    borderColor: "#E8DDD2",
     elevation: 2,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.08,
     shadowRadius: 3
   },
   modeTabBtnActive: {
-    backgroundColor: "#A6533B",
-    borderColor: "#A6533B"
+    backgroundColor: "#9F3C16",
+    borderColor: "#9F3C16"
   },
   modeTabBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#57534E"
+    color: "#5C4B40"
   },
   modeTabBtnTextActive: {
     color: "#FFFFFF"
@@ -1375,20 +1377,20 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(255, 255, 255, 0.95)",
     borderWidth: 1,
-    borderColor: "#E5E5E5",
+    borderColor: "#E8DDD2",
     elevation: 2,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.08,
     shadowRadius: 3
   },
   stateChipActive: {
-    backgroundColor: "#A6533B",
-    borderColor: "#A6533B"
+    backgroundColor: "#9F3C16",
+    borderColor: "#9F3C16"
   },
   stateChipText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#44403C"
+    color: "#4A3C32"
   },
   stateChipTextActive: {
     color: "#FFFFFF"
@@ -1396,7 +1398,7 @@ const styles = StyleSheet.create({
   floatingControls: {
     position: "absolute",
     right: 14,
-    top: 110,
+    top: 132,
     alignItems: "center",
     gap: 10,
     zIndex: 40
@@ -1409,7 +1411,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     elevation: 5,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.16,
     shadowRadius: 6
   },
@@ -1417,7 +1419,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 21,
     elevation: 5,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.16,
     shadowRadius: 6,
     overflow: "hidden"
@@ -1430,11 +1432,11 @@ const styles = StyleSheet.create({
   },
   zoomDivider: {
     height: 1,
-    backgroundColor: "#E5E5E5"
+    backgroundColor: "#E8DDD2"
   },
   floatingToast: {
     position: "absolute",
-    top: 140,
+    bottom: 24,
     alignSelf: "center",
     backgroundColor: "#1C1917",
     paddingHorizontal: 16,
@@ -1444,7 +1446,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     elevation: 8,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.25,
     shadowRadius: 8,
     zIndex: 99
@@ -1463,11 +1465,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     elevation: 8,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.18,
     shadowRadius: 10,
     borderWidth: 1,
-    borderColor: "#E7E5E4",
+    borderColor: "#E8DDD2",
     zIndex: 60,
     maxHeight: "72%"
   },
@@ -1483,7 +1485,7 @@ const styles = StyleSheet.create({
   },
   cardSubtitle: {
     fontSize: 12,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 2
   },
   giBadge: {
@@ -1514,7 +1516,7 @@ const styles = StyleSheet.create({
   distanceText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#A6533B"
+    color: "#9F3C16"
   },
   cardCloseBtn: {
     width: 26,
@@ -1536,17 +1538,17 @@ const styles = StyleSheet.create({
   craftLabelBold: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#A6533B"
+    color: "#9F3C16"
   },
   craftCategoryText: {
     fontSize: 11,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 1
   },
   coordsText: {
     fontSize: 10,
     fontFamily: Platform.select({ ios: "Courier", default: "monospace" }),
-    color: "#78716C"
+    color: "#6E5D52"
   },
   heritageSection: {
     backgroundColor: "#FAF7F2",
@@ -1554,7 +1556,7 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E8E2D9"
+    borderColor: "#F2EAE1"
   },
   sectionHeaderRow: {
     flexDirection: "row",
@@ -1565,29 +1567,32 @@ const styles = StyleSheet.create({
   sectionHeaderTitle: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#78716C",
+    color: "#6E5D52",
     letterSpacing: 0.5
   },
   materialsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
+    gap: 8,
     marginTop: 6,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: "#E8E2D9"
+    borderTopColor: "#F2EAE1"
   },
   materialsText: {
-    fontSize: 10.5,
-    color: "#78716C"
+    fontSize: 11,
+    color: "#6E5D52",
+    flexShrink: 1
   },
   craftLabel: {
     fontSize: 13,
-    color: "#57534E",
+    color: "#5C4B40",
     marginBottom: 4
   },
   cardDesc: {
     fontSize: 12,
-    color: "#78716C",
+    color: "#6E5D52",
     lineHeight: 17,
     marginBottom: 6
   },
@@ -1600,17 +1605,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#E7E5E4"
+    borderColor: "#E8DDD2"
   },
   statPillText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#57534E"
+    color: "#5C4B40"
   },
   cardActionRow: {
     flexDirection: "row",
@@ -1624,14 +1629,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     borderWidth: 1,
-    borderColor: "#A6533B"
+    borderColor: "#9F3C16"
   },
   directionsBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#A6533B"
+    color: "#9F3C16"
   },
   exploreBtn: {
     flex: 1,
@@ -1640,7 +1645,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: "#A6533B"
+    backgroundColor: "#9F3C16"
   },
   exploreBtnText: {
     fontSize: 13,
@@ -1651,7 +1656,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#E8E2D9"
+    borderTopColor: "#F2EAE1"
   },
   clusterArtisansHeader: {
     flexDirection: "row",
@@ -1671,7 +1676,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E8E2D9"
+    borderColor: "#F2EAE1"
   },
   artisanCardTopRow: {
     flexDirection: "row",
@@ -1698,7 +1703,7 @@ const styles = StyleSheet.create({
   },
   artisanCardCraft: {
     fontSize: 11,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 1
   },
   artisanCardCoords: {
@@ -1712,7 +1717,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E8E2D9",
+    borderColor: "#F2EAE1",
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -1732,7 +1737,7 @@ const styles = StyleSheet.create({
   creationsHeader: {
     fontSize: 9.5,
     fontWeight: "800",
-    color: "#78716C",
+    color: "#6E5D52",
     letterSpacing: 0.5,
     marginBottom: 6
   },
@@ -1742,7 +1747,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 6,
     borderWidth: 1,
-    borderColor: "#E8E2D9"
+    borderColor: "#F2EAE1"
   },
   creationImg: {
     width: "100%",
@@ -1775,7 +1780,7 @@ const styles = StyleSheet.create({
   creationPrice: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#A6533B",
+    color: "#9F3C16",
     marginTop: 2
   },
   addBagBtn: {
@@ -1784,7 +1789,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#FAF7F2",
     borderWidth: 1,
-    borderColor: "#E8E2D9",
+    borderColor: "#F2EAE1",
     borderRadius: 6,
     paddingVertical: 5,
     gap: 4
@@ -1801,12 +1806,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#FAF7F2",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E8E2D9",
+    borderColor: "#F2EAE1",
     gap: 6
   },
   emptyArtisansText: {
     fontSize: 11,
-    color: "#78716C",
+    color: "#6E5D52",
     textAlign: "center",
     lineHeight: 16
   },
@@ -1822,15 +1827,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     elevation: 4,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.1,
     shadowRadius: 5,
     borderWidth: 1,
-    borderColor: "#E7E5E4"
+    borderColor: "#E8DDD2"
   },
   bottomHintText: {
     fontSize: 12,
-    color: "#57534E",
+    color: "#5C4B40",
     flex: 1,
     fontWeight: "500"
   },
@@ -1848,7 +1853,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 18,
     elevation: 8,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.2,
     shadowRadius: 8
   },
@@ -1864,13 +1869,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 10,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     marginBottom: 8
   },
   layerOptionActive: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: "#FBF0EA",
     borderWidth: 1,
-    borderColor: "#FECACA"
+    borderColor: "#DEC0B7"
   },
   layerOptionEmoji: {
     fontSize: 22,
@@ -1883,7 +1888,7 @@ const styles = StyleSheet.create({
   },
   layerOptionDesc: {
     fontSize: 11,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 1
   },
   listModalHeader: {
@@ -1893,7 +1898,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#E7E5E4"
+    borderBottomColor: "#E8DDD2"
   },
   listModalTitle: {
     fontSize: 16,
@@ -1914,9 +1919,9 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#E7E5E4",
+    borderColor: "#E8DDD2",
     elevation: 2,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.05,
     shadowRadius: 4
   },
@@ -1928,12 +1933,12 @@ const styles = StyleSheet.create({
   modalClusterCraft: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#A6533B",
+    color: "#9F3C16",
     marginTop: 2
   },
   modalClusterRegion: {
     fontSize: 12,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 1
   },
   modalDistanceBadge: {
@@ -1945,11 +1950,11 @@ const styles = StyleSheet.create({
   modalDistanceText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#A6533B"
+    color: "#9F3C16"
   },
   modalClusterDesc: {
     fontSize: 12,
-    color: "#57534E",
+    color: "#5C4B40",
     marginTop: 8,
     lineHeight: 16
   },
@@ -1962,6 +1967,6 @@ const styles = StyleSheet.create({
   modalTapHint: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#A6533B"
+    color: "#9F3C16"
   }
 });

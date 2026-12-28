@@ -82,8 +82,9 @@ export const Toast: React.FC<ToastProps> = ({
         { backgroundColor: bg, opacity, transform: [{ translateY }] },
         style
       ]}
+      onTouchEnd={() => onDismiss?.()}
     >
-      <Ionicons name={iconName} size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+      <Ionicons name={iconName} size={18} color={theme.colors.white} style={{ marginRight: 8 }} />
       <Text style={styles.text}>{message}</Text>
     </Animated.View>
   );
@@ -92,19 +93,19 @@ export const Toast: React.FC<ToastProps> = ({
 const styles = StyleSheet.create({
   toast: {
     position: "absolute",
-    bottom: 90,
+    bottom: 96,
     left: 20,
     right: 20,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.radius.md,
+    paddingVertical: 13,
+    borderRadius: theme.radius.lg,
     ...theme.shadows.lg,
     zIndex: 9999
   },
   text: {
-    color: "#FFFFFF",
+    color: theme.colors.white,
     fontSize: theme.typography.sizes.sm,
     fontWeight: theme.typography.weights.semibold,
     flex: 1

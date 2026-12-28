@@ -252,14 +252,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: theme.spacing.lg,
-    borderRadius: theme.radius.md,
-    ...theme.shadows.sm
+    borderRadius: 14,
+    minHeight: 46
   },
   primaryButton: {
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primary,
+    ...theme.shadows.sm
   },
   primaryText: {
-    color: "#FFFFFF",
+    color: theme.colors.white,
     fontWeight: theme.typography.weights.bold,
     textAlign: "center"
   },
@@ -270,11 +271,11 @@ const styles = StyleSheet.create({
   },
   secondaryText: {
     color: theme.colors.primary,
-    fontWeight: theme.typography.weights.semibold,
+    fontWeight: theme.typography.weights.bold,
     textAlign: "center"
   },
   outlineButton: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.border
   },
@@ -290,19 +291,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    position: "relative"
+    borderColor: theme.colors.border,
+    position: "relative",
+    ...theme.shadows.sm
   },
   iconBadge: {
     position: "absolute",
-    top: -2,
-    right: -2,
+    top: -3,
+    right: -3,
     backgroundColor: theme.colors.primary,
-    color: "#FFFFFF",
+    color: theme.colors.white,
     fontSize: 9,
-    fontWeight: "800",
+    fontWeight: theme.typography.weights.extrabold,
     paddingHorizontal: 4,
+    minWidth: 16,
+    height: 16,
+    lineHeight: 14,
+    textAlign: "center",
     borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: theme.colors.surface,
     overflow: "hidden"
   }
 });

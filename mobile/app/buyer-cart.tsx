@@ -15,6 +15,7 @@ import {
   StatusBar,
   Modal
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -250,10 +251,12 @@ export default function BuyerCart() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.bg }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.surface} />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
       <View style={styles.header}>
         <Pressable
           style={styles.backBtn}
@@ -311,7 +314,7 @@ export default function BuyerCart() {
           {/* Out of Stock Warning Banner */}
           {items.some((i) => i.stock !== undefined && i.stock <= 0) && (
             <View style={styles.outOfStockBanner}>
-              <Ionicons name="alert-circle" size={20} color="#DC2626" style={{ marginRight: 8 }} />
+              <Ionicons name="alert-circle" size={20} color="#C62828" style={{ marginRight: 8 }} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.outOfStockBannerTitle}>Out of Stock Warning</Text>
                 <Text style={styles.outOfStockBannerSub}>
@@ -355,7 +358,7 @@ export default function BuyerCart() {
                     <Text style={[styles.itemTitle, isOutOfStock && { color: "#777" }]} numberOfLines={2}>
                       {item.title}
                     </Text>
-                    <Text style={[styles.itemPrice, isOutOfStock && { color: "#999" }]}>₹{item.price}</Text>
+                    <Text style={[styles.itemPrice, isOutOfStock && { color: "#999" }]}>₹{Number(item.price || 0).toLocaleString("en-IN")}</Text>
 
                     {/* Quantity and Delete Controls */}
                     <View style={styles.controlsRow}>
@@ -434,20 +437,20 @@ export default function BuyerCart() {
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  backgroundColor: "#FBF7F0",
+                  backgroundColor: "#FAF7F2",
                   paddingHorizontal: 8,
                   paddingVertical: 5,
                   borderRadius: 6,
                   borderWidth: 1,
-                  borderColor: "#E8D8C8"
+                  borderColor: "#E8DDD2"
                 }}
               >
                 {detectingGps ? (
-                  <ActivityIndicator size="small" color="#A6533B" style={{ marginRight: 4 }} />
+                  <ActivityIndicator size="small" color="#9F3C16" style={{ marginRight: 4 }} />
                 ) : (
-                  <Ionicons name="locate" size={13} color="#A6533B" style={{ marginRight: 4 }} />
+                  <Ionicons name="locate" size={13} color="#9F3C16" style={{ marginRight: 4 }} />
                 )}
-                <Text style={{ fontSize: 11, fontWeight: "700", color: "#A6533B" }}>
+                <Text style={{ fontSize: 11, fontWeight: "700", color: "#9F3C16" }}>
                   {detectingGps ? "Detecting..." : "GPS Auto-Fill"}
                 </Text>
               </Pressable>
@@ -456,14 +459,14 @@ export default function BuyerCart() {
             <TextInput
               style={styles.inputField}
               placeholder="Recipient Name"
-              placeholderTextColor="#A89F95"
+              placeholderTextColor="#9C8D7E"
               value={deliveryName}
               onChangeText={setDeliveryName}
             />
             <TextInput
               style={[styles.inputField, { height: 74, textAlignVertical: "top" }]}
               placeholder="Full Shipping Address (House no, Street, City, Pincode)"
-              placeholderTextColor="#A89F95"
+              placeholderTextColor="#9C8D7E"
               value={deliveryAddress}
               onChangeText={setDeliveryAddress}
               multiline
@@ -471,7 +474,7 @@ export default function BuyerCart() {
             <TextInput
               style={styles.inputField}
               placeholder="Contact Phone Number"
-              placeholderTextColor="#A89F95"
+              placeholderTextColor="#9C8D7E"
               value={deliveryPhone}
               onChangeText={setDeliveryPhone}
               keyboardType="phone-pad"
@@ -507,6 +510,7 @@ export default function BuyerCart() {
             <Pressable
               style={[
                 styles.paymentOptionRow,
+                { opacity: 0.55 },
                 paymentMode === "RAZORPAY" && styles.paymentOptionActive
               ]}
               disabled
@@ -519,29 +523,29 @@ export default function BuyerCart() {
                 <Text style={styles.paymentOptionTitle}>Instant Online Payment</Text>
                 <Text style={styles.paymentOptionSub}>Currently unavailable — please use Cash on Delivery</Text>
               </View>
-              <Ionicons name="shield-checkmark-outline" size={20} color="#2E7D32" />
+              <Ionicons name="shield-checkmark-outline" size={20} color="#15803D" />
             </Pressable>
           </View>
 
           {/* Bill Summary Card */}
           <View style={styles.sectionCard}>
-            <Text style={styles.cardTitle}>Price Breakdown</Text>
+            <Text style={[styles.cardTitle, { marginBottom: 12 }]}>Price Breakdown</Text>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Items Subtotal</Text>
-              <Text style={styles.summaryValue}>₹{subtotal}</Text>
+              <Text style={styles.summaryValue}>₹{Number(subtotal || 0).toLocaleString("en-IN")}</Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Artisan Packaging & Insurance</Text>
-              <Text style={[styles.summaryValue, { color: "#2E7D32" }]}>FREE</Text>
+              <Text style={[styles.summaryValue, { color: "#15803D" }]}>FREE</Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Standard Artisan Delivery</Text>
-              <Text style={[styles.summaryValue, { color: "#2E7D32" }]}>FREE</Text>
+              <Text style={[styles.summaryValue, { color: "#15803D" }]}>FREE</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total Amount</Text>
-              <Text style={styles.totalValue}>₹{grandTotal}</Text>
+              <Text style={styles.totalValue}>₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
             </View>
           </View>
 
@@ -553,7 +557,7 @@ export default function BuyerCart() {
             >
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Ionicons name="log-in-outline" size={20} color="#fff" style={{ marginRight: 8 }} />
-                <Text style={styles.checkoutBtnText}>Sign In to Place Order · ₹{grandTotal}</Text>
+                <Text style={styles.checkoutBtnText}>Sign In to Place Order · ₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
               </View>
             </Pressable>
           ) : (
@@ -570,7 +574,7 @@ export default function BuyerCart() {
               ) : (
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <Ionicons name="shield-checkmark" size={18} color="#fff" style={{ marginRight: 8 }} />
-                  <Text style={styles.checkoutBtnText}>Place Order · ₹{grandTotal}</Text>
+                  <Text style={styles.checkoutBtnText}>Place Order · ₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
                 </View>
               )}
             </Pressable>
@@ -590,6 +594,7 @@ export default function BuyerCart() {
           onPress={() => setShowLoginModal(false)}
         >
           <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
+            <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
             <View style={styles.sheetHandle} />
 
             <View style={styles.sheetHeaderRow}>
@@ -624,21 +629,21 @@ export default function BuyerCart() {
             {/* Value Props Checklist */}
             <View style={styles.sheetBenefitsBox}>
               <View style={styles.benefitRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" style={{ marginTop: 1 }} />
+                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginTop: 1 }} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.benefitTitle}>Direct Artisan Fair-Trade</Text>
                   <Text style={styles.benefitSubtitle}>Orders placed directly with registered craft makers</Text>
                 </View>
               </View>
               <View style={styles.benefitRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" style={{ marginTop: 1 }} />
+                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginTop: 1 }} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.benefitTitle}>Order Status Updates & SMS</Text>
                   <Text style={styles.benefitSubtitle}>Real-time dispatch updates and delivery notifications</Text>
                 </View>
               </View>
               <View style={styles.benefitRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" style={{ marginTop: 1 }} />
+                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginTop: 1 }} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={styles.benefitTitle}>Authentic Craft Guarantee</Text>
                   <Text style={styles.benefitSubtitle}>Secure delivery & verified artisan creations</Text>
@@ -649,7 +654,7 @@ export default function BuyerCart() {
             {/* Order total pill */}
             <View style={styles.orderSummaryPill}>
               <Text style={styles.orderSummaryLabel}>Cart Total:</Text>
-              <Text style={styles.orderSummaryValue}>₹{grandTotal}</Text>
+              <Text style={styles.orderSummaryValue}>₹{Number(grandTotal || 0).toLocaleString("en-IN")}</Text>
             </View>
 
             {/* Action Buttons */}
@@ -673,12 +678,14 @@ export default function BuyerCart() {
             >
               <Text style={styles.modalSecondaryBtnText}>Review Bag</Text>
             </Pressable>
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
 
       <BottomNavigation role="buyer" visible={navVisible} />
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -694,7 +701,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 4 : 10,
+    paddingTop: 10,
     paddingBottom: 16,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
@@ -704,7 +711,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -728,7 +735,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: "#FAF3EB",
+    backgroundColor: "#FBF0EA",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18
@@ -777,7 +784,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 12,
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     overflow: "hidden",
     marginRight: 14
   },
@@ -795,7 +802,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between"
   },
   itemCategory: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800",
     color: theme.accent,
     textTransform: "uppercase"
@@ -819,14 +826,14 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 8,
     borderWidth: 1,
     borderColor: theme.border
   },
   stepBtn: {
-    width: 28,
-    height: 28,
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -855,11 +862,10 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: theme.ink,
-    marginBottom: 12
+    color: theme.ink
   },
   inputField: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderWidth: 1,
     borderColor: theme.border,
     borderRadius: 12,
@@ -872,7 +878,7 @@ const styles = StyleSheet.create({
   paymentOptionRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderWidth: 1.5,
     borderColor: theme.border,
     borderRadius: 14,
@@ -880,7 +886,7 @@ const styles = StyleSheet.create({
     marginBottom: 10
   },
   paymentOptionActive: {
-    backgroundColor: "#FFF9F5",
+    backgroundColor: "#FBF0EA",
     borderColor: theme.accent
   },
   radioOuter: {
@@ -959,18 +965,18 @@ const styles = StyleSheet.create({
   guestAlertBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FDF6F0",
+    backgroundColor: "#FBF0EA",
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#EED8C5",
+    borderColor: "#E8DDD2",
     marginBottom: 16
   },
   guestAlertIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FBF3F0",
+    backgroundColor: "#FBF0EA",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -982,7 +988,7 @@ const styles = StyleSheet.create({
     color: "#1C1C1C"
   },
   guestTag: {
-    backgroundColor: "#FBF3F0",
+    backgroundColor: "#FBF0EA",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -990,13 +996,13 @@ const styles = StyleSheet.create({
     borderColor: "#DEC0B7"
   },
   guestTagText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "700",
     color: "#9F3C16"
   },
   guestAlertSub: {
     fontSize: 12,
-    color: "#6B5B51",
+    color: "#6E5D52",
     lineHeight: 16
   },
   guestAlertBtn: {
@@ -1017,20 +1023,20 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end"
   },
   modalSheet: {
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 22,
     paddingTop: 12,
     paddingBottom: Platform.OS === "ios" ? 36 : 24,
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   sheetHandle: {
     width: 44,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#D1C7BD",
+    backgroundColor: "#D6C8B8",
     alignSelf: "center",
     marginBottom: 16
   },
@@ -1044,7 +1050,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FBF3F0",
+    backgroundColor: "#FBF0EA",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -1052,7 +1058,7 @@ const styles = StyleSheet.create({
     borderColor: "#DEC0B7"
   },
   sheetBadgeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800",
     color: "#9F3C16",
     letterSpacing: 0.5
@@ -1061,7 +1067,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#F0EDED",
+    backgroundColor: "#F6F0E8",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -1073,7 +1079,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FBF3F0",
+    backgroundColor: "#FBF0EA",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
@@ -1096,7 +1102,7 @@ const styles = StyleSheet.create({
   },
   sheetDescription: {
     fontSize: 13,
-    color: "#6B5B51",
+    color: "#6E5D52",
     textAlign: "center",
     lineHeight: 18,
     paddingHorizontal: 8,
@@ -1107,7 +1113,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     marginBottom: 14
   },
   benefitRow: {
@@ -1122,14 +1128,14 @@ const styles = StyleSheet.create({
   },
   benefitSubtitle: {
     fontSize: 11,
-    color: "#8A726A",
+    color: "#6E5D52",
     marginTop: 1
   },
   orderSummaryPill: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#F5F3EF",
+    backgroundColor: "#F6F0E8",
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -1138,7 +1144,7 @@ const styles = StyleSheet.create({
   orderSummaryLabel: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#6B5B51"
+    color: "#6E5D52"
   },
   orderSummaryValue: {
     fontSize: 16,
@@ -1168,14 +1174,14 @@ const styles = StyleSheet.create({
   modalSecondaryBtnText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#8A726A"
+    color: "#6E5D52"
   },
   outOfStockBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEF2F2",
+    backgroundColor: "#FDECEB",
     borderWidth: 1,
-    borderColor: "#FCA5A5",
+    borderColor: "#F5C2C0",
     borderRadius: 14,
     padding: 12,
     marginBottom: 14
@@ -1183,7 +1189,7 @@ const styles = StyleSheet.create({
   outOfStockBannerTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#DC2626"
+    color: "#C62828"
   },
   outOfStockBannerSub: {
     fontSize: 11,
@@ -1191,7 +1197,7 @@ const styles = StyleSheet.create({
     marginTop: 1
   },
   cartCardOutOfStock: {
-    borderColor: "#FECACA",
+    borderColor: "#F5C2C0",
     backgroundColor: "#FFFBFB"
   },
   thumbOutOfStockBadge: {
@@ -1204,20 +1210,20 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   thumbOutOfStockText: {
-    fontSize: 8,
+    fontSize: 10.5,
     fontWeight: "900",
     color: "#FFFFFF",
     letterSpacing: 0.5
   },
   outOfStockPill: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: "#FDECEB",
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6
   },
   outOfStockPillText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800",
-    color: "#DC2626"
+    color: "#C62828"
   }
 });

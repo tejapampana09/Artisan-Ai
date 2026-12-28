@@ -11,7 +11,8 @@ import {
   StatusBar,
   Platform,
   Switch,
-  Alert
+  Alert,
+  KeyboardAvoidingView
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -72,7 +73,7 @@ export default function SellerProfileScreen() {
         return;
       }
       const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.85
@@ -333,7 +334,7 @@ export default function SellerProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FAF9F6" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FCF9F8" />
 
       {/* Top Header */}
       <View style={styles.topBar}>
@@ -357,7 +358,8 @@ export default function SellerProfileScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* 1. Artisan Studio Card */}
         <View style={styles.studioCard}>
           <View style={styles.studioTopRow}>
@@ -371,7 +373,7 @@ export default function SellerProfileScreen() {
                 <Image source={{ uri: sellerPhoto }} style={styles.studioAvatar} />
               ) : (
                 <View style={styles.defaultStudioAvatar}>
-                  <Ionicons name="storefront" size={26} color="#8C7A6B" />
+                  <Ionicons name="storefront" size={26} color="#9F3C16" />
                 </View>
               )}
               <View style={styles.avatarCameraBadge}>
@@ -387,7 +389,7 @@ export default function SellerProfileScreen() {
               </View>
               <Text style={styles.studioNameText} numberOfLines={1}>{studioName}</Text>
               <Text style={styles.studioCraftText} numberOfLines={1}>Craft: {craftSpecialty}</Text>
-              <Text style={styles.studioLocText} numberOfLines={1}>📍 {studioLocation}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}><Ionicons name="location-outline" size={12} color={theme.colors.inkMuted} /><Text style={styles.studioLocText} numberOfLines={1}>{studioLocation}</Text></View>
             </View>
           </View>
 
@@ -407,7 +409,7 @@ export default function SellerProfileScreen() {
                 value={studioName}
                 onChangeText={setStudioName}
                 placeholder="Studio or Master Artisan Name"
-                placeholderTextColor="#A8A29E"
+                placeholderTextColor="#9C8D7E"
               />
               <Text style={styles.formInputLabel}>Primary Craft Specialty</Text>
               <TextInput
@@ -415,7 +417,7 @@ export default function SellerProfileScreen() {
                 value={craftSpecialty}
                 onChangeText={setCraftSpecialty}
                 placeholder="e.g. Kalamkari, Kondapalli Toys, Pochampally Ikat"
-                placeholderTextColor="#A8A29E"
+                placeholderTextColor="#9C8D7E"
               />
               <Text style={styles.formInputLabel}>Studio Location</Text>
               <TextInput
@@ -423,7 +425,7 @@ export default function SellerProfileScreen() {
                 value={studioLocation}
                 onChangeText={setStudioLocation}
                 placeholder="e.g. Machilipatnam, Andhra Pradesh"
-                placeholderTextColor="#A8A29E"
+                placeholderTextColor="#9C8D7E"
               />
               <Pressable style={styles.saveFormBtn} onPress={handleSaveStudioInfo}>
                 <Text style={styles.saveFormBtnText}>SAVE STUDIO DETAILS</Text>
@@ -440,14 +442,14 @@ export default function SellerProfileScreen() {
             style={styles.menuRow}
             onPress={() => router.push("/seller-products")}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: "#FEF3C7" }]}>
-              <Ionicons name="cube-outline" size={20} color="#D97706" />
+            <View style={[styles.menuIconCircle, { backgroundColor: "#FFF6E5" }]}>
+              <Ionicons name="cube-outline" size={20} color="#835500" />
             </View>
             <View style={styles.menuTextCol}>
               <Text style={styles.menuTitle}>Craft Inventory & Catalog</Text>
               <Text style={styles.menuSub}>Manage listings, stock levels & live prices</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+            <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
           </Pressable>
 
           <View style={styles.menuDivider} />
@@ -456,14 +458,14 @@ export default function SellerProfileScreen() {
             style={styles.menuRow}
             onPress={() => router.push("/seller-orders")}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: "#EFF6FF" }]}>
-              <Ionicons name="receipt-outline" size={20} color="#2563EB" />
+            <View style={[styles.menuIconCircle, { backgroundColor: "#FBF0EA" }]}>
+              <Ionicons name="receipt-outline" size={20} color="#9F3C16" />
             </View>
             <View style={styles.menuTextCol}>
               <Text style={styles.menuTitle}>Orders & Dispatch Pipeline</Text>
               <Text style={styles.menuSub}>Pack orders, download labels & update tracking</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+            <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
           </Pressable>
 
           <View style={styles.menuDivider} />
@@ -472,14 +474,14 @@ export default function SellerProfileScreen() {
             style={styles.menuRow}
             onPress={() => router.push("/seller-enquiries")}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: "#FDF2F8" }]}>
-              <Ionicons name="chatbubbles-outline" size={20} color="#DB2777" />
+            <View style={[styles.menuIconCircle, { backgroundColor: "#FBF0EA" }]}>
+              <Ionicons name="chatbubbles-outline" size={20} color="#9F3C16" />
             </View>
             <View style={styles.menuTextCol}>
               <Text style={styles.menuTitle}>Direct Buyer Inquiries</Text>
               <Text style={styles.menuSub}>Custom orders, wholesale requests & chat</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+            <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
           </Pressable>
 
           <View style={styles.menuDivider} />
@@ -488,14 +490,14 @@ export default function SellerProfileScreen() {
             style={styles.menuRow}
             onPress={() => router.push("/seller-business")}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: "#F0FDF4" }]}>
-              <Ionicons name="trending-up-outline" size={20} color="#16A34A" />
+            <View style={[styles.menuIconCircle, { backgroundColor: "#ECFDF5" }]}>
+              <Ionicons name="trending-up-outline" size={20} color="#15803D" />
             </View>
             <View style={styles.menuTextCol}>
               <Text style={styles.menuTitle}>Market Demand & Analytics</Text>
               <Text style={styles.menuSub}>National buyer demand, search trends & forecasts</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+            <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
           </Pressable>
         </View>
 
@@ -507,7 +509,7 @@ export default function SellerProfileScreen() {
             style={styles.menuRow}
             onPress={() => setEditingPayout(!editingPayout)}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: "#F0FDF4" }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: "#ECFDF5" }]}>
               <Ionicons name="card-outline" size={20} color="#15803D" />
             </View>
             <View style={styles.menuTextCol}>
@@ -527,7 +529,7 @@ export default function SellerProfileScreen() {
                 value={upiId}
                 onChangeText={setUpiId}
                 placeholder="e.g. artisan@oksbi or 9876543210@paytm"
-                placeholderTextColor="#A8A29E"
+                placeholderTextColor="#9C8D7E"
                 autoCapitalize="none"
               />
               <Pressable style={styles.saveFormBtn} onPress={handleSavePayout}>
@@ -542,8 +544,8 @@ export default function SellerProfileScreen() {
           <Text style={styles.sectionHeaderTitle}>STUDIO GEOLOCATION & CRAFT CLUSTER</Text>
 
           {locationSuccessMsg ? (
-            <View style={{ backgroundColor: "#F0FDF4", padding: 10, borderRadius: 10, marginBottom: 12, borderWidth: 1, borderColor: "#BBF7D0" }}>
-              <Text style={{ color: "#166534", fontSize: 12, fontWeight: "700" }}>✓ {locationSuccessMsg}</Text>
+            <View style={{ backgroundColor: "#ECFDF5", padding: 10, borderRadius: 10, marginBottom: 12, borderWidth: 1, borderColor: "#A7F3D0" }}>
+              <Text style={{ color: "#15803D", fontSize: 12, fontWeight: "700" }}>✓ {locationSuccessMsg}</Text>
             </View>
           ) : null}
 
@@ -551,8 +553,8 @@ export default function SellerProfileScreen() {
             style={styles.menuRow}
             onPress={() => setEditingLocation(!editingLocation)}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: "#FEF3C7" }]}>
-              <Ionicons name="location-outline" size={20} color="#D97706" />
+            <View style={[styles.menuIconCircle, { backgroundColor: "#FFF6E5" }]}>
+              <Ionicons name="location-outline" size={20} color="#835500" />
             </View>
             <View style={styles.menuTextCol}>
               <Text style={styles.menuTitle}>
@@ -575,7 +577,7 @@ export default function SellerProfileScreen() {
                 onPress={handleDetectGps}
                 disabled={detectingGps}
               >
-                <Ionicons name={detectingGps ? "reload" : "locate"} size={16} color="#A6533B" />
+                <Ionicons name={detectingGps ? "reload" : "locate"} size={16} color="#9F3C16" />
                 <Text style={styles.detectGpsBtnText}>
                   {detectingGps ? "Detecting GPS & Nearest GI Cluster..." : "Detect Current Location (GPS Auto-Fill)"}
                 </Text>
@@ -587,7 +589,7 @@ export default function SellerProfileScreen() {
                 value={craftCluster}
                 onChangeText={setCraftCluster}
                 placeholder="e.g. Mangalagiri or Etikoppaka"
-                placeholderTextColor="#A8A29E"
+                placeholderTextColor="#9C8D7E"
               />
 
               <View style={{ flexDirection: "row", gap: 10 }}>
@@ -599,7 +601,7 @@ export default function SellerProfileScreen() {
                     onChangeText={setLatitude}
                     placeholder="16.4340"
                     keyboardType="numeric"
-                    placeholderTextColor="#A8A29E"
+                    placeholderTextColor="#9C8D7E"
                   />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -610,12 +612,12 @@ export default function SellerProfileScreen() {
                     onChangeText={setLongitude}
                     placeholder="80.5600"
                     keyboardType="numeric"
-                    placeholderTextColor="#A8A29E"
+                    placeholderTextColor="#9C8D7E"
                   />
                 </View>
               </View>
 
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: "row", gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.formInputLabel}>District</Text>
                   <TextInput
@@ -623,20 +625,10 @@ export default function SellerProfileScreen() {
                     value={district}
                     onChangeText={setDistrict}
                     placeholder="Guntur"
-                    placeholderTextColor="#A8A29E"
+                    placeholderTextColor={theme.colors.inkLight}
                   />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.formInputLabel}>State</Text>
-                  <TextInput
-                    style={styles.formInput}
-                    value={stateName}
-                    onChangeText={setStateName}
-                    placeholder="Andhra Pradesh"
-                    placeholderTextColor="#A8A29E"
-                  />
-                </View>
-                <View style={{ flex: 0.8 }}>
+                <View style={{ flex: 0.9 }}>
                   <Text style={styles.formInputLabel}>Pincode</Text>
                   <TextInput
                     style={styles.formInput}
@@ -644,10 +636,19 @@ export default function SellerProfileScreen() {
                     onChangeText={setPincode}
                     placeholder="522237"
                     keyboardType="numeric"
-                    placeholderTextColor="#A8A29E"
+                    placeholderTextColor={theme.colors.inkLight}
                   />
                 </View>
               </View>
+
+              <Text style={styles.formInputLabel}>State</Text>
+              <TextInput
+                style={styles.formInput}
+                value={stateName}
+                onChangeText={setStateName}
+                placeholder="Andhra Pradesh"
+                placeholderTextColor={theme.colors.inkLight}
+              />
 
               <Pressable
                 style={[styles.saveFormBtn, savingLocation ? { opacity: 0.6 } : null]}
@@ -667,10 +668,10 @@ export default function SellerProfileScreen() {
             onPress={() => router.push("/craft-map" as any)}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Ionicons name="map" size={17} color="#A6533B" />
+              <Ionicons name="map" size={17} color="#9F3C16" />
               <Text style={styles.openMapStripText}>Browse Heritage Craft Map & Clusters</Text>
             </View>
-            <Ionicons name="chevron-forward" size={15} color="#A6533B" />
+            <Ionicons name="chevron-forward" size={15} color="#9F3C16" />
           </Pressable>
         </View>
 
@@ -686,8 +687,8 @@ export default function SellerProfileScreen() {
             <Switch
               value={orderAlerts}
               onValueChange={setOrderAlerts}
-              trackColor={{ false: "#E7E5E4", true: "#FCA5A5" }}
-              thumbColor={orderAlerts ? theme.accent : "#F5F5F4"}
+              trackColor={{ false: "#E8DDD2", true: "#DEC0B7" }}
+              thumbColor={orderAlerts ? theme.accent : "#F6F0E8"}
             />
           </View>
 
@@ -701,8 +702,8 @@ export default function SellerProfileScreen() {
             <Switch
               value={inquiryAlerts}
               onValueChange={setInquiryAlerts}
-              trackColor={{ false: "#E7E5E4", true: "#FCA5A5" }}
-              thumbColor={inquiryAlerts ? theme.accent : "#F5F5F4"}
+              trackColor={{ false: "#E8DDD2", true: "#DEC0B7" }}
+              thumbColor={inquiryAlerts ? theme.accent : "#F6F0E8"}
             />
           </View>
 
@@ -710,7 +711,7 @@ export default function SellerProfileScreen() {
 
           {/* Language Selector */}
           <View style={styles.menuRow}>
-            <View style={[styles.menuIconCircle, { backgroundColor: "#F5EFEB" }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: "#FBF0EA" }]}>
               <Ionicons name="language-outline" size={20} color={theme.accent} />
             </View>
             <View style={styles.menuTextCol}>
@@ -747,13 +748,14 @@ export default function SellerProfileScreen() {
             style={styles.signOutBtn}
             onPress={handleSignOut}
           >
-            <Ionicons name="log-out-outline" size={18} color="#E11D48" style={{ marginRight: 8 }} />
+            <Ionicons name="log-out-outline" size={18} color="#C62828" style={{ marginRight: 8 }} />
             <Text style={styles.signOutBtnText}>Sign Out of Artisan Studio</Text>
           </Pressable>
         </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* ── Beautiful Sign-Out Confirmation Modal ── */}
       <Modal
@@ -770,7 +772,7 @@ export default function SellerProfileScreen() {
           <Pressable style={styles.signOutModal} onPress={() => {}}>
             {/* Icon */}
             <View style={styles.signOutIconCircle}>
-              <Ionicons name="log-out-outline" size={32} color="#E11D48" />
+              <Ionicons name="log-out-outline" size={32} color="#C62828" />
             </View>
 
             {/* Title & Body */}
@@ -817,37 +819,37 @@ export default function SellerProfileScreen() {
             <Text style={styles.photoSheetSubtitle}>Personalize your studio avatar for buyers & craft map</Text>
 
             <Pressable style={styles.photoOptionBtn} onPress={handleTakePhoto}>
-              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#EFF6FF" }]}>
-                <Ionicons name="camera" size={20} color="#2563EB" />
+              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#FBF0EA" }]}>
+                <Ionicons name="camera" size={20} color="#9F3C16" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.photoOptionTitle}>Take Studio Photo</Text>
                 <Text style={styles.photoOptionDesc}>Capture workspace or craft with camera</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+              <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
             </Pressable>
 
             <Pressable style={styles.photoOptionBtn} onPress={handlePickFromGallery}>
-              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#F0FDF4" }]}>
-                <Ionicons name="images" size={20} color="#16A34A" />
+              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#ECFDF5" }]}>
+                <Ionicons name="images" size={20} color="#15803D" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.photoOptionTitle}>Choose from Gallery</Text>
                 <Text style={styles.photoOptionDesc}>Select from device photos</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+              <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
             </Pressable>
 
             {sellerPhoto && (
               <Pressable style={styles.photoOptionBtn} onPress={handleRemovePhoto}>
-                <View style={[styles.photoOptionIconCircle, { backgroundColor: "#FEF2F2" }]}>
-                  <Ionicons name="trash-outline" size={20} color="#DC2626" />
+                <View style={[styles.photoOptionIconCircle, { backgroundColor: "#FDECEB" }]}>
+                  <Ionicons name="trash-outline" size={20} color="#C62828" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.photoOptionTitle, { color: "#DC2626" }]}>Remove Photo</Text>
+                  <Text style={[styles.photoOptionTitle, { color: "#C62828" }]}>Remove Photo</Text>
                   <Text style={styles.photoOptionDesc}>Reset to default artisan studio icon</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+                <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
               </Pressable>
             )}
 
@@ -869,7 +871,7 @@ export default function SellerProfileScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FAF9F6"
+    backgroundColor: "#FCF9F8"
   },
   topBar: {
     flexDirection: "row",
@@ -877,9 +879,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#EAE7E1"
+    borderBottomColor: "#F2EAE1"
   },
   backBtn: {
     padding: 6
@@ -895,16 +897,16 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: 80
+    paddingBottom: 112
   },
   studioCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     marginBottom: 16,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 5,
@@ -925,7 +927,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#F5EBE1",
+    backgroundColor: "#F6F0E8",
     borderWidth: 2,
     borderColor: theme.accent
   },
@@ -933,9 +935,9 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#F5EBE1",
+    backgroundColor: "#F6F0E8",
     borderWidth: 2,
-    borderColor: "#E8DDD5",
+    borderColor: "#E8DDD2",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -952,7 +954,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#FFFFFF",
     elevation: 3,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.15,
     shadowRadius: 3
   },
@@ -964,14 +966,14 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === "ios" ? 36 : 24,
     width: "100%",
     elevation: 8,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.15,
     shadowRadius: 10
   },
   photoSheetHandle: {
     width: 40,
     height: 4,
-    backgroundColor: "#D6D3D1",
+    backgroundColor: "#D6C8B8",
     borderRadius: 2,
     alignSelf: "center",
     marginBottom: 14
@@ -984,7 +986,7 @@ const styles = StyleSheet.create({
   },
   photoSheetSubtitle: {
     fontSize: 13,
-    color: "#78716C",
+    color: "#6E5D52",
     textAlign: "center",
     marginBottom: 16,
     marginTop: 2
@@ -995,7 +997,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     marginBottom: 8
   },
   photoOptionIconCircle: {
@@ -1013,24 +1015,23 @@ const styles = StyleSheet.create({
   },
   photoOptionDesc: {
     fontSize: 12,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 1
   },
   cancelPhotoBtn: {
     marginTop: 8,
     paddingVertical: 13,
     borderRadius: 12,
-    backgroundColor: "#F5F5F4",
+    backgroundColor: "#F6F0E8",
     alignItems: "center"
   },
   cancelPhotoBtnText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#44403C"
+    color: "#4A3C32"
   },
   studioDetailsCol: {
-    flex: 1,
-    marginLeft: 14
+    flex: 1
   },
   badgeRow: {
     flexDirection: "row",
@@ -1039,15 +1040,15 @@ const styles = StyleSheet.create({
   studioRoleBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: "#ECFDF5",
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 999,
     borderWidth: 0.5,
-    borderColor: "#BBF7D0"
+    borderColor: "#A7F3D0"
   },
   studioRoleBadgeText: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "800",
     color: "#15803D",
     letterSpacing: 0.5
@@ -1060,13 +1061,13 @@ const styles = StyleSheet.create({
   },
   studioCraftText: {
     fontSize: 12,
-    color: "#57534E",
+    color: "#5C4B40",
     fontWeight: "600",
     marginBottom: 1
   },
   studioLocText: {
     fontSize: 11,
-    color: "#78716C"
+    color: "#6E5D52"
   },
   editStudioBtn: {
     flexDirection: "row",
@@ -1074,10 +1075,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 14,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E8DDD5",
-    backgroundColor: "#FAF9F6",
+    borderColor: "#E8DDD2",
+    backgroundColor: "#FCF9F8",
     gap: 6
   },
   editStudioBtnText: {
@@ -1087,29 +1088,29 @@ const styles = StyleSheet.create({
   },
   editFormBox: {
     marginTop: 14,
-    backgroundColor: "#FAF9F6",
-    borderRadius: 10,
+    backgroundColor: "#FCF9F8",
+    borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E8DDD5"
+    borderColor: "#E8DDD2"
   },
   detectGpsBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#FFF6E5",
     borderWidth: 1,
-    borderColor: "#FCD34D",
+    borderColor: "#F5D89B",
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 10
   },
   detectGpsBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#92400E"
+    color: "#835500"
   },
   openMapStrip: {
     flexDirection: "row",
@@ -1126,20 +1127,20 @@ const styles = StyleSheet.create({
   openMapStripText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#A6533B"
+    color: "#9F3C16"
   },
   formInputLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#57534E",
+    color: "#5C4B40",
     marginBottom: 4,
     marginTop: 8
   },
   formInput: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 6,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E7E5E4",
+    borderColor: "#E8DDD2",
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 12.5,
@@ -1147,8 +1148,8 @@ const styles = StyleSheet.create({
   },
   saveFormBtn: {
     backgroundColor: theme.accent,
-    borderRadius: 8,
-    paddingVertical: 10,
+    borderRadius: 12,
+    paddingVertical: 12,
     alignItems: "center",
     marginTop: 12
   },
@@ -1159,17 +1160,17 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     marginBottom: 16
   },
   sectionHeaderTitle: {
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 1,
-    color: "#78716C",
+    color: "#6E5D52",
     marginBottom: 12
   },
   menuRow: {
@@ -1196,12 +1197,12 @@ const styles = StyleSheet.create({
   },
   menuSub: {
     fontSize: 11,
-    color: "#78716C",
+    color: "#6E5D52",
     lineHeight: 15
   },
   menuDivider: {
     height: 1,
-    backgroundColor: "#F5F5F4",
+    backgroundColor: "#F6F0E8",
     marginVertical: 4
   },
   editTextBtn: {
@@ -1224,7 +1225,7 @@ const styles = StyleSheet.create({
   },
   switchSub: {
     fontSize: 11,
-    color: "#78716C"
+    color: "#6E5D52"
   },
   langPillContainer: {
     flexDirection: "row",
@@ -1233,9 +1234,9 @@ const styles = StyleSheet.create({
     marginTop: 8
   },
   langChip: {
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     borderWidth: 1,
-    borderColor: "#E7E5E4",
+    borderColor: "#E8DDD2",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14
@@ -1247,7 +1248,7 @@ const styles = StyleSheet.create({
   langChipText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#57534E"
+    color: "#5C4B40"
   },
   langChipTextActive: {
     color: "#FFFFFF"
@@ -1260,16 +1261,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF1F2",
-    borderRadius: 12,
+    backgroundColor: "#FDECEB",
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#FECDD3",
+    borderColor: "#F5C2C0",
     paddingVertical: 13
   },
   signOutBtnText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#E11D48"
+    color: "#C62828"
   },
   // ── Sign-Out Modal ────────────────────────────────────────────
   modalOverlay: {
@@ -1285,7 +1286,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 28,
     alignItems: "center",
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.12,
     shadowRadius: 20,
@@ -1295,12 +1296,12 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FFF1F2",
+    backgroundColor: "#FDECEB",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
     borderWidth: 1.5,
-    borderColor: "#FECDD3"
+    borderColor: "#F5C2C0"
   },
   signOutModalTitle: {
     fontSize: 20,
@@ -1311,7 +1312,7 @@ const styles = StyleSheet.create({
   },
   signOutModalBody: {
     fontSize: 13.5,
-    color: "#78716C",
+    color: "#6E5D52",
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 28,
@@ -1326,21 +1327,21 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: "#F5F0EC",
+    backgroundColor: "#F6F0E8",
     alignItems: "center",
     justifyContent: "center"
   },
   signOutCancelText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#57534E"
+    color: "#5C4B40"
   },
   signOutConfirmBtn: {
     flex: 1,
     flexDirection: "row",
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: "#E11D48",
+    backgroundColor: "#C62828",
     alignItems: "center",
     justifyContent: "center"
   },

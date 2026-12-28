@@ -298,31 +298,32 @@ export default function SellerProducts() {
                     onPress={() => handleOpenPricing(item)}
                     accessibilityRole="button"
                   >
-                    <Ionicons name="sparkles" size={13} color="#A6533B" style={{ marginRight: 4 }} />
+                    <Ionicons name="sparkles" size={13} color={theme.colors.primary} style={{ marginRight: 4 }} />
                     <Text style={styles.actionBtnPricingText}>Smart Pricing</Text>
                   </Pressable>
 
                   <Pressable
-                    style={styles.actionBtnDelete}
+                    style={({ pressed }) => [styles.actionBtnDelete, pressed && { opacity: 0.75 }]}
                     onPress={() => handleDeleteProduct(item.id, item.title)}
                     accessibilityRole="button"
+                    accessibilityLabel={`Delete ${item.title}`}
                   >
-                    <Ionicons name="trash-outline" size={15} color="#C62828" />
+                    <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
                   </Pressable>
                 </View>
 
                 {/* Subtle Smart Pricing Auto-Tuning Switch */}
                 <View style={styles.smartPricingToggleRow}>
                   <View style={styles.toggleTextContainer}>
-                    <Ionicons name="flash-outline" size={12} color="#8A726A" style={{ marginRight: 4 }} />
+                    <Ionicons name="flash-outline" size={13} color={theme.colors.inkMuted} style={{ marginRight: 5 }} />
                     <Text style={styles.toggleLabel}>Auto-tune fair price</Text>
                   </View>
                   <Switch
                     value={isAutoPricing}
                     onValueChange={() => handleToggleSmartPricing(item.id)}
-                    trackColor={{ false: "#E8E2D9", true: "#DEC0B7" }}
-                    thumbColor={isAutoPricing ? "#A6533B" : "#FFFFFF"}
-                    style={{ transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] }}
+                    trackColor={{ false: theme.colors.border, true: theme.colors.primaryMuted }}
+                    thumbColor={isAutoPricing ? theme.colors.primary : "#FFFFFF"}
+                    style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
                   />
                 </View>
               </View>
@@ -372,13 +373,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: theme.radius.full
+    paddingHorizontal: 14,
+    minHeight: 36,
+    borderRadius: theme.radius.full,
+    ...theme.shadows.xs
   },
   addBtnText: {
     color: "#FFFFFF",
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: "700",
     marginLeft: 2
   },
@@ -388,34 +390,35 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.xs
   },
   filterBar: {
-    paddingVertical: theme.spacing.xs,
+    paddingVertical: theme.spacing.xs + 2,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderLight
   },
   listContent: {
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,
-    paddingBottom: 90
+    paddingBottom: 20
   },
   loadingBox: {
     padding: theme.spacing.lg
   },
   itemCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E8E2D9",
-    marginBottom: 12
+    borderColor: theme.colors.borderLight,
+    marginBottom: 12,
+    ...theme.shadows.sm
   },
   itemTopRow: {
     flexDirection: "row"
   },
   thumbnail: {
-    width: 72,
-    height: 72,
-    borderRadius: 12,
-    backgroundColor: "#F5EFEB"
+    width: 76,
+    height: 76,
+    borderRadius: 14,
+    backgroundColor: theme.colors.cream
   },
   itemMeta: {
     flex: 1,
@@ -425,102 +428,110 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 6,
     marginBottom: 4
   },
   categoryText: {
-    fontSize: 10,
+    flex: 1,
+    marginRight: 6,
+    fontSize: 10.5,
     fontWeight: "800",
-    color: "#8A726A",
+    color: theme.colors.inkMuted,
     textTransform: "uppercase",
     letterSpacing: 0.5
   },
   itemTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#1C1C1C",
-    lineHeight: 18
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: theme.colors.ink,
+    lineHeight: 19
   },
   itemPriceRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 6,
     marginTop: 6
   },
   itemPrice: {
-    fontSize: 15,
-    fontWeight: "900",
-    color: "#A6533B"
+    fontSize: 15.5,
+    fontWeight: "800",
+    color: theme.colors.primary,
+    fontVariant: ["tabular-nums"]
   },
   stockBadge: {
-    backgroundColor: "#FAF7F2",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
+    backgroundColor: theme.colors.cream,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: theme.radius.full,
     borderWidth: 1,
-    borderColor: "#E8E2D9"
+    borderColor: theme.colors.borderLight
   },
   stockBadgeText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
-    color: "#6B5B51"
+    color: theme.colors.inkMuted
   },
   itemActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginTop: 10,
-    paddingTop: 10,
+    marginTop: 12,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F5EFEB"
+    borderTopColor: theme.colors.borderLight
   },
   actionBtnEdit: {
     flex: 1,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FAF7F2",
-    paddingVertical: 7,
-    borderRadius: 10,
+    backgroundColor: theme.colors.cream,
+    paddingVertical: 8,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E8E2D9"
+    borderColor: theme.colors.border
   },
   actionBtnEditText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: "700",
-    color: "#1C1C1C"
+    color: theme.colors.ink
   },
   actionBtnPricing: {
-    flex: 1.3,
+    flex: 1.35,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FBF3F0",
-    paddingVertical: 7,
-    borderRadius: 10,
+    backgroundColor: theme.colors.primaryLight,
+    paddingVertical: 8,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: theme.colors.primaryMuted
   },
   actionBtnPricingText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: "700",
-    color: "#A6533B"
+    color: theme.colors.primary
   },
   actionBtnDelete: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: "#FFEBEE"
+    borderRadius: 12,
+    backgroundColor: theme.colors.dangerLight
   },
   smartPricingToggleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#FAF7F2",
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: 8,
+    backgroundColor: theme.colors.cream,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
     marginTop: 8
   },
   toggleTextContainer: {
@@ -528,8 +539,8 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   toggleLabel: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "600",
-    color: "#6B5B51"
+    color: theme.colors.inkMuted
   }
 });

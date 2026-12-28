@@ -15,7 +15,7 @@ import {
   Header,
   Card,
   EmptyState,
-  SecondaryButton
+  ErrorState
 } from "../src/components";
 import {
   NotificationItem,
@@ -29,18 +29,20 @@ import { getSession } from "../src/storage";
 export default function NotificationsScreen() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"ALL" | "UNREAD">("ALL");
   const [role, setRole] = useState<"seller" | "buyer">("seller");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const session = await getSession();
       const isSeller = session.domain === "STUDIO" || session.user?.role === "ARTISAN";
       setRole(isSeller ? "seller" : "buyer");
       await fetchNotifications(session.domain || undefined);
     } catch {
-      // Non-fatal
+      setLoadError("Could not refresh notifications right now.");
     } finally {
       setLoading(false);
     }
@@ -84,10 +86,10 @@ export default function NotificationsScreen() {
   const getIconMeta = (type: string = "") => {
     const t = type.toUpperCase();
     if (t.includes("ORDER")) {
-      return { icon: "cube-outline" as const, color: theme.colors.primary, bg: theme.colors.primaryLight + "25" };
+      return { icon: "cube-outline" as const, color: theme.colors.primary, bg: theme.colors.primaryLight };
     }
     if (t.includes("ENQUIRY_REPLY")) {
-      return { icon: "sparkles" as const, color: theme.colors.accent, bg: theme.colors.accentLight };
+      return { icon: "sparkles" as const, color: theme.colors.accentDark, bg: theme.colors.accentLight };
     }
     if (t.includes("ENQUIRY")) {
       return { icon: "chatbubble-ellipses-outline" as const, color: theme.colors.info, bg: theme.colors.infoLight };
@@ -98,7 +100,7 @@ export default function NotificationsScreen() {
     if (t.includes("PAYMENT")) {
       return { icon: "card-outline" as const, color: theme.colors.success, bg: theme.colors.successLight };
     }
-    return { icon: "notifications-outline" as const, color: theme.colors.inkMuted, bg: theme.colors.surfaceVariant };
+    return { icon: "notifications-outline" as const, color: theme.colors.inkMuted, bg: theme.colors.surfaceMuted };
   };
 
   const filtered = notifications.filter((n) => {
@@ -109,7 +111,7 @@ export default function NotificationsScreen() {
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <Screen scrollable={false} safeArea={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
         title="Notification Center"
         subtitle={unreadCount > 0 ? `${unreadCount} unread alert${unreadCount > 1 ? "s" : ""}` : "All alerts caught up"}
@@ -121,7 +123,7 @@ export default function NotificationsScreen() {
         rightAction={
           unreadCount > 0 ? (
             <Pressable
-              style={styles.markAllBtn}
+              style={({ pressed }) => [styles.markAllBtn, pressed && { opacity: 0.75 }]}
               onPress={() => markAllAsRead()}
               hitSlop={8}
             >
@@ -134,7 +136,11 @@ export default function NotificationsScreen() {
       {/* Filter Tabs */}
       <View style={styles.filterRow}>
         <Pressable
-          style={[styles.tabChip, filter === "ALL" && styles.tabChipActive]}
+          style={({ pressed }) => [
+            styles.tabChip,
+            filter === "ALL" && styles.tabChipActive,
+            pressed && { opacity: 0.85 }
+          ]}
           onPress={() => setFilter("ALL")}
         >
           <Text style={[styles.tabText, filter === "ALL" && styles.tabTextActive]}>
@@ -142,7 +148,11 @@ export default function NotificationsScreen() {
           </Text>
         </Pressable>
         <Pressable
-          style={[styles.tabChip, filter === "UNREAD" && styles.tabChipActive]}
+          style={({ pressed }) => [
+            styles.tabChip,
+            filter === "UNREAD" && styles.tabChipActive,
+            pressed && { opacity: 0.85 }
+          ]}
           onPress={() => setFilter("UNREAD")}
         >
           <Text style={[styles.tabText, filter === "UNREAD" && styles.tabTextActive]}>
@@ -151,14 +161,25 @@ export default function NotificationsScreen() {
         </Pressable>
       </View>
 
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.listContent}
-        refreshing={loading}
-        onRefresh={load}
-        ListEmptyComponent={
-          !loading ? (
+      {loading && notifications.length === 0 ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={styles.loadingText}>Loading notifications…</Text>
+        </View>
+      ) : loadError && notifications.length === 0 ? (
+        <ErrorState
+          message={loadError}
+          onRetry={load}
+        />
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.listContent}
+          refreshing={loading}
+          onRefresh={load}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
             <EmptyState
               icon="notifications-off-outline"
               title="No Notifications"
@@ -168,52 +189,50 @@ export default function NotificationsScreen() {
                   : "Order updates, buyer questions, and pricing recommendations will appear here."
               }
             />
-          ) : null
-        }
-        renderItem={({ item }) => {
-          const meta = getIconMeta(item.type);
-          const isUnread = !item.is_read;
+          }
+          renderItem={({ item }) => {
+            const meta = getIconMeta(item.type);
+            const isUnread = !item.is_read;
 
-          return (
-            <Card
-              style={[styles.card, isUnread && styles.unreadCard]}
-            >
-              <Pressable
-                style={styles.cardPressable}
+            return (
+              <Card
                 onPress={() => handleNotificationPress(item)}
+                style={[styles.card, isUnread && styles.unreadCard]}
               >
-                <View style={[styles.iconCircle, { backgroundColor: meta.bg }]}>
-                  <Ionicons name={meta.icon} size={20} color={meta.color} />
-                </View>
-
-                <View style={styles.contentCol}>
-                  <View style={styles.headRow}>
-                    <Text style={[styles.title, isUnread && styles.unreadTitle]} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    {isUnread && <View style={styles.unreadDot} />}
+                <View style={styles.cardRow}>
+                  <View style={[styles.iconCircle, { backgroundColor: meta.bg }]}>
+                    <Ionicons name={meta.icon} size={20} color={meta.color} />
                   </View>
 
-                  <Text style={styles.message} numberOfLines={3}>
-                    {item.message}
-                  </Text>
+                  <View style={styles.contentCol}>
+                    <View style={styles.headRow}>
+                      <Text style={[styles.title, isUnread && styles.unreadTitle]} numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      {isUnread && <View style={styles.unreadDot} />}
+                    </View>
 
-                  <Text style={styles.timeText}>
-                    {item.created_at
-                      ? new Date(item.created_at).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit"
-                        })
-                      : "Recent alert"}
-                  </Text>
+                    <Text style={styles.message} numberOfLines={3}>
+                      {item.message}
+                    </Text>
+
+                    <Text style={styles.timeText}>
+                      {item.created_at
+                        ? new Date(item.created_at).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit"
+                          })
+                        : "Recent alert"}
+                    </Text>
+                  </View>
                 </View>
-              </Pressable>
-            </Card>
-          );
-        }}
-      />
+              </Card>
+            );
+          }}
+        />
+      )}
     </Screen>
   );
 }
@@ -222,21 +241,29 @@ const styles = StyleSheet.create({
   filterRow: {
     flexDirection: "row",
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm + 2,
     gap: 8,
-    backgroundColor: theme.colors.background
+    backgroundColor: theme.colors.background,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight
   },
   tabChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: "center",
     borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surfaceVariant
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight
   },
   tabChipActive: {
-    backgroundColor: theme.colors.primary
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+    ...theme.shadows.xs
   },
   tabText: {
-    ...theme.typography.caption,
+    fontSize: 12.5,
     color: theme.colors.inkMuted,
     fontWeight: "600"
   },
@@ -245,37 +272,50 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   markAllBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surfaceVariant
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.primaryLight
   },
   markAllText: {
-    ...theme.typography.caption,
+    fontSize: 11.5,
     color: theme.colors.primary,
     fontWeight: "700"
   },
+  centerState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: theme.colors.inkMuted
+  },
   listContent: {
     padding: theme.spacing.lg,
-    paddingBottom: 40
+    paddingBottom: 32,
+    flexGrow: 1
   },
   card: {
-    marginBottom: theme.spacing.sm,
+    marginBottom: theme.spacing.sm + 2,
     padding: theme.spacing.md
   },
   unreadCard: {
     borderLeftWidth: 4,
     borderLeftColor: theme.colors.primary,
-    backgroundColor: "#FFFFFF"
+    backgroundColor: theme.colors.surface
   },
-  cardPressable: {
+  cardRow: {
     flexDirection: "row",
     gap: 12
   },
   iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -286,10 +326,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 2
+    marginBottom: 3
   },
   title: {
-    ...theme.typography.subtitle,
+    fontSize: 14.5,
+    fontWeight: "700",
     color: theme.colors.ink,
     flex: 1
   },
@@ -302,17 +343,17 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: theme.colors.primary,
-    marginLeft: 6
+    marginLeft: 8
   },
   message: {
-    ...theme.typography.bodySmall,
-    color: theme.colors.inkLight,
-    lineHeight: 18,
+    fontSize: 13,
+    color: theme.colors.inkMuted,
+    lineHeight: 19,
     marginBottom: 6
   },
   timeText: {
-    ...theme.typography.caption,
-    color: theme.colors.inkMuted,
-    fontSize: 10
+    fontSize: 11,
+    fontWeight: "600",
+    color: theme.colors.inkLight
   }
 });

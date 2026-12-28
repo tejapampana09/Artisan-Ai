@@ -94,7 +94,7 @@ export default function SellerChannelsScreen() {
   };
 
   return (
-    <Screen safeArea={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
         title="Sales Channels"
         subtitle="ONDC Foundation & Open Networks"
@@ -109,118 +109,140 @@ export default function SellerChannelsScreen() {
         }}
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* ONDC Foundation Truth Card */}
-        <Card style={styles.ondcCard}>
-          <View style={styles.ondcHead}>
-            <View style={styles.ondcIcon}>
-              <Ionicons name="globe-outline" size={24} color="#FFFFFF" />
+      {loading && !ondc && products.length === 0 ? (
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={styles.loadingText}>Checking network status…</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {/* ONDC Foundation Truth Card */}
+          <Card style={styles.ondcCard}>
+            <View style={styles.ondcHead}>
+              <View style={styles.ondcIcon}>
+                <Ionicons name="globe-outline" size={24} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.ondcTitle}>ONDC Seller-Side Foundation</Text>
+                <Text style={styles.ondcSub}>Beckn Protocol & Open Network Discovery</Text>
+              </View>
+              <StatusBadge status={ondcStatus} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.ondcTitle}>ONDC Seller-Side Foundation</Text>
-              <Text style={styles.ondcSub}>Beckn Protocol & Open Network Discovery</Text>
-            </View>
-            <StatusBadge status={ondcStatus} />
-          </View>
 
-          <Text style={styles.ondcStatement}>
-            This screen reports the current ONDC connection honestly. Only approved, published
-            crafts can be considered for discovery, and availability to buyer apps depends on the
-            verification status shown above.
-          </Text>
+            <Text style={styles.ondcStatement}>
+              This screen reports the current ONDC connection honestly. Only approved, published
+              crafts can be considered for discovery, and availability to buyer apps depends on the
+              verification status shown above.
+            </Text>
 
-          <View style={styles.truthBox}>
-            <View style={styles.truthRow}>
-              <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} />
-              <Text style={styles.truthText}>
-                Protocol: <Text style={{ fontWeight: "700" }}>{ondc?.schema_version || "Beckn v1.2.0"}</Text>
-              </Text>
+            <View style={styles.truthBox}>
+              <View style={styles.truthRow}>
+                <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} />
+                <Text style={styles.truthText}>
+                  Protocol: <Text style={styles.truthBold}>{ondc?.schema_version || "Beckn v1.2.0"}</Text>
+                </Text>
+              </View>
+              <View style={styles.truthRow}>
+                <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} />
+                <Text style={styles.truthText}>
+                  Network verification: <Text style={styles.truthBold}>{ondcStatus}</Text>
+                </Text>
+              </View>
+              <View style={styles.truthRow}>
+                <Ionicons name="shield-checkmark" size={16} color={theme.colors.primary} />
+                <Text style={styles.truthText}>
+                  Published catalog:{" "}
+                  <Text style={[styles.truthBold, { color: theme.colors.success }]}>
+                    {publishedProducts.length} eligible to check
+                  </Text>
+                </Text>
+              </View>
             </View>
-            <View style={styles.truthRow}>
-              <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} />
-              <Text style={styles.truthText}>
-                Network verification: <Text style={{ fontWeight: "700" }}>{ondcStatus}</Text>
-              </Text>
-            </View>
-            <View style={styles.truthRow}>
-              <Ionicons name="shield-checkmark" size={16} color={theme.colors.primary} />
-              <Text style={styles.truthText}>
-                Published catalog: <Text style={{ fontWeight: "700", color: theme.colors.success }}>{publishedProducts.length} eligible to check</Text>
-              </Text>
-            </View>
-          </View>
-        </Card>
+          </Card>
 
-        {/* Channels List */}
-        <SectionHeader
-          title="Active Channels"
-          subtitle="Current availability and verified channel eligibility"
-        />
+          {/* Channels List */}
+          <SectionHeader
+            title="Active Channels"
+            subtitle="Current availability and verified channel eligibility"
+          />
 
-        <Card style={styles.channelItem}>
-          <View style={styles.channelRow}>
-            <View style={styles.channelAvatar}>
-              <Ionicons name="storefront" size={20} color={theme.colors.primary} />
+          <Card style={styles.channelItem}>
+            <View style={styles.channelRow}>
+              <View style={styles.channelAvatar}>
+                <Ionicons name="storefront" size={20} color={theme.colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.channelTitle}>Artisan Direct Marketplace</Text>
+                <Text style={styles.channelMeta}>Primary direct-to-consumer store</Text>
+              </View>
+              <StatusBadge status="ACTIVE" />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.channelTitle}>Artisan Direct Marketplace</Text>
-              <Text style={styles.channelMeta}>Primary direct-to-consumer store</Text>
-            </View>
-            <StatusBadge status="ACTIVE" />
-          </View>
-          <Text style={styles.channelDesc}>
-            Your primary high-resolution storefront with craft passports, artisan story, and live price transparency.
-          </Text>
-        </Card>
+            <Text style={styles.channelDesc}>
+              Your primary high-resolution storefront with craft passports, artisan story, and live price transparency.
+            </Text>
+          </Card>
 
-        <Card style={styles.channelItem}>
-          <View style={styles.channelRow}>
-            <View style={[styles.channelAvatar, { backgroundColor: theme.colors.accentLight + "20" }]}>
-              <Ionicons name="git-network-outline" size={20} color={theme.colors.accent} />
+          <Card style={styles.channelItem}>
+            <View style={styles.channelRow}>
+              <View style={[styles.channelAvatar, { backgroundColor: theme.colors.accentLight }]}>
+                <Ionicons name="git-network-outline" size={20} color={theme.colors.accentDark} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.channelTitle}>ONDC Open Commerce Network</Text>
+                <Text style={styles.channelMeta}>Connection status: {ondcStatus}</Text>
+              </View>
+              <StatusBadge status={ondcStatus} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.channelTitle}>ONDC Open Commerce Network</Text>
-              <Text style={styles.channelMeta}>Connection status: {ondcStatus}</Text>
+            <Text style={styles.channelDesc}>
+              Checks whether your approved catalog meets ONDC discovery requirements. It does not claim live buyer-app reachability until verification succeeds.
+            </Text>
+            <View style={{ marginTop: 12 }}>
+              <SecondaryButton
+                title={publishing ? "Checking eligibility…" : "Check ONDC eligibility"}
+                icon="radio-outline"
+                onPress={() => handlePublishAll("ONDC")}
+                disabled={!!publishing}
+              />
             </View>
-            <StatusBadge status={ondcStatus} />
-          </View>
-          <Text style={styles.channelDesc}>
-            Checks whether your approved catalog meets ONDC discovery requirements. It does not claim live buyer-app reachability until verification succeeds.
-          </Text>
-          <View style={{ marginTop: 12 }}>
-            <SecondaryButton
-              title={publishing ? "Checking eligibility..." : "Check ONDC eligibility"}
-              icon="radio-outline"
-              onPress={() => handlePublishAll("ONDC")}
-              disabled={!!publishing}
-            />
-          </View>
-        </Card>
+          </Card>
 
-        <Card style={styles.channelItem}>
-          <View style={styles.channelRow}>
-            <View style={[styles.channelAvatar, { backgroundColor: theme.colors.warningLight + "20" }]}>
-              <Ionicons name="airplane-outline" size={20} color={theme.colors.warning} />
+          <Card style={styles.channelItem}>
+            <View style={styles.channelRow}>
+              <View style={[styles.channelAvatar, { backgroundColor: theme.colors.warningLight }]}>
+                <Ionicons name="airplane-outline" size={20} color={theme.colors.warning} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.channelTitle}>Global Craft Heritage Exchange</Text>
+                <Text style={styles.channelMeta}>Sandbox demonstration channel</Text>
+              </View>
+              <StatusBadge status="SANDBOX" />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.channelTitle}>Global Craft Heritage Exchange</Text>
-              <Text style={styles.channelMeta}>Sandbox demonstration channel</Text>
-            </View>
-            <StatusBadge status="SANDBOX" />
-          </View>
-          <Text style={styles.channelDesc}>
-            A simulated export adapter for demonstrations; it does not create a live international listing or customs paperwork.
-          </Text>
-        </Card>
-      </ScrollView>
+            <Text style={styles.channelDesc}>
+              A simulated export adapter for demonstrations; it does not create a live international listing or customs paperwork.
+            </Text>
+          </Card>
+        </ScrollView>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  loadingState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: theme.colors.inkMuted
+  },
   content: {
     padding: theme.spacing.lg,
-    paddingBottom: 40
+    paddingBottom: 32
   },
   ondcCard: {
     backgroundColor: theme.colors.surface,
@@ -252,16 +274,18 @@ const styles = StyleSheet.create({
     color: theme.colors.inkMuted
   },
   ondcStatement: {
-    ...theme.typography.body,
-    color: theme.colors.inkLight,
+    fontSize: 13.5,
+    color: theme.colors.inkMuted,
     lineHeight: 20,
     marginBottom: theme.spacing.md
   },
   truthBox: {
-    backgroundColor: theme.colors.surfaceVariant,
+    backgroundColor: theme.colors.cream,
     padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    gap: 8
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    gap: 9
   },
   truthRow: {
     flexDirection: "row",
@@ -269,9 +293,13 @@ const styles = StyleSheet.create({
     gap: 8
   },
   truthText: {
-    ...theme.typography.bodySmall,
-    color: theme.colors.inkLight,
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
     flex: 1
+  },
+  truthBold: {
+    fontWeight: "700",
+    color: theme.colors.ink
   },
   channelItem: {
     marginBottom: theme.spacing.md
@@ -283,10 +311,10 @@ const styles = StyleSheet.create({
     marginBottom: 8
   },
   channelAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.colors.primaryLight + "20",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primaryLight,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -299,8 +327,8 @@ const styles = StyleSheet.create({
     color: theme.colors.inkMuted
   },
   channelDesc: {
-    ...theme.typography.bodySmall,
-    color: theme.colors.inkLight,
-    lineHeight: 18
+    fontSize: 13,
+    color: theme.colors.inkMuted,
+    lineHeight: 19
   }
 });

@@ -51,9 +51,12 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 36,
     backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.primaryMuted,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: theme.spacing.md
+    marginBottom: theme.spacing.md,
+    ...theme.shadows.sm
   },
   title: {
     fontSize: theme.typography.sizes.lg,

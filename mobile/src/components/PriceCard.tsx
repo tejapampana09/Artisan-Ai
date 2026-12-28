@@ -158,8 +158,8 @@ export const PriceCard: React.FC<PriceCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.lg,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.xl,
     padding: theme.spacing.lg,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
@@ -173,39 +173,44 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     backgroundColor: theme.colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radius.full,
     gap: 4
   },
   badgeText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.5
+    color: theme.colors.white,
+    fontSize: 10.5,
+    fontWeight: theme.typography.weights.extrabold,
+    letterSpacing: 0.4
   },
   subtext: {
     fontSize: theme.typography.sizes.xs,
     color: theme.colors.inkMuted,
-    marginTop: 4
+    marginTop: 6
   },
   priceRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: theme.colors.surfaceMuted,
-    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.cream,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    borderRadius: 16,
     padding: theme.spacing.md,
-    marginBottom: theme.spacing.md
+    marginBottom: theme.spacing.md,
+    gap: 8
   },
   priceBlock: {
-    alignItems: "center"
+    alignItems: "center",
+    flexShrink: 1
   },
   priceLabel: {
-    fontSize: 9,
-    fontWeight: "700",
+    fontSize: 10.5,
+    fontWeight: theme.typography.weights.bold,
     color: theme.colors.inkSubtle,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
     marginBottom: 2
   },
   currentPrice: {
@@ -215,12 +220,12 @@ const styles = StyleSheet.create({
   },
   recommendedPrice: {
     fontSize: theme.typography.sizes.xl,
-    fontWeight: theme.typography.weights.black,
+    fontWeight: theme.typography.weights.extrabold,
     color: theme.colors.primary
   },
   diffText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: theme.typography.weights.bold,
     marginTop: 1
   },
   factorsGrid: {
@@ -232,32 +237,32 @@ const styles = StyleSheet.create({
   factorItem: {
     flex: 1,
     minWidth: "45%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.sm,
-    padding: theme.spacing.sm,
+    backgroundColor: theme.colors.cream,
+    borderRadius: 12,
+    padding: 10,
     borderWidth: 1,
-    borderColor: theme.colors.border
+    borderColor: theme.colors.borderLight
   },
   factorLabel: {
-    fontSize: 9,
-    fontWeight: "700",
+    fontSize: 10.5,
+    fontWeight: theme.typography.weights.bold,
     color: theme.colors.inkSubtle
   },
   factorValue: {
     fontSize: theme.typography.sizes.base,
-    fontWeight: theme.typography.weights.bold,
+    fontWeight: theme.typography.weights.extrabold,
     color: theme.colors.ink,
     marginTop: 2
   },
   factorSub: {
-    fontSize: 9,
+    fontSize: 10.5,
     color: theme.colors.inkMuted,
     marginTop: 2
   },
   explanationBox: {
     flexDirection: "row",
     backgroundColor: theme.colors.primaryLight,
-    borderRadius: theme.radius.sm,
+    borderRadius: 14,
     padding: theme.spacing.md,
     marginBottom: theme.spacing.md
   },
@@ -269,6 +274,7 @@ const styles = StyleSheet.create({
   reasoningBullet: {
     fontSize: theme.typography.sizes.xs,
     color: theme.colors.primaryDark,
+    lineHeight: 18,
     marginTop: 2
   },
   actionsRow: {

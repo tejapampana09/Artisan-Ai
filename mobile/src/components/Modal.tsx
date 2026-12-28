@@ -65,12 +65,14 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject
   },
   dialog: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.xl,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.xxl,
     width: "100%",
     maxWidth: 480,
-    maxHeight: "85%",
+    maxHeight: "86%",
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     ...theme.shadows.lg
   },
   header: {
@@ -80,17 +82,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderLight
+    borderBottomColor: theme.colors.borderLight,
+    gap: 8
   },
   title: {
+    flex: 1,
     fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.bold,
+    fontWeight: theme.typography.weights.extrabold,
     color: theme.colors.ink
   },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: theme.colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center"

@@ -57,11 +57,12 @@ export const LoadingSkeleton = SkeletonBox;
 export const ProductCardSkeleton: React.FC = () => {
   return (
     <View style={styles.cardSkeleton}>
-      <SkeletonBox height={170} borderRadius={theme.radius.md} />
-      <View style={{ marginTop: 10, gap: 6 }}>
-        <SkeletonBox width="60%" height={12} />
-        <SkeletonBox width="90%" height={16} />
-        <SkeletonBox width="40%" height={14} />
+      <SkeletonBox height={160} borderRadius={0} />
+      <View style={styles.cardSkeletonBody}>
+        <SkeletonBox width="55%" height={10} borderRadius={5} />
+        <SkeletonBox width="90%" height={14} borderRadius={6} />
+        <SkeletonBox width="45%" height={14} borderRadius={6} />
+        <SkeletonBox width="100%" height={34} borderRadius={10} style={{ marginTop: 6 }} />
       </View>
     </View>
   );
@@ -69,14 +70,18 @@ export const ProductCardSkeleton: React.FC = () => {
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: "#E4DFD7"
+    backgroundColor: "#EFE7DD"
   },
   cardSkeleton: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    overflow: "hidden",
     marginBottom: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.borderLight
+  },
+  cardSkeletonBody: {
+    padding: 12,
+    gap: 7
   }
 });

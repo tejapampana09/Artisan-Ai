@@ -1284,7 +1284,7 @@ export default function StudioConversation({
 
                 {!!error && (
                   <View style={s.errorBox}>
-                    <Ionicons name="alert-circle" size={18} color="#B42318" style={{ marginTop: 1 }} />
+                    <Ionicons name="alert-circle" size={18} color={theme.colors.danger} style={{ marginTop: 1 }} />
                     <View style={{ flex: 1, gap: 6 }}>
                       <Text style={s.errorText}>{error}</Text>
                       <View style={s.errorActions}>
@@ -1570,7 +1570,7 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#EFE6DC",
   },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
   brandIcon: {
     width: 36,
     height: 36,
@@ -1793,7 +1793,7 @@ const s = StyleSheet.create({
   statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.primary },
   statusDotLive: { backgroundColor: "#15803D" },
   statusDotBusy: { backgroundColor: "#B45309" },
-  statusChipText: { fontSize: 10, fontWeight: "800", letterSpacing: 0.9, color: "#7B2E10" },
+  statusChipText: { fontSize: 10.5, fontWeight: "800", letterSpacing: 0.9, color: "#7B2E10" },
   statusChipTextLive: { color: "#15803D" },
 
   orbStage: { width: 112, height: 112, alignItems: "center", justifyContent: "center", marginVertical: 2 },
@@ -1831,7 +1831,7 @@ const s = StyleSheet.create({
   speakerPill: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   speakerUser: { backgroundColor: "#FBF0EA" },
   speakerGemini: { backgroundColor: "#E0F2FE" },
-  speakerText: { fontSize: 10, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase" },
+  speakerText: { fontSize: 10.5, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase" },
   speakerUserText: { color: theme.colors.primary },
   speakerGeminiText: { color: "#0369A1" },
   captionBody: { fontSize: 14, lineHeight: 21, color: theme.colors.ink, fontWeight: "500" },
@@ -1872,7 +1872,7 @@ const s = StyleSheet.create({
     gap: 7,
     minHeight: 46,
     borderRadius: 14,
-    backgroundColor: "#B42318",
+    backgroundColor: theme.colors.danger,
     paddingHorizontal: 18,
   },
   endPillText: { fontSize: 14, fontWeight: "800", color: "#FFFFFF" },
@@ -1889,7 +1889,7 @@ const s = StyleSheet.create({
     padding: 12,
     marginTop: 4,
   },
-  errorText: { fontSize: 12, lineHeight: 18, color: "#991B1B", fontWeight: "600" },
+  errorText: { fontSize: 12, lineHeight: 18, color: theme.colors.danger, fontWeight: "600" },
   errorActions: { flexDirection: "row", gap: 8 },
   errorActionChip: {
     borderRadius: 999,
@@ -1899,7 +1899,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
-  errorActionText: { fontSize: 11, fontWeight: "800", color: "#B42318" },
+  errorActionText: { fontSize: 11, fontWeight: "800", color: theme.colors.danger },
 
   card: {
     borderRadius: 20,
@@ -1997,7 +1997,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2D4C6",
   },
-  toolChipActive: { backgroundColor: "#B42318", borderColor: "#B42318" },
+  toolChipActive: { backgroundColor: theme.colors.danger, borderColor: theme.colors.danger },
   toolChipHighlight: {
     flexDirection: "row",
     alignItems: "center",

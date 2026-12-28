@@ -1,5 +1,7 @@
 import React, { useEffect } from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import { View, Text, StyleSheet, Pressable, StatusBar } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { theme } from "../src/theme";
 
@@ -20,13 +22,22 @@ export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Page Not Found", headerShown: false }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>Redirecting to Marketplace…</Text>
-        <Text style={styles.subtitle}>Returning you safely to Artisan AI</Text>
-        <Pressable style={styles.button} onPress={() => router.replace("/buyer")}>
-          <Text style={styles.buttonText}>Go to Marketplace</Text>
-        </Pressable>
-      </View>
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+        <View style={styles.card}>
+          <View style={styles.iconCircle}>
+            <Ionicons name="compass-outline" size={32} color={theme.colors.primary} />
+          </View>
+          <Text style={styles.title}>Redirecting to Marketplace…</Text>
+          <Text style={styles.subtitle}>Returning you safely to Artisan AI</Text>
+          <Pressable
+            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            onPress={() => router.replace("/buyer")}
+          >
+            <Text style={styles.buttonText}>Go to Marketplace</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
     </>
   );
 }
@@ -34,31 +45,62 @@ export default function NotFoundScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAF6F0",
+    backgroundColor: theme.colors.background,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
   },
+  card: {
+    width: "100%",
+    maxWidth: 320,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.xxl,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
+  },
+  iconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: theme.colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
   title: {
     fontSize: 18,
     fontWeight: "800",
-    color: theme.ink,
+    color: theme.colors.ink,
+    textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 14,
-    color: theme.muted,
-    marginBottom: 20,
+    fontSize: 13.5,
+    color: theme.colors.inkMuted,
+    textAlign: "center",
+    lineHeight: 20,
+    marginBottom: 22,
   },
   button: {
-    backgroundColor: theme.accent,
-    paddingVertical: 12,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 13,
     paddingHorizontal: 24,
-    borderRadius: 12,
+    minHeight: 48,
+    justifyContent: "center",
+    borderRadius: 14,
+    ...theme.shadows.sm,
+  },
+  buttonPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
   },
   buttonText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontWeight: "700",
-    fontSize: 15,
+    fontSize: 14.5,
   },
 });

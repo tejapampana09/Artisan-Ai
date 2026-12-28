@@ -3,6 +3,7 @@ import {
   View,
   Text,
   FlatList,
+  ScrollView,
   StyleSheet,
   Alert,
   Modal,
@@ -27,11 +28,11 @@ import {
 import { useRoleGuard } from "../src/authGuard";
 
 const ORDER_STATUSES = [
-  { label: "Confirmed", value: "CONFIRMED", icon: "checkmark-circle-outline", color: theme.colors.info },
-  { label: "In Production", value: "PROCESSING", icon: "hammer-outline", color: theme.colors.accent },
-  { label: "Dispatched", value: "SHIPPED", icon: "airplane-outline", color: theme.colors.warning },
-  { label: "Delivered", value: "DELIVERED", icon: "home-outline", color: theme.colors.success },
-  { label: "Cancelled", value: "CANCELLED", icon: "close-circle-outline", color: theme.colors.error }
+  { label: "Confirmed", value: "CONFIRMED", icon: "checkmark-circle-outline", color: theme.colors.info, bg: theme.colors.infoLight },
+  { label: "In Production", value: "PROCESSING", icon: "hammer-outline", color: theme.colors.accentDark, bg: theme.colors.accentLight },
+  { label: "Dispatched", value: "SHIPPED", icon: "airplane-outline", color: "#3730A3", bg: "#EEF2FF" },
+  { label: "Delivered", value: "DELIVERED", icon: "home-outline", color: theme.colors.success, bg: theme.colors.successLight },
+  { label: "Cancelled", value: "CANCELLED", icon: "close-circle-outline", color: theme.colors.danger, bg: theme.colors.dangerLight }
 ];
 
 export default function SellerOrders() {
@@ -85,7 +86,7 @@ export default function SellerOrders() {
   });
 
   return (
-    <Screen scrollable={false} safeArea={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
         title="Incoming Orders"
         subtitle={`${orders.length} direct orders received`}
@@ -96,31 +97,41 @@ export default function SellerOrders() {
         }}
       />
 
-      {/* Filter Tabs */}
-      <View style={styles.filterRow}>
-        {(["ALL", "PENDING", "SHIPPED", "DELIVERED"] as const).map((tab) => {
-          const isActive = filter === tab;
-          const count = orders.filter((o) => {
-            const st = (o.status || "").toUpperCase();
-            if (tab === "ALL") return true;
-            if (tab === "PENDING") return st === "PENDING" || st === "PROCESSING" || st === "CONFIRMED";
-            if (tab === "SHIPPED") return st === "SHIPPED";
-            if (tab === "DELIVERED") return st === "DELIVERED";
-            return true;
-          }).length;
+      {/* Horizontal Filter Tabs */}
+      <View style={styles.filterWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {(["ALL", "PENDING", "SHIPPED", "DELIVERED"] as const).map((tab) => {
+            const isActive = filter === tab;
+            const count = orders.filter((o) => {
+              const st = (o.status || "").toUpperCase();
+              if (tab === "ALL") return true;
+              if (tab === "PENDING") return st === "PENDING" || st === "PROCESSING" || st === "CONFIRMED";
+              if (tab === "SHIPPED") return st === "SHIPPED";
+              if (tab === "DELIVERED") return st === "DELIVERED";
+              return true;
+            }).length;
 
-          return (
-            <Pressable
-              key={tab}
-              style={[styles.filterChip, isActive && styles.filterChipActive]}
-              onPress={() => setFilter(tab)}
-            >
-              <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                {tab === "ALL" ? `All (${orders.length})` : `${tab} (${count})`}
-              </Text>
-            </Pressable>
-          );
-        })}
+            return (
+              <Pressable
+                key={tab}
+                style={({ pressed }) => [
+                  styles.filterChip,
+                  isActive && styles.filterChipActive,
+                  pressed && { opacity: 0.85 }
+                ]}
+                onPress={() => setFilter(tab)}
+              >
+                <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
+                  {tab === "ALL" ? `All (${orders.length})` : `${tab} (${count})`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {/* Orders List */}
@@ -130,6 +141,7 @@ export default function SellerOrders() {
         contentContainerStyle={styles.listContent}
         refreshing={loading}
         onRefresh={fetchOrders}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           !loading ? (
             <EmptyState
@@ -155,13 +167,19 @@ export default function SellerOrders() {
           return (
             <Card style={styles.orderCard}>
               <View style={styles.orderHead}>
-                <View>
+                <View style={{ flex: 1, marginRight: 8 }}>
                   <Text style={styles.orderNumber}>Order #{item.id}</Text>
                   <Text style={styles.orderDate}>
-                    {item.created_at ? new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Recent Order"}
+                    {item.created_at
+                      ? new Date(item.created_at).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric"
+                        })
+                      : "Recent Order"}
                   </Text>
                 </View>
-                <StatusBadge status={status} />
+                <StatusBadge status={status} type="order" />
               </View>
 
               <View style={styles.divider} />
@@ -211,10 +229,11 @@ export default function SellerOrders() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
+            <View style={styles.sheetHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Order #{selectedOrder?.id} Dispatch</Text>
-              <Pressable onPress={() => setSelectedOrder(null)}>
-                <Ionicons name="close" size={24} color={theme.colors.ink} />
+              <Pressable onPress={() => setSelectedOrder(null)} hitSlop={10} style={styles.modalCloseBtn}>
+                <Ionicons name="close" size={20} color={theme.colors.ink} />
               </Pressable>
             </View>
 
@@ -228,11 +247,15 @@ export default function SellerOrders() {
                 return (
                   <Pressable
                     key={st.value}
-                    style={[styles.statusItem, isSelected && styles.statusItemActive]}
+                    style={({ pressed }) => [
+                      styles.statusItem,
+                      isSelected && styles.statusItemActive,
+                      pressed && { opacity: 0.85 }
+                    ]}
                     onPress={() => handleUpdateStatus(st.value)}
                     disabled={updating}
                   >
-                    <View style={[styles.statusIconBox, { backgroundColor: st.color + "18" }]}>
+                    <View style={[styles.statusIconBox, { backgroundColor: st.bg }]}>
                       <Ionicons name={st.icon as any} size={20} color={st.color} />
                     </View>
                     <View style={{ flex: 1 }}>
@@ -242,7 +265,7 @@ export default function SellerOrders() {
                       <Text style={styles.statusCode}>{st.value}</Text>
                     </View>
                     {isSelected ? (
-                      <Ionicons name="checkmark-circle" size={20} color={theme.colors.primary} />
+                      <Ionicons name="checkmark-circle" size={22} color={theme.colors.primary} />
                     ) : (
                       <Ionicons name="chevron-forward" size={16} color={theme.colors.inkMuted} />
                     )}
@@ -254,13 +277,13 @@ export default function SellerOrders() {
             {updating && (
               <View style={styles.updatingOverlay}>
                 <ActivityIndicator size="small" color={theme.colors.primary} />
-                <Text style={styles.updatingText}>Updating order status on server...</Text>
+                <Text style={styles.updatingText}>Updating order status on server…</Text>
               </View>
             )}
 
             <OutlineButton
               title="Close"
-              style={{ marginTop: 12 }}
+              style={{ marginTop: 14 }}
               onPress={() => setSelectedOrder(null)}
             />
           </View>
@@ -273,28 +296,35 @@ export default function SellerOrders() {
 }
 
 const styles = StyleSheet.create({
+  filterWrap: {
+    backgroundColor: theme.colors.background,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight
+  },
   filterRow: {
     flexDirection: "row",
     paddingHorizontal: 16,
     paddingVertical: 10,
-    gap: 8,
-    backgroundColor: "#FAF7F2"
+    gap: 8
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: "center",
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "#E8E2D9"
+    borderColor: theme.colors.borderLight
   },
   filterChipActive: {
-    backgroundColor: "#A6533B",
-    borderColor: "#A6533B"
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+    ...theme.shadows.xs
   },
   filterChipText: {
     fontSize: 12,
-    color: "#6B5B51",
+    color: theme.colors.inkMuted,
     fontWeight: "700"
   },
   filterChipTextActive: {
@@ -303,15 +333,17 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 100
+    paddingBottom: 24,
+    flexGrow: 1
   },
   orderCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E8E2D9",
-    marginBottom: 12
+    borderColor: theme.colors.borderLight,
+    marginBottom: 12,
+    ...theme.shadows.sm
   },
   orderHead: {
     flexDirection: "row",
@@ -319,18 +351,18 @@ const styles = StyleSheet.create({
     alignItems: "flex-start"
   },
   orderNumber: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: "800",
-    color: "#1C1C1C"
+    color: theme.colors.ink
   },
   orderDate: {
-    fontSize: 11,
-    color: "#8A726A",
+    fontSize: 11.5,
+    color: theme.colors.inkMuted,
     marginTop: 2
   },
   divider: {
     height: 1,
-    backgroundColor: "#F5EFEB",
+    backgroundColor: theme.colors.borderLight,
     marginVertical: 10
   },
   detailRow: {
@@ -340,33 +372,37 @@ const styles = StyleSheet.create({
     marginBottom: 6
   },
   detailText: {
-    fontSize: 12,
-    color: "#6B5B51",
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
     flex: 1
   },
   detailBold: {
-    color: "#1C1C1C",
+    color: theme.colors.ink,
     fontWeight: "700"
   },
   orderFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: 10,
     marginTop: 8,
-    paddingTop: 8,
+    paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#F5EFEB"
+    borderTopColor: theme.colors.borderLight
   },
   payoutLabel: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "700",
-    color: "#8A726A",
-    textTransform: "uppercase"
+    color: theme.colors.inkMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5
   },
   payoutValue: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#A6533B"
+    fontSize: 17,
+    fontWeight: "800",
+    color: theme.colors.primary,
+    fontVariant: ["tabular-nums"]
   },
   actionButtonGroup: {
     flexDirection: "row",
@@ -375,15 +411,24 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(28, 25, 23, 0.5)",
     justifyContent: "flex-end"
   },
   modalSheet: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: theme.radius.xl,
-    borderTopRightRadius: theme.radius.xl,
-    padding: theme.spacing.lg,
-    paddingBottom: 36
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: theme.radius.xxl,
+    borderTopRightRadius: theme.radius.xxl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: 12,
+    paddingBottom: 32
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.border,
+    alignSelf: "center",
+    marginBottom: 14
   },
   modalHeader: {
     flexDirection: "row",
@@ -391,14 +436,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8
   },
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.cream,
+    alignItems: "center",
+    justifyContent: "center"
+  },
   modalTitle: {
     ...theme.typography.h3,
-    color: theme.colors.ink
+    color: theme.colors.ink,
+    flex: 1
   },
   modalSub: {
     ...theme.typography.bodySmall,
     color: theme.colors.inkMuted,
-    marginBottom: 16
+    marginBottom: 14
   },
   statusOptions: {
     gap: 8
@@ -406,20 +460,22 @@ const styles = StyleSheet.create({
   statusItem: {
     flexDirection: "row",
     alignItems: "center",
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surfaceVariant,
+    padding: 13,
+    borderRadius: 16,
+    backgroundColor: theme.colors.cream,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     gap: 12
   },
   statusItemActive: {
-    backgroundColor: theme.colors.primaryLight + "15",
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1.5,
     borderColor: theme.colors.primary
   },
   statusIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -432,7 +488,7 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   statusCode: {
-    ...theme.typography.caption,
+    fontSize: 11,
     color: theme.colors.inkMuted
   },
   updatingOverlay: {

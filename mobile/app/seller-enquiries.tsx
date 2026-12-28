@@ -8,7 +8,8 @@ import {
   Modal,
   Pressable,
   TextInput,
-  ActivityIndicator
+  KeyboardAvoidingView,
+  Platform
 } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -84,7 +85,7 @@ export default function SellerEnquiries() {
   };
 
   return (
-    <Screen scrollable={false} safeArea={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
         title="Buyer Inquiries"
         subtitle={`${items.length} conversations received`}
@@ -101,6 +102,7 @@ export default function SellerEnquiries() {
         keyExtractor={(x, i) => String(x.id ?? i)}
         refreshing={loading}
         onRefresh={fetchEnquiries}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           !loading ? (
             <EmptyState
@@ -132,7 +134,7 @@ export default function SellerEnquiries() {
                   From: {item.buyer_name || "Verified Patron"}
                 </Text>
                 <Text style={styles.dateText}>
-                  {item.created_at ? new Date(item.created_at).toLocaleDateString() : ""}
+                  {item.created_at ? new Date(item.created_at).toLocaleDateString("en-IN") : ""}
                 </Text>
               </View>
 
@@ -173,18 +175,24 @@ export default function SellerEnquiries() {
         animationType="slide"
         onRequestClose={() => setSelectedEnquiry(null)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
           <View style={styles.modalSheet}>
+            <View style={styles.sheetHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Respond to Patron</Text>
-              <Pressable onPress={() => setSelectedEnquiry(null)}>
-                <Ionicons name="close" size={24} color={theme.colors.ink} />
+              <Pressable onPress={() => setSelectedEnquiry(null)} hitSlop={10} style={styles.modalCloseBtn}>
+                <Ionicons name="close" size={20} color={theme.colors.ink} />
               </Pressable>
             </View>
 
             <Text style={styles.modalContext}>
               Replying to {selectedEnquiry?.buyer_name || "Buyer"} on{" "}
-              <Text style={{ fontWeight: "700" }}>{selectedEnquiry?.product_title || "Craft"}</Text>
+              <Text style={{ fontWeight: "700", color: theme.colors.ink }}>
+                {selectedEnquiry?.product_title || "Craft"}
+              </Text>
             </Text>
 
             <View style={styles.quoteBox}>
@@ -199,7 +207,7 @@ export default function SellerEnquiries() {
               multiline
               numberOfLines={4}
               placeholder="Provide craft context, customization availability, or dispatch timelines..."
-              placeholderTextColor={theme.colors.inkMuted}
+              placeholderTextColor={theme.colors.inkLight}
               value={replyText}
               onChangeText={setReplyText}
               textAlignVertical="top"
@@ -207,7 +215,7 @@ export default function SellerEnquiries() {
 
             <View style={styles.modalActions}>
               <PrimaryButton
-                title={submitting ? "Sending..." : "Send Response"}
+                title={submitting ? "Sending…" : "Send Response"}
                 icon="send-outline"
                 onPress={handleSendReply}
                 disabled={submitting}
@@ -219,7 +227,7 @@ export default function SellerEnquiries() {
               />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <BottomNavigation role="seller" />
@@ -230,15 +238,17 @@ export default function SellerEnquiries() {
 const styles = StyleSheet.create({
   listContent: {
     padding: 16,
-    paddingBottom: 100
+    paddingBottom: 24,
+    flexGrow: 1
   },
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E8E2D9",
-    marginBottom: 12
+    borderColor: theme.colors.borderLight,
+    marginBottom: 12,
+    ...theme.shadows.sm
   },
   cardTop: {
     flexDirection: "row",
@@ -247,23 +257,23 @@ const styles = StyleSheet.create({
     marginBottom: 8
   },
   badgePill: {
-    backgroundColor: "#FAF7F2",
-    paddingHorizontal: 8,
+    backgroundColor: theme.colors.cream,
+    paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: theme.radius.full,
     borderWidth: 1,
-    borderColor: "#E8E2D9"
+    borderColor: theme.colors.borderLight
   },
   badgeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800",
-    color: "#A6533B",
+    color: theme.colors.primary,
     letterSpacing: 0.5
   },
   name: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "800",
-    color: "#1C1C1C",
+    color: theme.colors.ink,
     marginBottom: 4
   },
   buyerRow: {
@@ -273,41 +283,42 @@ const styles = StyleSheet.create({
     marginBottom: 10
   },
   buyerName: {
-    fontSize: 11,
-    color: "#6B5B51",
+    fontSize: 11.5,
+    color: theme.colors.inkMuted,
     fontWeight: "600",
     flex: 1
   },
   dateText: {
-    fontSize: 10.5,
-    color: "#8A726A"
+    fontSize: 11,
+    color: theme.colors.inkMuted
   },
   messageBox: {
-    backgroundColor: "#FAF7F2",
+    backgroundColor: theme.colors.cream,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E8E2D9",
+    borderColor: theme.colors.borderLight,
     marginBottom: 10
   },
   messageLabel: {
-    fontSize: 10,
-    color: "#8A726A",
+    fontSize: 10.5,
+    color: theme.colors.inkMuted,
     fontWeight: "700",
     marginBottom: 4,
-    textTransform: "uppercase"
+    textTransform: "uppercase",
+    letterSpacing: 0.5
   },
   messageText: {
-    fontSize: 13,
-    color: "#1C1C1C",
-    lineHeight: 18
+    fontSize: 13.5,
+    color: theme.colors.ink,
+    lineHeight: 19
   },
   replyBox: {
-    backgroundColor: "#FBF3F0",
-    borderLeftWidth: 3,
-    borderLeftColor: "#A6533B",
+    backgroundColor: theme.colors.primaryLight,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.primaryMuted,
     marginBottom: 10
   },
   replyHead: {
@@ -317,14 +328,14 @@ const styles = StyleSheet.create({
     marginBottom: 4
   },
   replyHeadText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "700",
-    color: "#A6533B"
+    color: theme.colors.primary
   },
   replyText: {
-    fontSize: 12.5,
-    color: "#1C1C1C",
-    lineHeight: 18
+    fontSize: 13,
+    color: theme.colors.ink,
+    lineHeight: 19
   },
   actionRow: {
     flexDirection: "row",
@@ -333,15 +344,24 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(28, 25, 23, 0.5)",
     justifyContent: "flex-end"
   },
   modalSheet: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: theme.radius.xl,
-    borderTopRightRadius: theme.radius.xl,
-    padding: theme.spacing.lg,
-    paddingBottom: 36
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: theme.radius.xxl,
+    borderTopRightRadius: theme.radius.xxl,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: 12,
+    paddingBottom: 32
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.border,
+    alignSelf: "center",
+    marginBottom: 14
   },
   modalHeader: {
     flexDirection: "row",
@@ -349,9 +369,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8
   },
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.cream,
+    alignItems: "center",
+    justifyContent: "center"
+  },
   modalTitle: {
     ...theme.typography.h3,
-    color: theme.colors.ink
+    color: theme.colors.ink,
+    flex: 1
   },
   modalContext: {
     ...theme.typography.bodySmall,
@@ -359,15 +388,18 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   quoteBox: {
-    backgroundColor: theme.colors.surfaceVariant,
+    backgroundColor: theme.colors.cream,
     padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     marginBottom: theme.spacing.md
   },
   quoteText: {
     ...theme.typography.bodySmall,
     fontStyle: "italic",
-    color: theme.colors.inkLight
+    color: theme.colors.inkMuted,
+    lineHeight: 19
   },
   inputLabel: {
     ...theme.typography.subtitle,
@@ -377,12 +409,12 @@ const styles = StyleSheet.create({
   textInput: {
     borderWidth: 1,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
+    borderRadius: 14,
     padding: theme.spacing.md,
     ...theme.typography.body,
     color: theme.colors.ink,
-    backgroundColor: "#FFFFFF",
-    minHeight: 100,
+    backgroundColor: theme.colors.cream,
+    minHeight: 108,
     marginBottom: theme.spacing.md
   },
   modalActions: {

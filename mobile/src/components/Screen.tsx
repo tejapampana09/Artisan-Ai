@@ -42,12 +42,12 @@ export const Screen: React.FC<ScreenProps> = ({
   const containerStyle: ViewStyle = {
     flex: 1,
     backgroundColor,
-    paddingTop: insets.top,
-    paddingLeft: insets.left,
-    paddingRight: insets.right
+    paddingTop: safeArea ? insets.top : 0,
+    paddingLeft: safeArea ? insets.left : 0,
+    paddingRight: safeArea ? insets.right : 0
   };
 
-  const bottomPadding = withBottomNavPadding ? 80 : insets.bottom + 16;
+  const bottomPadding = withBottomNavPadding ? 88 + insets.bottom : insets.bottom + 16;
 
   return (
     <View style={[styles.screen, containerStyle, style]}>

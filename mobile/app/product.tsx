@@ -14,9 +14,10 @@ import {
   Modal,
   TextInput,
   Alert,
-  Share
+  Share,
+  KeyboardAvoidingView
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Speech from "expo-speech";
 import { api, BASE_URL } from "../src/api";
@@ -32,6 +33,7 @@ const { width } = Dimensions.get("window");
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { language, t, getCategory } = useI18n();
+  const insets = useSafeAreaInsets();
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [similarProducts, setSimilarProducts] = useState<any[]>([]);
@@ -362,14 +364,14 @@ export default function ProductDetail() {
       />
 
       {addedToast && (
-        <View style={styles.toast}>
-          <Ionicons name="checkmark-circle" size={16} color="#fff" style={{ marginRight: 6 }} />
+        <View style={[styles.toast, { bottom: 92 + insets.bottom }]}>
+          <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
           <Text style={styles.toastText}>{t("addedToBag")} ({quantity})</Text>
         </View>
       )}
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Full Image Header with Top Overlays (Exact Match to Web Modal) */}
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 108 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        {/* Full Image Header with Top Overlays */}
         <View style={styles.imageContainer}>
           <Image
             source={{ uri: imageUrl || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800" }}
@@ -387,7 +389,7 @@ export default function ProductDetail() {
               }}
               hitSlop={10}
             >
-              <Ionicons name="arrow-back" size={20} color="#1C1C1C" />
+              <Ionicons name="arrow-back" size={20} color={theme.colors.ink} />
             </Pressable>
 
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
@@ -398,7 +400,8 @@ export default function ProductDetail() {
                 accessibilityRole="button"
                 accessibilityLabel="Change Language"
               >
-                <Text style={styles.langPillProductText}>🌐 {language.toUpperCase()}</Text>
+                <Ionicons name="globe-outline" size={14} color={theme.colors.primary} style={{ marginRight: 4 }} />
+                <Text style={styles.langPillProductText}>{language.toUpperCase()}</Text>
               </Pressable>
 
               <Pressable
@@ -409,7 +412,7 @@ export default function ProductDetail() {
                 <Ionicons
                   name={isSaved ? "heart" : "heart-outline"}
                   size={20}
-                  color={isSaved ? "#E11D48" : "#1C1C1C"}
+                  color={isSaved ? theme.colors.danger : theme.colors.ink}
                 />
               </Pressable>
 
@@ -422,12 +425,12 @@ export default function ProductDetail() {
                       title: product.title,
                       message: `✨ Check out "${product.title}" handcrafted by master Indian artisans on Artisan AI (₹${Number(product.price).toLocaleString("en-IN")})!\n\nView craft: ${craftUrl}`
                     });
-                  } catch (e) {}
+                  } catch {}
                 }}
                 hitSlop={10}
                 accessibilityLabel="Share Craft"
               >
-                <Feather name="share-2" size={17} color="#1C1C1C" />
+                <Feather name="share-2" size={17} color={theme.colors.ink} />
               </Pressable>
 
               <Pressable
@@ -435,7 +438,7 @@ export default function ProductDetail() {
                 onPress={() => router.push("/buyer-cart")}
                 hitSlop={10}
               >
-                <Ionicons name="bag-handle-outline" size={20} color="#1C1C1C" />
+                <Ionicons name="bag-handle-outline" size={20} color={theme.colors.ink} />
               </Pressable>
             </View>
           </View>
@@ -447,24 +450,42 @@ export default function ProductDetail() {
             </Text>
           </View>
         </View>
-        {gallery.length>1 && <View style={{flexDirection:"row",justifyContent:"center",gap:10,marginVertical:14}}>
-          {gallery.map((src,i)=><Pressable key={i} accessibilityLabel={"Photo "+(i+1)} onPress={()=>setPhotoIndex(i)}>
-            <Image source={{uri:src}} style={{height:58,width:58,borderRadius:13,borderColor:"#853617",borderWidth:i===photoIndex?2:0}}/>
-          </Pressable>)}
-        </View>}
+        {gallery.length > 1 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ justifyContent: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14, flexGrow: 1 }}
+          >
+            {gallery.map((src, i) => (
+              <Pressable key={i} accessibilityLabel={"Photo " + (i + 1)} onPress={() => setPhotoIndex(i)}>
+                <Image
+                  source={{ uri: src }}
+                  style={{
+                    height: 58,
+                    width: 58,
+                    borderRadius: 13,
+                    borderColor: theme.colors.primary,
+                    borderWidth: i === photoIndex ? 2 : 1,
+                    opacity: i === photoIndex ? 1 : 0.72
+                  }}
+                />
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
 
         {/* Content Body */}
         <View style={styles.body}>
           {/* Translation Status Banners */}
           {translating && (
             <View style={styles.translatingBanner}>
-              <ActivityIndicator size="small" color="#B85D19" style={{ marginRight: 6 }} />
+              <ActivityIndicator size="small" color="#9F3C16" style={{ marginRight: 6 }} />
               <Text style={styles.translatingBannerText}>{t("translating")}</Text>
             </View>
           )}
           {translatedData && !translating && (
             <View style={styles.translatedBanner}>
-              <Ionicons name="sparkles" size={14} color="#2E7D32" style={{ marginRight: 5 }} />
+              <Ionicons name="sparkles" size={14} color="#15803D" style={{ marginRight: 5 }} />
               <Text style={styles.translatedBannerText}>
                 {t("translatedBadge")} ({language.toUpperCase()})
               </Text>
@@ -472,7 +493,7 @@ export default function ProductDetail() {
           )}
           {language !== "en" && !translatedData && !translating && (
             <Pressable style={styles.manualTranslateBtn} onPress={() => fetchTranslation(language)}>
-              <Ionicons name="language" size={14} color="#8B4513" style={{ marginRight: 6 }} />
+              <Ionicons name="language" size={14} color="#9F3C16" style={{ marginRight: 6 }} />
               <Text style={styles.manualTranslateBtnText}>
                 {t("translateButton")} ({language.toUpperCase()})
               </Text>
@@ -482,7 +503,7 @@ export default function ProductDetail() {
           {/* Craft Origin / Verification Banner (Conditional on real backend data) */}
           {(product.region_of_origin || product.verification_status === "VERIFIED") && (
             <View style={styles.giBanner}>
-              <Ionicons name="shield-checkmark" size={18} color="#B85D19" style={{ marginRight: 8 }} />
+              <Ionicons name="shield-checkmark" size={18} color="#9F3C16" style={{ marginRight: 8 }} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.giTitle}>
                   {product.region_of_origin ? `${t("originCluster")}: ${getCategory(product.region_of_origin)}` : t("authenticitySpecs")}
@@ -537,7 +558,7 @@ export default function ProductDetail() {
             </View>
 
             <View style={styles.ondcRow}>
-              <Ionicons name="checkmark-done-circle" size={16} color="#2E7D32" style={{ marginRight: 6 }} />
+              <Ionicons name="checkmark-done-circle" size={16} color="#15803D" style={{ marginRight: 6 }} />
               <Text style={styles.ondcText}>{t("directArtisanDelivery")}</Text>
             </View>
           </View>
@@ -546,7 +567,7 @@ export default function ProductDetail() {
           <View style={styles.storyCard}>
             <View style={styles.storyHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-                <Text style={{ fontSize: 18, marginRight: 6 }}>📜</Text>
+                <Ionicons name="book-outline" size={18} color={theme.colors.primary} style={{ marginRight: 6 }} />
                 <Text style={styles.storyTitle}>{t("craftStoryTitle")}</Text>
               </View>
               <Pressable
@@ -559,7 +580,7 @@ export default function ProductDetail() {
                   color={isSpeaking ? "#FFFFFF" : theme.accent}
                 />
                 <Text style={[styles.audioBtnText, isSpeaking && styles.audioBtnTextActive]}>
-                  {isSpeaking ? t("stopAudio") : "🔊 " + t("listenAudio")}
+                  {isSpeaking ? t("stopAudio") : t("listenAudio")}
                 </Text>
               </Pressable>
             </View>
@@ -592,7 +613,7 @@ export default function ProductDetail() {
 
             <View style={styles.specRow}>
               <Text style={styles.specLabel}>{t("fairTradePolicy")}</Text>
-              <Text style={[styles.specVal, { color: "#2E7D32", fontWeight: "800" }]}>{t("fairTradeProtected")}</Text>
+              <Text style={[styles.specVal, { color: "#15803D", fontWeight: "800" }]}>{t("fairTradeProtected")}</Text>
             </View>
           </View>
 
@@ -664,7 +685,7 @@ export default function ProductDetail() {
               <View>
                 <Text style={styles.reviewsEyebrow}>{t("verifiedBuyerReviews")}</Text>
                 <View style={styles.ratingSummaryRow}>
-                  <Ionicons name="star" size={18} color="#F59E0B" />
+                  <Ionicons name="star" size={18} color="#E09F3E" />
                   <Text style={styles.ratingBigText}>
                     {reviews.length > 0
                       ? (
@@ -681,7 +702,7 @@ export default function ProductDetail() {
                 </View>
               </View>
               <View style={styles.verifiedTag}>
-                <Ionicons name="shield-checkmark" size={13} color="#2E7D32" style={{ marginRight: 4 }} />
+                <Ionicons name="shield-checkmark" size={13} color="#15803D" style={{ marginRight: 4 }} />
                 <Text style={styles.verifiedTagText}>Verified Reviews</Text>
               </View>
             </View>
@@ -707,7 +728,7 @@ export default function ProductDetail() {
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                           <Text style={styles.reviewerName}>{r.buyer_name || "Buyer"}</Text>
                           {!!r.verified_purchase && (
-                            <Ionicons name="checkmark-circle" size={13} color="#2E7D32" />
+                            <Ionicons name="checkmark-circle" size={13} color="#15803D" />
                           )}
                         </View>
                         <Text style={styles.reviewDate}>
@@ -727,7 +748,7 @@ export default function ProductDetail() {
                           key={s}
                           name={s <= (r.rating || 5) ? "star" : "star-outline"}
                           size={13}
-                          color="#F59E0B"
+                          color="#E09F3E"
                         />
                       ))}
                     </View>
@@ -738,78 +759,12 @@ export default function ProductDetail() {
                 </View>
               ))
             )}
-
-            {/* Similar Heritage Crafts Carousel (Matching Web) */}
-            {relatedCrafts && relatedCrafts.length > 0 && (
-              <View style={styles.similarSection}>
-                <View style={styles.similarHeader}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Ionicons name="sparkles" size={16} color={theme.accent} />
-                    <Text style={styles.similarTitle}>
-                      {language === "te" ? "సంబంధిత కళాఖండాలు" : "Similar Heritage Crafts"}
-                    </Text>
-                  </View>
-                  <View style={styles.similarBadge}>
-                    <Text style={styles.similarBadgeText}>
-                      {getCategory(product.category || "Handloom")}
-                    </Text>
-                  </View>
-                </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.similarList}
-                >
-                  {relatedCrafts.map((sim) => (
-                    <Pressable
-                      key={"sim-" + sim.id}
-                      style={styles.similarCard}
-                      onPress={() => {
-                        addRecentlyViewed(sim);
-                        router.push({
-                          pathname: "/product",
-                          params: { id: String(sim.id) }
-                        } as any);
-                      }}
-                    >
-                      <View style={styles.similarImageBox}>
-                        <Image
-                          source={{
-                            uri:
-                              sim.enhanced_image_url ||
-                              sim.image_url ||
-                              "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400"
-                          }}
-                          style={styles.similarImg}
-                          resizeMode="cover"
-                        />
-                        <View style={styles.similarPricePill}>
-                          <Text style={styles.similarPricePillText}>
-                            ₹{Number(sim.price || 0).toLocaleString("en-IN")}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.similarInfo}>
-                        <Text style={styles.similarItemTitle} numberOfLines={1}>
-                          {sim.title}
-                        </Text>
-                        <Text style={styles.similarItemRegion} numberOfLines={1}>
-                          {sim.region_of_origin || sim.artisan_name || "Handcrafted Art"}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              </View>
-            )}
           </View>
         </View>
       </ScrollView>
 
       {/* Sticky Bottom Action Bar */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(12, insets.bottom), height: 70 + Math.max(12, insets.bottom) }]}>
         {/* Quantity Stepper */}
         <View style={styles.stepper}>
           <Pressable
@@ -830,16 +785,20 @@ export default function ProductDetail() {
         </View>
 
         {/* Add to Cart Button */}
-        <Pressable style={styles.addBagBtn} onPress={handleAddToCart}>
-          <Ionicons name="bag-outline" size={16} color={theme.accent} style={{ marginRight: 6 }} />
+        <Pressable
+          style={({ pressed }) => [styles.addBagBtn, pressed && { opacity: 0.85 }]}
+          onPress={handleAddToCart}
+        >
+          <Ionicons name="bag-outline" size={16} color={theme.colors.primary} style={{ marginRight: 6 }} />
           <Text style={styles.addBagText}>{t("addToCart")}</Text>
         </Pressable>
 
         {/* Buy Now Button */}
         <Pressable
-          style={[
+          style={({ pressed }) => [
             styles.buyNowBtn,
-            product?.stock !== undefined && Number(product.stock) <= 0 && { backgroundColor: "#6B7280" }
+            product?.stock !== undefined && Number(product.stock) <= 0 && { backgroundColor: theme.colors.inkLight },
+            pressed && { opacity: 0.9 }
           ]}
           onPress={handleBuyNow}
         >
@@ -856,11 +815,14 @@ export default function ProductDetail() {
         animationType="slide"
         onRequestClose={() => setShowEnquiryModal(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Inquire with Artisan</Text>
-              <Pressable onPress={() => setShowEnquiryModal(false)} hitSlop={8}>
+              <Pressable onPress={() => setShowEnquiryModal(false)} hitSlop={10}>
                 <Ionicons name="close" size={24} color={theme.colors.ink} />
               </Pressable>
             </View>
@@ -872,7 +834,7 @@ export default function ProductDetail() {
             <TextInput
               style={styles.enquiryInput}
               placeholder="e.g. Can this craft piece be made in custom dimensions or colors?"
-              placeholderTextColor={theme.colors.inkMuted}
+              placeholderTextColor={theme.colors.inkLight}
               multiline
               numberOfLines={4}
               value={enquiryMessage}
@@ -882,7 +844,7 @@ export default function ProductDetail() {
 
             <View style={styles.modalActions}>
               <PrimaryButton
-                title={sendingEnquiry ? "Sending..." : "Send Direct Message"}
+                title={sendingEnquiry ? "Sending…" : "Send Direct Message"}
                 icon="send-outline"
                 onPress={handleSendEnquiry}
                 disabled={sendingEnquiry}
@@ -894,7 +856,7 @@ export default function ProductDetail() {
               />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Real Master Artisan Heritage & Lineage Modal */}
@@ -907,19 +869,19 @@ export default function ProductDetail() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ fontSize: 20, marginRight: 6 }}>🏛️</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Ionicons name="ribbon-outline" size={20} color={theme.colors.primary} />
                 <Text style={styles.modalTitle}>Master Artisan Heritage</Text>
               </View>
-              <Pressable onPress={() => setShowArtisanModal(false)} hitSlop={8}>
+              <Pressable onPress={() => setShowArtisanModal(false)} hitSlop={10}>
                 <Ionicons name="close" size={24} color={theme.colors.ink} />
               </Pressable>
             </View>
 
             {loadingArtisan ? (
               <View style={{ paddingVertical: 30, alignItems: "center" }}>
-                <ActivityIndicator size="small" color={theme.accent} />
-                <Text style={{ marginTop: 8, color: theme.muted, fontSize: 12 }}>
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <Text style={{ marginTop: 8, color: theme.colors.inkMuted, fontSize: 12.5 }}>
                   Loading verified artisan lineage from database…
                 </Text>
               </View>
@@ -927,21 +889,29 @@ export default function ProductDetail() {
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
                 {/* Profile Banner */}
                 <View style={styles.artisanProfileCard}>
-                  <Image
-                    source={{
-                      uri:
-                        artisanData?.avatar_url ||
-                        `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(
-                          artisanData?.name || product.artisan_name || "Artisan"
-                        )}`
-                    }}
-                    style={styles.artisanModalAvatar}
-                  />
+                  {artisanData?.avatar_url && !String(artisanData.avatar_url).includes(".svg") ? (
+                    <Image
+                      source={{ uri: artisanData.avatar_url }}
+                      style={styles.artisanModalAvatar}
+                    />
+                  ) : (
+                    <View style={[styles.artisanModalAvatar, { alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.primaryLight }]}>
+                      <Text style={{ fontSize: 24, fontWeight: "800", color: theme.colors.primary }}>
+                        {(artisanData?.name || product.artisan_name || "A")
+                          .split(" ")
+                          .filter(Boolean)
+                          .map((w: string) => w[0])
+                          .join("")
+                          .slice(0, 2)
+                          .toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
                   <Text style={styles.artisanModalName}>
                     {artisanData?.name || product.artisan_name || "Artisan"}
                   </Text>
                   <View style={styles.artisanBadgeRow}>
-                    <Ionicons name="shield-checkmark" size={14} color="#2E7D32" style={{ marginRight: 4 }} />
+                    <Ionicons name="shield-checkmark" size={14} color={theme.colors.success} style={{ marginRight: 4 }} />
                     <Text style={styles.artisanBadgeText}>
                       {artisanData?.verification_status === "VERIFIED_ARTISAN"
                         ? "Verified Artisan Seller"
@@ -967,11 +937,16 @@ export default function ProductDetail() {
                     <Text style={styles.artisanStatLabel}>Craft Works</Text>
                   </View>
                   <View style={styles.artisanStatItem}>
-                    <Text style={styles.artisanStatNumber}>
-                      {artisanData?.average_rating && artisanData.average_rating > 0
-                        ? `⭐ ${artisanData.average_rating}`
-                        : "No ratings"}
-                    </Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                      {artisanData?.average_rating && artisanData.average_rating > 0 ? (
+                        <Ionicons name="star" size={14} color={theme.colors.accent} />
+                      ) : null}
+                      <Text style={styles.artisanStatNumber}>
+                        {artisanData?.average_rating && artisanData.average_rating > 0
+                          ? String(artisanData.average_rating)
+                          : "No ratings"}
+                      </Text>
+                    </View>
                     <Text style={styles.artisanStatLabel}>Artisan Rating</Text>
                   </View>
                 </View>
@@ -1022,7 +997,7 @@ export default function ProductDetail() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FAF9F6"
+    backgroundColor: "#FCF9F8"
   },
   artisanContainer: {
     flexDirection: "row",
@@ -1036,7 +1011,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: theme.colors.primaryLight + "30",
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 1,
     borderColor: theme.colors.primaryMuted
   },
@@ -1052,7 +1027,7 @@ const styles = StyleSheet.create({
   },
   modalSheet: {
     backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 24,
+    borderTopLeftRadius: 28,
     borderTopRightRadius: 24,
     padding: 20,
     paddingBottom: 36
@@ -1083,7 +1058,7 @@ const styles = StyleSheet.create({
     color: theme.colors.ink,
     minHeight: 100,
     marginBottom: 16,
-    backgroundColor: "#FAF9F6"
+    backgroundColor: "#FCF9F8"
   },
   modalActions: {
     gap: 8
@@ -1103,7 +1078,7 @@ const styles = StyleSheet.create({
   },
   imageNavRow: {
     position: "absolute",
-    top: Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 4 : 10,
+    top: 12,
     left: 20,
     right: 20,
     flexDirection: "row",
@@ -1117,13 +1092,13 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.15,
     shadowRadius: 5,
     elevation: 3
   },
   iconCircleActive: {
-    backgroundColor: "#FFE4E6"
+    backgroundColor: "#FDECEB"
   },
   categoryBadge: {
     position: "absolute",
@@ -1145,21 +1120,21 @@ const styles = StyleSheet.create({
   giBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FCEEE3",
+    backgroundColor: "#FBF0EA",
     borderRadius: 14,
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#EADFCF"
+    borderColor: "#E8DDD2"
   },
   giTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#B85D19"
+    color: "#9F3C16"
   },
   giSub: {
     fontSize: 11,
-    color: "#8C7A6B",
+    color: "#6E5D52",
     marginTop: 2
   },
   productTitle: {
@@ -1180,12 +1155,12 @@ const styles = StyleSheet.create({
   },
   priceCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     marginBottom: 16,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.02,
     shadowRadius: 5,
     elevation: 1
@@ -1203,57 +1178,57 @@ const styles = StyleSheet.create({
   },
   priceMrp: {
     fontSize: 14,
-    color: "#9E9E9E",
+    color: "#8F7E70",
     textDecorationLine: "line-through",
     marginRight: 8
   },
   discountTag: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#E11D48",
-    backgroundColor: "#FFE4E6",
+    color: "#C62828",
+    backgroundColor: "#FDECEB",
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4
+    borderRadius: 999
   },
   stockBox: {
-    backgroundColor: "#E8F5E9",
+    backgroundColor: "#ECFDF5",
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#C8E6C9"
+    borderColor: "#A7F3D0"
   },
   stockBoxText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#2E7D32"
+    color: "#15803D"
   },
   stockBoxOutOfStock: {
-    backgroundColor: "#FEE2E2",
-    borderColor: "#FECACA"
+    backgroundColor: "#FDECEB",
+    borderColor: "#F5C2C0"
   },
   stockBoxOutOfStockText: {
-    color: "#DC2626"
+    color: "#C62828"
   },
   ondcRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#F2EDE4"
+    borderTopColor: "#F6F0E8"
   },
   ondcText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#356B4A"
+    color: "#15803D"
   },
   storyCard: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#EADFCF",
+    borderColor: "#E8DDD2",
     marginBottom: 16
   },
   storyHeader: {
@@ -1269,7 +1244,7 @@ const styles = StyleSheet.create({
   storyBody: {
     fontSize: 13,
     fontStyle: "italic",
-    color: "#5C4D43",
+    color: "#5C4B40",
     lineHeight: 20
   },
   specCard: {
@@ -1277,10 +1252,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   specTitle: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "900",
     letterSpacing: 1.2,
     color: theme.muted,
@@ -1306,7 +1281,7 @@ const styles = StyleSheet.create({
   },
   specDivider: {
     height: 1,
-    backgroundColor: "#F2ECE1",
+    backgroundColor: "#F2EAE1",
     marginVertical: 4
   },
   bottomBar: {
@@ -1320,20 +1295,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     borderTopWidth: 1,
-    borderTopColor: "#E8E5DF",
+    borderTopColor: "#F2EAE1",
     gap: 8,
     elevation: 10,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.08,
     shadowRadius: 8
   },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     paddingHorizontal: 6,
     paddingVertical: 4
   },
@@ -1385,7 +1360,6 @@ const styles = StyleSheet.create({
   },
   toast: {
     position: "absolute",
-    top: 60,
     alignSelf: "center",
     zIndex: 999,
     flexDirection: "row",
@@ -1406,7 +1380,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#FAF9F6"
+    backgroundColor: "#FCF9F8"
   },
   loadingText: {
     marginTop: 12,
@@ -1439,13 +1413,13 @@ const styles = StyleSheet.create({
   audioBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F4EFEA",
+    backgroundColor: "#F6F0E8",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
     gap: 4,
     borderWidth: 1,
-    borderColor: "#E5DFD5"
+    borderColor: "#E8DDD2"
   },
   audioBtnActive: {
     backgroundColor: theme.accent,
@@ -1465,7 +1439,7 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   reviewsHeader: {
     flexDirection: "row",
@@ -1474,7 +1448,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0ECE6"
+    borderBottomColor: "#F2EAE1"
   },
   reviewsEyebrow: {
     fontSize: 11,
@@ -1501,15 +1475,15 @@ const styles = StyleSheet.create({
   verifiedTag: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#E8F5E9",
+    backgroundColor: "#ECFDF5",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 10
   },
   verifiedTagText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800",
-    color: "#2E7D32"
+    color: "#15803D"
   },
   noReviewsBox: {
     alignItems: "center",
@@ -1524,7 +1498,7 @@ const styles = StyleSheet.create({
   singleReview: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F8F6F2"
+    borderBottomColor: "#FAF7F2"
   },
   singleReviewTop: {
     flexDirection: "row",
@@ -1552,20 +1526,20 @@ const styles = StyleSheet.create({
     color: theme.ink
   },
   reviewDate: {
-    fontSize: 10,
+    fontSize: 10.5,
     color: theme.muted,
     fontWeight: "500"
   },
   reviewComment: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#4A4036"
+    color: "#4A3C32"
   },
   artisanProfileCard: {
     alignItems: "center",
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0ECE6",
+    borderBottomColor: "#F2EAE1",
     marginBottom: 16
   },
   artisanModalAvatar: {
@@ -1575,7 +1549,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: theme.accent,
     marginBottom: 8,
-    backgroundColor: "#F3EFEA"
+    backgroundColor: "#F6F0E8"
   },
   artisanModalName: {
     fontSize: 18,
@@ -1586,7 +1560,7 @@ const styles = StyleSheet.create({
   artisanBadgeRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#E8F5E9",
+    backgroundColor: "#ECFDF5",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12
@@ -1594,12 +1568,12 @@ const styles = StyleSheet.create({
   artisanBadgeText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#2E7D32"
+    color: "#15803D"
   },
   artisanStatsGrid: {
     flexDirection: "row",
     justifyContent: "space-between",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 16,
     padding: 12,
     marginBottom: 16
@@ -1615,7 +1589,7 @@ const styles = StyleSheet.create({
     marginBottom: 2
   },
   artisanStatLabel: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "700",
     color: theme.muted,
     textTransform: "uppercase"
@@ -1624,12 +1598,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     padding: 14,
     marginBottom: 14
   },
   artisanBioHeading: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "900",
     color: theme.accent,
     letterSpacing: 1.2,
@@ -1638,7 +1612,7 @@ const styles = StyleSheet.create({
   artisanBioText: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#4A4036"
+    color: "#4A3C32"
   },
   artisanOriginRow: {
     flexDirection: "row",
@@ -1659,7 +1633,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(0,0,0,0.08)",
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
@@ -1673,9 +1647,9 @@ const styles = StyleSheet.create({
   translatingBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF8E1",
+    backgroundColor: "#FFF6E5",
     borderWidth: 1,
-    borderColor: "#FFE082",
+    borderColor: "#F5D89B",
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -1683,15 +1657,15 @@ const styles = StyleSheet.create({
   },
   translatingBannerText: {
     fontSize: 12,
-    color: "#8D6E63",
+    color: "#835500",
     fontWeight: "600"
   },
   translatedBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#E8F5E9",
+    backgroundColor: "#ECFDF5",
     borderWidth: 1,
-    borderColor: "#C8E6C9",
+    borderColor: "#A7F3D0",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
@@ -1699,24 +1673,24 @@ const styles = StyleSheet.create({
   },
   translatedBannerText: {
     fontSize: 12,
-    color: "#2E7D32",
+    color: "#15803D",
     fontWeight: "700"
   },
   manualTranslateBtn: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    backgroundColor: "#F5EBE1",
+    backgroundColor: "#FBF0EA",
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E6D5C3",
+    borderColor: "#E8DDD2",
     marginBottom: 12
   },
   manualTranslateBtnText: {
     fontSize: 12,
-    color: "#8B4513",
+    color: "#9F3C16",
     fontWeight: "700"
   },
   similarSection: {
@@ -1746,11 +1720,11 @@ const styles = StyleSheet.create({
   similarCard: {
     width: 155,
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#EAE2D5",
+    borderColor: "#F2EAE1",
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.03,
     shadowRadius: 4,
     elevation: 2
@@ -1759,7 +1733,7 @@ const styles = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: 140,
-    backgroundColor: "#F2EDE4"
+    backgroundColor: "#F6F0E8"
   },
   similarImg: {
     width: "100%",
@@ -1772,10 +1746,10 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(28, 28, 28, 0.8)",
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4
+    borderRadius: 999
   },
   similarCatText: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "700",
     color: "#FFFFFF"
   },
@@ -1783,7 +1757,7 @@ const styles = StyleSheet.create({
     padding: 10
   },
   similarArtisan: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "800",
     color: theme.accent,
     textTransform: "uppercase",
@@ -1809,20 +1783,20 @@ const styles = StyleSheet.create({
     color: theme.accent
   },
   similarOrigPrice: {
-    fontSize: 10,
-    color: "#9E9E9E",
+    fontSize: 10.5,
+    color: "#8F7E70",
     textDecorationLine: "line-through"
   },
   similarBadge: {
-    backgroundColor: "#F3E8DD",
+    backgroundColor: "#FBF0EA",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2D3C4"
+    borderColor: "#DEC0B7"
   },
   similarBadgeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "700",
     color: theme.accent
   },
@@ -1834,7 +1808,7 @@ const styles = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: 140,
-    backgroundColor: "#F2EDE4"
+    backgroundColor: "#F6F0E8"
   },
   similarPricePill: {
     position: "absolute",
@@ -1847,12 +1821,12 @@ const styles = StyleSheet.create({
   },
   similarPricePillText: {
     color: "#FFFFFF",
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800"
   },
   similarItemRegion: {
-    fontSize: 10,
-    color: "#78716C",
+    fontSize: 10.5,
+    color: "#6E5D52",
     marginTop: 2
   }
 });

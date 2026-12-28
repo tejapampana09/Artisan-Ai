@@ -70,7 +70,7 @@ export default function SettingsScreen() {
         return;
       }
       const res = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.85
@@ -292,35 +292,35 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
 
-      {/* Myntra-style Top App Bar */}
+      {/* Top App Bar */}
       <View style={styles.topBar}>
         <Pressable
           onPress={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/buyer");
           }}
-          style={styles.backBtn}
-          hitSlop={12}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+          hitSlop={10}
         >
-          <Ionicons name="arrow-back" size={22} color="#282C3F" />
+          <Ionicons name="arrow-back" size={21} color={theme.colors.ink} />
         </Pressable>
         <Text style={styles.topBarTitle}>
           {language === "te" ? "ప్రొఫైల్ & ఖాతా" : "Profile"}
         </Text>
         <Pressable
           onPress={() => router.push("/buyer-cart")}
-          style={styles.cartIconBtn}
+          style={({ pressed }) => [styles.cartIconBtn, pressed && { opacity: 0.7 }]}
           hitSlop={10}
         >
-          <Ionicons name="bag-outline" size={22} color="#282C3F" />
+          <Ionicons name="bag-outline" size={21} color={theme.colors.ink} />
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-        {/* 1. Myntra Profile Header Card */}
+        {/* 1. Profile Header Card */}
         <View style={styles.profileHeaderCard}>
           <View style={styles.profileTopRow}>
             <Pressable
@@ -333,11 +333,11 @@ export default function SettingsScreen() {
                 <Image source={{ uri: profilePhoto }} style={styles.avatarImage} />
               ) : (
                 <View style={styles.defaultAvatarContainer}>
-                  <Ionicons name="person" size={32} color="#8C7A6B" />
+                  <Ionicons name="person" size={30} color={theme.colors.primary} />
                 </View>
               )}
               <View style={styles.avatarCameraBadge}>
-                <Ionicons name="camera" size={13} color="#FFFFFF" />
+                <Ionicons name="camera" size={12} color="#FFFFFF" />
               </View>
             </Pressable>
             <View style={styles.profileDetailsCol}>
@@ -364,10 +364,9 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          {/* Not logged in CTA */}
           {!isLoggedIn && (
             <Pressable
-              style={styles.loginBannerBtn}
+              style={({ pressed }) => [styles.loginBannerBtn, pressed && { opacity: 0.9 }]}
               onPress={() => router.push("/login")}
             >
               <Text style={styles.loginBannerBtnText}>LOG IN / SIGN UP</Text>
@@ -375,47 +374,47 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        {/* 2. Myntra Top 4 Quick Actions Grid */}
+        {/* 2. Quick Actions Grid */}
         <View style={styles.quickGridCard}>
           <Pressable
-            style={styles.quickGridItem}
+            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
             onPress={() => {
               if (isSeller) router.push("/seller-orders");
               else router.push("/buyer-orders");
             }}
           >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: "#FFF1F2" }]}>
-              <Ionicons name="cube-outline" size={22} color="#E11D48" />
+            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.primaryLight }]}>
+              <Ionicons name="cube-outline" size={22} color={theme.colors.primary} />
             </View>
             <Text style={styles.quickGridLabel}>Orders</Text>
           </Pressable>
 
           <Pressable
-            style={styles.quickGridItem}
-            onPress={() => router.push("/buyer")}
+            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
+            onPress={() => router.push("/buyer-wishlist")}
           >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: "#FFF7ED" }]}>
-              <Ionicons name="heart-outline" size={22} color="#EA580C" />
+            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.accentLight }]}>
+              <Ionicons name="heart-outline" size={22} color={theme.colors.accentDark} />
             </View>
             <Text style={styles.quickGridLabel}>Wishlist</Text>
           </Pressable>
 
           <Pressable
-            style={styles.quickGridItem}
+            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
             onPress={() => setShowCouponsModal(true)}
           >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: "#FEFCE8" }]}>
-              <Ionicons name="pricetag-outline" size={22} color="#CA8A04" />
+            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.warningLight }]}>
+              <Ionicons name="pricetag-outline" size={22} color={theme.colors.warning} />
             </View>
             <Text style={styles.quickGridLabel}>Coupons</Text>
           </Pressable>
 
           <Pressable
-            style={styles.quickGridItem}
+            style={({ pressed }) => [styles.quickGridItem, pressed && { opacity: 0.7 }]}
             onPress={() => setShowHelpModal(true)}
           >
-            <View style={[styles.quickGridIconCircle, { backgroundColor: "#F0FDF4" }]}>
-              <Ionicons name="headset-outline" size={22} color="#16A34A" />
+            <View style={[styles.quickGridIconCircle, { backgroundColor: theme.colors.successLight }]}>
+              <Ionicons name="headset-outline" size={22} color={theme.colors.success} />
             </View>
             <Text style={styles.quickGridLabel}>Help Center</Text>
           </Pressable>
@@ -430,14 +429,14 @@ export default function SettingsScreen() {
                 style={styles.menuItem}
                 onPress={() => router.push("/seller-products")}
               >
-                <View style={[styles.menuItemIconCircle, { backgroundColor: "#FEF3C7" }]}>
-                  <Ionicons name="grid-outline" size={18} color="#D97706" />
+                <View style={[styles.menuItemIconCircle, { backgroundColor: "#FFF6E5" }]}>
+                  <Ionicons name="grid-outline" size={18} color="#835500" />
                 </View>
                 <View style={styles.menuItemTextCol}>
                   <Text style={styles.menuItemTitle}>Craft Catalog & Stock</Text>
                   <Text style={styles.menuItemDesc}>Add crafts, manage prices, and stock inventory</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+                <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
               </Pressable>
 
               <View style={styles.menuSeparator} />
@@ -446,14 +445,14 @@ export default function SettingsScreen() {
                 style={styles.menuItem}
                 onPress={() => router.push("/seller-orders")}
               >
-                <View style={[styles.menuItemIconCircle, { backgroundColor: "#EDE9FE" }]}>
-                  <Ionicons name="bicycle-outline" size={18} color="#7C3AED" />
+                <View style={[styles.menuItemIconCircle, { backgroundColor: "#FBF0EA" }]}>
+                  <Ionicons name="bicycle-outline" size={18} color="#9F3C16" />
                 </View>
                 <View style={styles.menuItemTextCol}>
                   <Text style={styles.menuItemTitle}>Customer Orders & Dispatch</Text>
                   <Text style={styles.menuItemDesc}>View packing list and update ONDC dispatch</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+                <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
               </Pressable>
 
               <View style={styles.menuSeparator} />
@@ -462,14 +461,14 @@ export default function SettingsScreen() {
                 style={styles.menuItem}
                 onPress={() => router.push("/seller-business")}
               >
-                <View style={[styles.menuItemIconCircle, { backgroundColor: "#DCFCE7" }]}>
+                <View style={[styles.menuItemIconCircle, { backgroundColor: "#ECFDF5" }]}>
                   <Ionicons name="trending-up-outline" size={18} color="#15803D" />
                 </View>
                 <View style={styles.menuItemTextCol}>
                   <Text style={styles.menuItemTitle}>Artisan Market Intelligence</Text>
                   <Text style={styles.menuItemDesc}>Customer demand, pricing advice & trend forecast</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+                <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
               </Pressable>
             </View>
           </View>
@@ -485,8 +484,8 @@ export default function SettingsScreen() {
               style={styles.menuItem}
               onPress={() => setEditingAddress(!editingAddress)}
             >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#EFF6FF" }]}>
-                <Ionicons name="location-outline" size={18} color="#2563EB" />
+              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
+                <Ionicons name="location-outline" size={18} color="#9F3C16" />
               </View>
               <View style={styles.menuItemTextCol}>
                 <Text style={styles.menuItemTitle}>{t("savedDeliveryAddress")}</Text>
@@ -501,27 +500,27 @@ export default function SettingsScreen() {
             {editingAddress && (
               <View style={styles.inlineAddressBox}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <Text style={{ fontSize: 12, fontWeight: "700", color: "#4B5563" }}>Delivery Location</Text>
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: "#5C4B40" }}>Delivery Location</Text>
                   <Pressable
                     onPress={handleDetectSettingsGps}
                     disabled={detectingGps}
                     style={{
                       flexDirection: "row",
                       alignItems: "center",
-                      backgroundColor: "#EFF6FF",
+                      backgroundColor: "#F6F0E8",
                       paddingHorizontal: 8,
                       paddingVertical: 4,
                       borderRadius: 6,
                       borderWidth: 1,
-                      borderColor: "#BFDBFE"
+                      borderColor: "#E8DDD2"
                     }}
                   >
                     {detectingGps ? (
-                      <ActivityIndicator size="small" color="#2563EB" style={{ marginRight: 4 }} />
+                      <ActivityIndicator size="small" color="#9F3C16" style={{ marginRight: 4 }} />
                     ) : (
-                      <Ionicons name="locate" size={13} color="#2563EB" style={{ marginRight: 4 }} />
+                      <Ionicons name="locate" size={13} color="#9F3C16" style={{ marginRight: 4 }} />
                     )}
-                    <Text style={{ fontSize: 11, fontWeight: "700", color: "#2563EB" }}>
+                    <Text style={{ fontSize: 11, fontWeight: "700", color: "#9F3C16" }}>
                       {detectingGps ? "Detecting GPS..." : "Auto-Fill GPS"}
                     </Text>
                   </Pressable>
@@ -531,7 +530,7 @@ export default function SettingsScreen() {
                   value={tempAddress}
                   onChangeText={setTempAddress}
                   placeholder="Flat / House No, Street, Landmark, City, PIN code"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor="#8F7E70"
                   multiline
                 />
                 <Pressable onPress={handleSaveAddress} style={styles.saveAddressButton}>
@@ -544,8 +543,8 @@ export default function SettingsScreen() {
 
             {/* Language Selector */}
             <View style={styles.menuItemNoNav}>
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FDF2F8" }]}>
-                <Ionicons name="language-outline" size={18} color="#DB2777" />
+              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FBF0EA" }]}>
+                <Ionicons name="language-outline" size={18} color="#9F3C16" />
               </View>
               <View style={styles.menuItemTextCol}>
                 <Text style={styles.menuItemTitle}>{t("appLanguage")}</Text>
@@ -582,14 +581,14 @@ export default function SettingsScreen() {
               style={styles.menuItem}
               onPress={() => router.push("/craft-map" as any)}
             >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FEF3C7" }]}>
-                <Ionicons name="map-outline" size={18} color="#D97706" />
+              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FFF6E5" }]}>
+                <Ionicons name="map-outline" size={18} color="#835500" />
               </View>
               <View style={styles.menuItemTextCol}>
                 <Text style={styles.menuItemTitle}>Heritage Craft Map of India</Text>
                 <Text style={styles.menuItemDesc}>Explore GI craft clusters, artisan studio pins & directions</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
             </Pressable>
 
             <View style={styles.menuSeparator} />
@@ -599,14 +598,14 @@ export default function SettingsScreen() {
               style={styles.menuItem}
               onPress={() => router.push("/buyer-assistant")}
             >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F3E8FF" }]}>
-                <Ionicons name="sparkles" size={18} color="#9333EA" />
+              <View style={[styles.menuItemIconCircle, { backgroundColor: "#FBF0EA" }]}>
+                <Ionicons name="sparkles" size={18} color="#9F3C16" />
               </View>
               <View style={styles.menuItemTextCol}>
                 <Text style={styles.menuItemTitle}>Gemini AI Craft Assistant</Text>
                 <Text style={styles.menuItemDesc}>Voice & text heritage art recommendation</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
             </Pressable>
           </View>
         </View>
@@ -623,7 +622,7 @@ export default function SettingsScreen() {
               <Switch
                 value={orderNotifs}
                 onValueChange={(v) => toggleNotif("order", v)}
-                trackColor={{ false: "#E5E7EB", true: theme.accent }}
+                trackColor={{ false: "#E8DDD2", true: theme.accent }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -638,7 +637,7 @@ export default function SettingsScreen() {
               <Switch
                 value={promoNotifs}
                 onValueChange={(v) => toggleNotif("promo", v)}
-                trackColor={{ false: "#E5E7EB", true: theme.accent }}
+                trackColor={{ false: "#E8DDD2", true: theme.accent }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -653,7 +652,7 @@ export default function SettingsScreen() {
               <Switch
                 value={aiTipsNotifs}
                 onValueChange={(v) => toggleNotif("aiTips", v)}
-                trackColor={{ false: "#E5E7EB", true: theme.accent }}
+                trackColor={{ false: "#E8DDD2", true: theme.accent }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -665,14 +664,14 @@ export default function SettingsScreen() {
           <Text style={styles.sectionTitle}>HELP & LEGAL</Text>
           <View style={styles.groupCard}>
             <Pressable style={styles.menuItem} onPress={() => setShowHelpModal(true)}>
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F1F5F9" }]}>
-                <Ionicons name="help-circle-outline" size={18} color="#475569" />
+              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
+                <Ionicons name="help-circle-outline" size={18} color="#5C4B40" />
               </View>
               <View style={styles.menuItemTextCol}>
                 <Text style={styles.menuItemTitle}>FAQs & Customer Care</Text>
                 <Text style={styles.menuItemDesc}>Frequently asked questions & 24x7 support</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
             </Pressable>
 
             <View style={styles.menuSeparator} />
@@ -686,14 +685,14 @@ export default function SettingsScreen() {
                 )
               }
             >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F1F5F9" }]}>
-                <Ionicons name="document-text-outline" size={18} color="#475569" />
+              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
+                <Ionicons name="document-text-outline" size={18} color="#5C4B40" />
               </View>
               <View style={styles.menuItemTextCol}>
                 <Text style={styles.menuItemTitle}>Terms of Use</Text>
                 <Text style={styles.menuItemDesc}>Fair trade, buyer protection & artisan policy</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
             </Pressable>
 
             <View style={styles.menuSeparator} />
@@ -707,14 +706,14 @@ export default function SettingsScreen() {
                 )
               }
             >
-              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F1F5F9" }]}>
-                <Ionicons name="shield-checkmark-outline" size={18} color="#475569" />
+              <View style={[styles.menuItemIconCircle, { backgroundColor: "#F6F0E8" }]}>
+                <Ionicons name="shield-checkmark-outline" size={18} color="#5C4B40" />
               </View>
               <View style={styles.menuItemTextCol}>
                 <Text style={styles.menuItemTitle}>Privacy Policy</Text>
                 <Text style={styles.menuItemDesc}>Data security & privacy compliance</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+              <Ionicons name="chevron-forward" size={18} color="#CBBBAE" />
             </Pressable>
           </View>
         </View>
@@ -738,10 +737,10 @@ export default function SettingsScreen() {
             disabled={checkingUpdate}
           >
             {checkingUpdate ? (
-              <ActivityIndicator size="small" color="#D97706" />
+              <ActivityIndicator size="small" color="#835500" />
             ) : (
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Ionicons name="sparkles" size={14} color="#D97706" style={{ marginRight: 6 }} />
+                <Ionicons name="sparkles" size={14} color="#835500" style={{ marginRight: 6 }} />
                 <Text style={styles.checkUpdateBtnText}>
                   {language === "te"
                     ? "అప్‌డేట్‌లు పరిశీలించండి"
@@ -753,9 +752,11 @@ export default function SettingsScreen() {
             )}
           </Pressable>
           <Text style={styles.footerVersion}>App Version {CURRENT_APP_VERSION} (Build 1)</Text>
-          <Text style={styles.footerTagline}>
-            Made with ❤️ for Indian Heritage Artisans • ONDC Network
-          </Text>
+          <View style={styles.footerTaglineRow}>
+            <Text style={styles.footerTagline}>Made with </Text>
+            <Ionicons name="heart" size={11} color={theme.colors.primary} />
+            <Text style={styles.footerTagline}> for Indian Heritage Artisans • ONDC Network</Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -770,7 +771,7 @@ export default function SettingsScreen() {
           <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.sheetHandle} />
             <View style={styles.signOutBadge}>
-              <Ionicons name="log-out-outline" size={26} color="#DC2626" />
+              <Ionicons name="log-out-outline" size={26} color="#C62828" />
             </View>
             <Text style={styles.sheetTitle}>Sign Out from Artisan AI?</Text>
             <Text style={styles.sheetSub}>
@@ -918,37 +919,37 @@ export default function SettingsScreen() {
             <Text style={styles.photoSheetSubtitle}>Personalize your Artisan AI profile picture</Text>
 
             <Pressable style={styles.photoOptionBtn} onPress={handleTakePhoto}>
-              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#EFF6FF" }]}>
-                <Ionicons name="camera" size={20} color="#2563EB" />
+              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#F6F0E8" }]}>
+                <Ionicons name="camera" size={20} color="#9F3C16" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.photoOptionTitle}>Take Photo</Text>
                 <Text style={styles.photoOptionDesc}>Capture a new photo with camera</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+              <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
             </Pressable>
 
             <Pressable style={styles.photoOptionBtn} onPress={handlePickFromGallery}>
-              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#F0FDF4" }]}>
-                <Ionicons name="images" size={20} color="#16A34A" />
+              <View style={[styles.photoOptionIconCircle, { backgroundColor: "#ECFDF5" }]}>
+                <Ionicons name="images" size={20} color="#15803D" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.photoOptionTitle}>Choose from Gallery</Text>
                 <Text style={styles.photoOptionDesc}>Select from device photo album</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+              <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
             </Pressable>
 
             {profilePhoto && (
               <Pressable style={styles.photoOptionBtn} onPress={handleRemovePhoto}>
-                <View style={[styles.photoOptionIconCircle, { backgroundColor: "#FEF2F2" }]}>
-                  <Ionicons name="trash-outline" size={20} color="#DC2626" />
+                <View style={[styles.photoOptionIconCircle, { backgroundColor: "#FDECEB" }]}>
+                  <Ionicons name="trash-outline" size={20} color="#C62828" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.photoOptionTitle, { color: "#DC2626" }]}>Remove Photo</Text>
+                  <Text style={[styles.photoOptionTitle, { color: "#C62828" }]}>Remove Photo</Text>
                   <Text style={styles.photoOptionDesc}>Use clean default silhouette avatar</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+                <Ionicons name="chevron-forward" size={18} color="#9C8D7E" />
               </Pressable>
             )}
 
@@ -974,18 +975,18 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FAF9F6"
+    backgroundColor: "#FCF9F8"
   },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 4 : 10,
+    paddingTop: 10,
     paddingBottom: 14,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#E8E5DF"
+    borderBottomColor: "#F2EAE1"
   },
   backBtn: {
     width: 36,
@@ -1015,13 +1016,13 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 10,
     marginBottom: 12,
-    borderRadius: 16,
+    borderRadius: 20,
     paddingHorizontal: 18,
     paddingVertical: 16,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     elevation: 1,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.02,
     shadowRadius: 4
   },
@@ -1067,7 +1068,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#FFFFFF",
     elevation: 3,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.15,
     shadowRadius: 3
   },
@@ -1080,7 +1081,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 14,
     elevation: 2,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.08,
     shadowRadius: 4
   },
@@ -1097,14 +1098,14 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === "ios" ? 36 : 24,
     width: "100%",
     elevation: 8,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.15,
     shadowRadius: 10
   },
   photoSheetHandle: {
     width: 40,
     height: 4,
-    backgroundColor: "#D6D3D1",
+    backgroundColor: "#D6C8B8",
     borderRadius: 2,
     alignSelf: "center",
     marginBottom: 14
@@ -1117,7 +1118,7 @@ const styles = StyleSheet.create({
   },
   photoSheetSubtitle: {
     fontSize: 13,
-    color: "#78716C",
+    color: "#6E5D52",
     textAlign: "center",
     marginBottom: 16,
     marginTop: 2
@@ -1128,7 +1129,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     marginBottom: 8
   },
   photoOptionIconCircle: {
@@ -1146,20 +1147,20 @@ const styles = StyleSheet.create({
   },
   photoOptionDesc: {
     fontSize: 12,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 1
   },
   cancelPhotoBtn: {
     marginTop: 8,
     paddingVertical: 13,
     borderRadius: 12,
-    backgroundColor: "#F5F5F4",
+    backgroundColor: "#F6F0E8",
     alignItems: "center"
   },
   cancelPhotoBtnText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#44403C"
+    color: "#4A3C32"
   },
   profileDetailsCol: {
     flex: 1
@@ -1184,17 +1185,17 @@ const styles = StyleSheet.create({
     borderRadius: 6
   },
   rolePillSeller: {
-    backgroundColor: "#FEF3C7"
+    backgroundColor: "#FFF6E5"
   },
   rolePillBuyer: {
-    backgroundColor: "#F0FDF4"
+    backgroundColor: "#ECFDF5"
   },
   rolePillText: {
     fontSize: 11,
     fontWeight: "700"
   },
   rolePillTextSeller: {
-    color: "#B45309"
+    color: "#835500"
   },
   rolePillTextBuyer: {
     color: "#15803D"
@@ -1221,10 +1222,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 14,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     marginBottom: 12,
     elevation: 1,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.02,
     shadowRadius: 4
   },
@@ -1262,12 +1263,12 @@ const styles = StyleSheet.create({
   groupCard: {
     backgroundColor: "#FFFFFF",
     marginHorizontal: 16,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     paddingHorizontal: 16,
     elevation: 1,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.02,
     shadowRadius: 4
   },
@@ -1305,7 +1306,7 @@ const styles = StyleSheet.create({
   },
   menuSeparator: {
     height: 1,
-    backgroundColor: "#F5F3EF",
+    backgroundColor: "#F2EAE1",
     marginLeft: 50
   },
   editLinkText: {
@@ -1316,12 +1317,12 @@ const styles = StyleSheet.create({
 
   /* Inline address edit */
   inlineAddressBox: {
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     borderRadius: 10,
     padding: 10,
     marginVertical: 8,
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   addressTextInput: {
     fontSize: 13,
@@ -1354,9 +1355,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   langChipActive: {
     backgroundColor: theme.accent,
@@ -1403,16 +1404,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: "#F5C2C0",
     elevation: 1,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.02,
     shadowRadius: 3
   },
   myntraLogoutBtnText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#DC2626",
+    color: "#C62828",
     letterSpacing: 1
   },
   myntraLoginBtn: {
@@ -1440,28 +1441,34 @@ const styles = StyleSheet.create({
   checkUpdateBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#FFF6E5",
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 20,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: "#FDE68A"
+    borderColor: "#F5D89B"
   },
   checkUpdateBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#B45309"
+    color: "#835500"
   },
   footerVersion: {
     fontSize: 11,
-    color: "#94969F",
+    color: "#7D6D62",
     fontWeight: "600",
     marginBottom: 4
   },
+  footerTaglineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap"
+  },
   footerTagline: {
     fontSize: 11,
-    color: "#A1A1AA"
+    color: "#7D6D62"
   },
 
   /* Modals */
@@ -1482,7 +1489,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#D1D5DB",
+    backgroundColor: "#CBBBAE",
     alignSelf: "center",
     marginBottom: 16
   },
@@ -1490,7 +1497,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#FEE2E2",
+    backgroundColor: "#FDECEB",
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",
@@ -1499,13 +1506,13 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F2937",
+    color: "#1C1917",
     textAlign: "center",
     marginBottom: 6
   },
   sheetSub: {
     fontSize: 13,
-    color: "#6B7280",
+    color: "#6E5D52",
     textAlign: "center",
     lineHeight: 18,
     marginBottom: 16
@@ -1513,10 +1520,10 @@ const styles = StyleSheet.create({
   accountChip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#FAF7F2",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "#E8DDD2",
     padding: 12,
     marginBottom: 18
   },
@@ -1537,14 +1544,14 @@ const styles = StyleSheet.create({
   accountChipName: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1F2937"
+    color: "#1C1917"
   },
   accountChipEmail: {
     fontSize: 11,
-    color: "#6B7280"
+    color: "#6E5D52"
   },
   accountChipRole: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#F6F0E8",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6
@@ -1552,7 +1559,7 @@ const styles = StyleSheet.create({
   accountChipRoleText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#4B5563"
+    color: "#5C4B40"
   },
   sheetActions: {
     flexDirection: "row",
@@ -1562,19 +1569,19 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 13,
     borderRadius: 10,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#F6F0E8",
     alignItems: "center"
   },
   cancelModalText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#4B5563"
+    color: "#5C4B40"
   },
   confirmSignOutBtn: {
     flex: 1,
     paddingVertical: 13,
     borderRadius: 10,
-    backgroundColor: "#DC2626",
+    backgroundColor: "#C62828",
     alignItems: "center"
   },
   confirmSignOutText: {
@@ -1585,9 +1592,9 @@ const styles = StyleSheet.create({
 
   /* Coupons & Help */
   couponCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#FAF7F2",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#E8DDD2",
     borderStyle: "dashed",
     borderRadius: 12,
     padding: 14,
@@ -1609,28 +1616,28 @@ const styles = StyleSheet.create({
   couponCode: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#0F172A",
+    color: "#1C1917",
     marginBottom: 2
   },
   couponDesc: {
     fontSize: 12,
-    color: "#64748B"
+    color: "#6E5D52"
   },
   helpRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9"
+    borderBottomColor: "#F6F0E8"
   },
   helpRowTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#1E293B"
+    color: "#1C1917"
   },
   helpRowSub: {
     fontSize: 12,
-    color: "#64748B",
+    color: "#6E5D52",
     marginTop: 1
   },
   closeModalBtn: {

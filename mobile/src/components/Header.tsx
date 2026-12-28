@@ -140,25 +140,26 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
-    backgroundColor: "transparent",
+    backgroundColor: theme.colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.borderLight
   },
   left: {
     flexDirection: "row",
     alignItems: "center",
-    flex: 1
+    flex: 1,
+    marginRight: theme.spacing.sm
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cream,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: theme.spacing.md,
+    marginRight: theme.spacing.sm,
     borderWidth: 1,
-    borderColor: theme.colors.borderLight
+    borderColor: theme.colors.border
   },
   titleContainer: {
     flex: 1
@@ -166,11 +167,12 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.xs
+    gap: 6
   },
   title: {
+    flexShrink: 1,
     fontSize: theme.typography.sizes.xl,
-    fontWeight: theme.typography.weights.bold,
+    fontWeight: theme.typography.weights.extrabold,
     color: theme.colors.ink,
     letterSpacing: -0.3
   },
@@ -180,14 +182,14 @@ const styles = StyleSheet.create({
     marginTop: 2
   },
   roleBadge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: theme.radius.xs
+    borderRadius: theme.radius.full
   },
   roleBadgeText: {
-    fontSize: 9,
-    fontWeight: theme.typography.weights.bold,
-    letterSpacing: 0.5
+    fontSize: 9.5,
+    fontWeight: theme.typography.weights.extrabold,
+    letterSpacing: 0.4
   },
   artisanBadge: {
     backgroundColor: theme.colors.primaryLight
@@ -204,23 +206,23 @@ const styles = StyleSheet.create({
   right: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.spacing.sm
+    gap: theme.spacing.xs
   },
   bellBtn: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cream,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: theme.colors.borderLight,
+    borderColor: theme.colors.border,
     position: "relative"
   },
   notifBadge: {
     position: "absolute",
-    top: -4,
-    right: -4,
+    top: -3,
+    right: -3,
     backgroundColor: theme.colors.primary,
     borderRadius: 9,
     minWidth: 18,
@@ -229,11 +231,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF"
+    borderColor: theme.colors.surface
   },
   notifBadgeText: {
-    color: "#FFFFFF",
+    color: theme.colors.white,
     fontSize: 9,
-    fontWeight: "800"
+    fontWeight: theme.typography.weights.extrabold
   }
 });

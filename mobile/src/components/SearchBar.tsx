@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   TextInput,
@@ -24,18 +24,22 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   onClear,
   style
 }) => {
+  const [focused, setFocused] = useState(false);
+
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, focused && styles.focused, style]}>
       <Ionicons
         name="search-outline"
         size={18}
-        color={theme.colors.inkMuted}
+        color={focused ? theme.colors.primary : theme.colors.inkMuted}
         style={styles.searchIcon}
       />
       <TextInput
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         placeholderTextColor={theme.colors.inkSubtle}
         returnKeyType="search"
@@ -49,6 +53,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             onClear?.();
           }}
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
           style={styles.clearBtn}
         >
           <Ionicons name="close-circle" size={18} color={theme.colors.inkSubtle} />
@@ -62,13 +68,18 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cream,
     borderRadius: theme.radius.full,
     borderWidth: 1,
     borderColor: theme.colors.border,
     paddingHorizontal: theme.spacing.md,
-    height: 44,
+    minHeight: 46,
     ...theme.shadows.sm
+  },
+  focused: {
+    borderColor: theme.colors.primary,
+    borderWidth: 1.5,
+    backgroundColor: theme.colors.surface
   },
   searchIcon: {
     marginRight: theme.spacing.sm
@@ -77,9 +88,9 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: theme.typography.sizes.md,
     color: theme.colors.ink,
-    paddingVertical: 0
+    paddingVertical: 10
   },
   clearBtn: {
-    padding: 2
+    padding: 4
   }
 });

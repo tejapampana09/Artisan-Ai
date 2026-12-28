@@ -25,7 +25,13 @@ export const Card: React.FC<CardProps> = ({
 
   if (onPress) {
     return (
-      <Pressable style={cardStyle} onPress={onPress}>
+      <Pressable
+        style={({ pressed }) => [
+          ...cardStyle,
+          pressed && { opacity: theme.press.opacity, transform: [{ scale: 0.99 }] }
+        ]}
+        onPress={onPress}
+      >
         {children}
       </Pressable>
     );
@@ -36,12 +42,12 @@ export const Card: React.FC<CardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: theme.radius.lg,
+    borderRadius: theme.radius.xl,
     backgroundColor: theme.colors.card,
     padding: theme.spacing.lg
   },
   elevated: {
-    ...theme.shadows.md,
+    ...theme.shadows.sm,
     borderWidth: 1,
     borderColor: theme.colors.borderLight
   },

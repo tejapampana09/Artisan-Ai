@@ -24,12 +24,14 @@ export const Chip: React.FC<ChipProps> = ({
 }) => {
   return (
     <Pressable
-      style={[
+      style={({ pressed }) => [
         styles.chip,
         selected && styles.selectedChip,
+        pressed && { opacity: theme.press.opacity, transform: [{ scale: 0.96 }] },
         style
       ]}
       onPress={onPress}
+      hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ selected }}
     >
@@ -37,8 +39,8 @@ export const Chip: React.FC<ChipProps> = ({
         <Ionicons
           name={icon}
           size={14}
-          color={selected ? "#FFFFFF" : theme.colors.inkMuted}
-          style={{ marginRight: 4 }}
+          color={selected ? theme.colors.white : theme.colors.inkMuted}
+          style={{ marginRight: 5 }}
         />
       )}
       <Text
@@ -68,8 +70,9 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 7,
+    minHeight: 36,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
@@ -78,24 +81,25 @@ const styles = StyleSheet.create({
   },
   selectedChip: {
     backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary
+    borderColor: theme.colors.primary,
+    ...theme.shadows.sm
   },
   text: {
     fontSize: theme.typography.sizes.sm,
     color: theme.colors.inkMuted,
-    fontWeight: theme.typography.weights.medium
+    fontWeight: theme.typography.weights.semibold
   },
   selectedText: {
-    color: "#FFFFFF",
+    color: theme.colors.white,
     fontWeight: theme.typography.weights.bold
   },
   count: {
     fontSize: theme.typography.sizes.xs,
     color: theme.colors.inkSubtle,
-    marginLeft: 4,
-    fontWeight: theme.typography.weights.semibold
+    marginLeft: 5,
+    fontWeight: theme.typography.weights.bold
   },
   selectedCount: {
-    color: "rgba(255, 255, 255, 0.85)"
+    color: "rgba(255, 255, 255, 0.88)"
   }
 });

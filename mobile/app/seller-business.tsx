@@ -52,8 +52,10 @@ export default function SellerBusinessScreen() {
         api.sellerProducts()
       ]);
 
+      let hasCopilot = false;
       if (copilotRes.status === "fulfilled" && copilotRes.value) {
         setCopilot(copilotRes.value);
+        hasCopilot = true;
       }
       if (readyRes.status === "fulfilled" && readyRes.value) {
         setReadiness(readyRes.value);
@@ -75,7 +77,7 @@ export default function SellerBusinessScreen() {
         const catList = Array.isArray(oppData.category_demand) ? oppData.category_demand : [];
         setCategoryDemands(catList);
 
-        if (!copilot && oppData.copilot_insight) {
+        if (!hasCopilot && oppData.copilot_insight) {
           setCopilot(oppData.copilot_insight);
         }
 
@@ -115,7 +117,7 @@ export default function SellerBusinessScreen() {
     } finally {
       setLoading(false);
     }
-  }, [copilot]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -152,7 +154,7 @@ export default function SellerBusinessScreen() {
 
 
   return (
-    <Screen safeArea={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
         title="Demand & Intelligence"
         subtitle="Marketplace Demand, ML Forecasts & Readiness"
@@ -582,15 +584,16 @@ export default function SellerBusinessScreen() {
 const styles = StyleSheet.create({
   content: {
     padding: 16,
-    paddingBottom: 120
+    paddingBottom: 28
   },
   readinessCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#E8E2D9",
+    borderColor: theme.colors.borderLight,
     padding: 16,
-    marginBottom: 16
+    marginBottom: 16,
+    ...theme.shadows.sm
   },
   readinessTop: {
     flexDirection: "row",
@@ -598,35 +601,37 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   readinessTitle: {
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: "800",
-    color: "#1C1C1C"
+    color: theme.colors.ink
   },
   readinessSub: {
-    fontSize: 11,
-    color: "#6B5B51",
-    marginTop: 2
+    fontSize: 12,
+    color: theme.colors.inkMuted,
+    marginTop: 2,
+    lineHeight: 17
   },
   scoreCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: "#FAF7F2",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: theme.colors.primaryLight,
     borderWidth: 2,
-    borderColor: "#A6533B",
+    borderColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center"
   },
   scoreNumber: {
     fontSize: 15,
-    color: "#A6533B",
-    fontWeight: "900"
+    color: theme.colors.primary,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"]
   },
   readinessBadges: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F5EFEB",
+    borderTopColor: theme.colors.borderLight,
     gap: 8
   },
   badgeItem: {
@@ -635,23 +640,24 @@ const styles = StyleSheet.create({
     gap: 8
   },
   badgeItemText: {
-    fontSize: 12,
-    color: "#6B5B51",
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
     fontWeight: "500",
     flex: 1
   },
   emptyNoticeText: {
-    fontSize: 11,
-    color: "#8A726A",
+    fontSize: 12,
+    color: theme.colors.inkMuted,
     marginTop: 8
   },
   copilotCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderColor: "#E8E2D9",
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    borderColor: theme.colors.borderLight,
     borderWidth: 1,
     padding: 16,
-    marginBottom: 16
+    marginBottom: 16,
+    ...theme.shadows.sm
   },
   copilotHeader: {
     flexDirection: "row",
@@ -660,10 +666,10 @@ const styles = StyleSheet.create({
     marginBottom: 10
   },
   copilotAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#A6533B",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -677,28 +683,30 @@ const styles = StyleSheet.create({
     color: theme.colors.inkMuted
   },
   copilotText: {
-    ...theme.typography.body,
+    fontSize: 13.5,
     color: theme.colors.ink,
-    lineHeight: 22
+    lineHeight: 21
   },
   actionItemBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: theme.colors.primaryLight + "15",
-    padding: theme.spacing.sm,
-    borderRadius: theme.radius.sm,
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.primaryMuted,
+    padding: 12,
+    borderRadius: 12,
     marginTop: theme.spacing.md
   },
   actionList: {
     marginTop: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.borderLight,
     gap: 6
   },
   actionListTitle: {
-    ...theme.typography.caption,
+    fontSize: 11.5,
     fontWeight: "700",
     color: theme.colors.inkMuted,
     marginBottom: 4
@@ -709,8 +717,9 @@ const styles = StyleSheet.create({
     gap: 8
   },
   actionItemText: {
-    ...theme.typography.bodySmall,
-    color: theme.colors.inkLight,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: theme.colors.inkMuted,
     flex: 1
   },
   demandCardsContainer: {
@@ -718,13 +727,14 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.lg
   },
   demandCatCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.surface,
     padding: theme.spacing.md
   },
   demandCatHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start"
+    alignItems: "flex-start",
+    gap: 8
   },
   demandCatTitle: {
     ...theme.typography.subtitle,
@@ -732,7 +742,7 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   demandCatSource: {
-    ...theme.typography.caption,
+    fontSize: 11.5,
     color: theme.colors.inkMuted,
     marginTop: 2
   },
@@ -740,8 +750,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: theme.radius.full
   },
   demandTagText: {
@@ -750,21 +760,22 @@ const styles = StyleSheet.create({
   },
   demandCatFooter: {
     marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.xs,
+    paddingTop: theme.spacing.xs + 2,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderLight,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6
   },
   demandBenchmarkText: {
-    ...theme.typography.caption,
-    color: theme.colors.inkLight
+    fontSize: 11.5,
+    color: theme.colors.inkMuted
   },
   demandEventBreakdown: {
-    ...theme.typography.caption,
-    color: theme.colors.inkMuted,
-    fontSize: 10
+    fontSize: 11,
+    color: theme.colors.inkMuted
   },
   emptyCard: {
     alignItems: "center",
@@ -774,10 +785,11 @@ const styles = StyleSheet.create({
     gap: 8
   },
   emptyCardText: {
-    ...theme.typography.caption,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: theme.colors.inkMuted,
     textAlign: "center",
-    maxWidth: 260
+    maxWidth: 270
   },
   mlCard: {
     marginBottom: theme.spacing.lg
@@ -793,7 +805,8 @@ const styles = StyleSheet.create({
     color: theme.colors.ink
   },
   mlDesc: {
-    ...theme.typography.bodySmall,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: theme.colors.inkMuted,
     marginBottom: theme.spacing.sm
   },
@@ -810,49 +823,57 @@ const styles = StyleSheet.create({
     paddingVertical: 8
   },
   predictingText: {
-    ...theme.typography.caption,
+    fontSize: 12,
     color: theme.colors.primary,
-    fontWeight: "600"
+    fontWeight: "600",
+    flex: 1
   },
   demandBox: {
-    backgroundColor: theme.colors.surfaceVariant,
+    backgroundColor: theme.colors.cream,
     padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     marginTop: theme.spacing.xs,
     marginBottom: theme.spacing.xs
   },
   demandRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center"
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6
   },
   demandLabel: {
-    ...theme.typography.bodySmall,
+    fontSize: 12.5,
     fontWeight: "600",
-    color: theme.colors.ink
+    color: theme.colors.inkMuted
   },
   demandValue: {
-    ...theme.typography.subtitle,
-    fontWeight: "800"
+    fontSize: 13.5,
+    fontWeight: "800",
+    flexShrink: 1
   },
   demandSubValue: {
-    ...theme.typography.bodySmall,
+    fontSize: 12.5,
     fontWeight: "700",
     color: theme.colors.ink
   },
   demandProductTitle: {
-    ...theme.typography.bodySmall,
+    fontSize: 12.5,
     fontWeight: "700",
     color: theme.colors.ink,
-    maxWidth: "60%",
+    flexShrink: 1,
     textAlign: "right"
   },
   telemetryGrid: {
     flexDirection: "row",
     justifyContent: "space-between",
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.sm,
-    padding: theme.spacing.sm,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    padding: 10,
     marginTop: theme.spacing.sm,
     marginBottom: 4
   },
@@ -861,47 +882,48 @@ const styles = StyleSheet.create({
     flex: 1
   },
   telemetryItemLabel: {
-    ...theme.typography.caption,
+    fontSize: 10.5,
     color: theme.colors.inkMuted,
-    fontSize: 10,
+    fontWeight: "600",
     textTransform: "uppercase"
   },
   telemetryItemValue: {
-    ...theme.typography.bodySmall,
+    fontSize: 13,
     fontWeight: "800",
     color: theme.colors.ink,
-    marginTop: 2
+    marginTop: 2,
+    fontVariant: ["tabular-nums"]
   },
   noProductsBox: {
     alignItems: "center",
     justifyContent: "center",
     padding: theme.spacing.md,
     gap: 8,
-    backgroundColor: theme.colors.surfaceVariant,
-    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.cream,
+    borderRadius: 14,
     marginVertical: theme.spacing.xs
   },
   noProductsText: {
-    ...theme.typography.caption,
+    fontSize: 12,
     color: theme.colors.inkMuted,
     textAlign: "center",
     lineHeight: 18
   },
   demandSub: {
-    ...theme.typography.caption,
+    fontSize: 11,
     color: theme.colors.inkMuted,
     marginTop: 6
   },
   modelMetaBox: {
     marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.xs,
+    paddingTop: theme.spacing.xs + 2,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border
+    borderTopColor: theme.colors.borderLight
   },
   modelMetaText: {
-    ...theme.typography.caption,
-    color: theme.colors.inkMuted,
-    fontSize: 10
+    fontSize: 11,
+    lineHeight: 16,
+    color: theme.colors.inkMuted
   },
   oppCard: {
     marginBottom: theme.spacing.sm
@@ -910,27 +932,29 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 4
+    flexWrap: "wrap",
+    gap: 6,
+    marginBottom: 6
   },
   oppTitle: {
     ...theme.typography.subtitle,
     color: theme.colors.ink,
-    flex: 1,
-    marginRight: 8
+    flex: 1
   },
   oppTag: {
-    ...theme.typography.caption,
+    fontSize: 11,
     color: theme.colors.primary,
     fontWeight: "700",
-    backgroundColor: theme.colors.surfaceVariant,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    backgroundColor: theme.colors.primaryLight,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: theme.radius.full
   },
   oppDesc: {
-    ...theme.typography.bodySmall,
-    color: theme.colors.inkLight,
-    marginBottom: 6
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: theme.colors.inkMuted,
+    marginBottom: 8
   },
   oppActionRow: {
     flexDirection: "row",
@@ -939,7 +963,7 @@ const styles = StyleSheet.create({
     marginBottom: 8
   },
   oppActionText: {
-    ...theme.typography.caption,
+    fontSize: 12,
     color: theme.colors.primary,
     fontWeight: "600",
     flex: 1
@@ -948,15 +972,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
     marginTop: 4
   },
   oppPrice: {
-    ...theme.typography.caption,
+    fontSize: 12,
     color: theme.colors.ink,
-    fontWeight: "700"
+    fontWeight: "700",
+    flexShrink: 1
   },
   offlineCard: {
-    marginBottom: theme.spacing.xl
+    marginBottom: theme.spacing.lg
   },
   offlineHeader: {
     flexDirection: "row",
@@ -969,7 +996,7 @@ const styles = StyleSheet.create({
     color: theme.colors.ink
   },
   offlineCount: {
-    ...theme.typography.caption,
+    fontSize: 12,
     color: theme.colors.inkMuted,
     marginTop: 2
   },

@@ -24,7 +24,11 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
       {actionLabel && onAction && (
-        <Pressable onPress={onAction} hitSlop={8}>
+        <Pressable
+          onPress={onAction}
+          hitSlop={8}
+          style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
+        >
           <Text style={styles.action}>{actionLabel}</Text>
         </Pressable>
       )}
@@ -35,17 +39,18 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
     marginBottom: theme.spacing.md,
-    marginTop: theme.spacing.lg
+    marginTop: theme.spacing.lg,
+    gap: 8
   },
   textContainer: {
     flex: 1
   },
   title: {
     fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.bold,
+    fontWeight: theme.typography.weights.extrabold,
     color: theme.colors.ink,
     letterSpacing: -0.3
   },
@@ -53,6 +58,10 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.xs,
     color: theme.colors.inkMuted,
     marginTop: 2
+  },
+  actionBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 6
   },
   action: {
     fontSize: theme.typography.sizes.sm,

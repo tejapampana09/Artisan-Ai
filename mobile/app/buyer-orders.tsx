@@ -6,15 +6,15 @@ import {
   StyleSheet,
   ActivityIndicator,
   Pressable,
-  ScrollView,
   RefreshControl,
-  Image,
   Platform,
   StatusBar,
   Alert,
   Modal,
-  TextInput
+  TextInput,
+  KeyboardAvoidingView
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../src/api";
@@ -123,38 +123,39 @@ export default function BuyerOrders() {
   const getStatusBadge = (status: string = "CONFIRMED") => {
     const s = status.toUpperCase();
     if (s === "DELIVERED") {
-      return { bg: "#E8F5E9", color: "#2E7D32", label: "Delivered" };
+      return { bg: theme.colors.successLight, color: theme.colors.success, label: "Delivered" };
     }
-    if (s === "DISPATCHED" || s === "IN_TRANSIT") {
-      return { bg: "#E3F2FD", color: "#1565C0", label: "In Transit" };
+    if (s === "DISPATCHED" || s === "IN_TRANSIT" || s === "SHIPPED") {
+      return { bg: "#EEF2FF", color: "#3730A3", label: "In Transit" };
     }
     if (s === "CANCELLED") {
-      return { bg: "#FFEBEE", color: "#C62828", label: "Cancelled" };
+      return { bg: theme.colors.dangerLight, color: theme.colors.danger, label: "Cancelled" };
     }
-    return { bg: "#FFF8E1", color: "#F57F17", label: "Artisan Preparing" };
+    return { bg: theme.colors.warningLight, color: theme.colors.warning, label: "Artisan Preparing" };
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.surface} />
       {/* Top Header */}
       <View style={styles.header}>
         <Pressable
-          style={styles.backBtn}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
           onPress={() => {
             if (router.canGoBack()) router.back();
             else router.replace("/buyer");
           }}
           hitSlop={10}
         >
-          <Ionicons name="arrow-back" size={20} color={theme.ink} />
+          <Ionicons name="arrow-back" size={20} color={theme.colors.ink} />
         </Pressable>
         <Text style={styles.headerTitle}>My Orders</Text>
         <Pressable
-          style={styles.cartIconBtn}
+          style={({ pressed }) => [styles.cartIconBtn, pressed && { opacity: 0.7 }]}
           onPress={() => router.push("/buyer-cart")}
           hitSlop={10}
         >
-          <Ionicons name="bag-handle-outline" size={20} color={theme.ink} />
+          <Ionicons name="bag-handle-outline" size={20} color={theme.colors.ink} />
         </Pressable>
       </View>
 
@@ -165,7 +166,11 @@ export default function BuyerOrders() {
           return (
             <Pressable
               key={tab}
-              style={[styles.filterTab, active && styles.filterTabActive]}
+              style={({ pressed }) => [
+                styles.filterTab,
+                active && styles.filterTabActive,
+                pressed && { opacity: 0.85 }
+              ]}
               onPress={() => setStatusFilter(tab)}
             >
               <Text style={[styles.filterTabText, active && styles.filterTabTextActive]}>
@@ -178,7 +183,7 @@ export default function BuyerOrders() {
 
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={theme.accent} />
+          <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text style={styles.loadingText}>Retrieving your orders…</Text>
         </View>
       ) : (
@@ -188,9 +193,12 @@ export default function BuyerOrders() {
           contentContainerStyle={styles.listContent}
           onScroll={onScroll}
           scrollEventThrottle={scrollEventThrottle}
+          showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
+              tintColor={theme.colors.primary}
+              colors={[theme.colors.primary]}
               onRefresh={() => {
                 setRefreshing(true);
                 loadOrders();
@@ -200,20 +208,29 @@ export default function BuyerOrders() {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="cube-outline" size={44} color={theme.accent} />
+                <Ionicons name="cube-outline" size={40} color={theme.colors.primary} />
               </View>
               <Text style={styles.emptyTitle}>No orders yet</Text>
               <Text style={styles.emptySub}>
                 When you order handcrafted items from our master artisans, your tracking and status will appear here.
               </Text>
-              <Pressable style={styles.exploreBtn} onPress={() => router.replace("/buyer")}>
+              <Pressable
+                style={({ pressed }) => [styles.exploreBtn, pressed && { opacity: 0.9 }]}
+                onPress={() => router.replace("/buyer")}
+              >
                 <Text style={styles.exploreBtnText}>Browse Artisan Collection</Text>
               </Pressable>
             </View>
           }
           renderItem={({ item }) => {
-            const badge = getStatusBadge(item.status);
-            const total = item.total_price ?? item.total_amount ?? item.amount ?? "—";
+            const st = String(item.status || "CONFIRMED").toUpperCase();
+            const isCancelled = st === "CANCELLED";
+            const badge = getStatusBadge(st);
+            const rawTotal = item.total_price ?? item.total_amount ?? item.amount;
+            const totalLabel =
+              rawTotal != null && !Number.isNaN(Number(rawTotal))
+                ? `₹${Number(rawTotal).toLocaleString("en-IN")}`
+                : "—";
             const orderDate = item.created_at
               ? new Date(item.created_at).toLocaleDateString("en-IN", {
                   day: "numeric",
@@ -221,6 +238,9 @@ export default function BuyerOrders() {
                   year: "numeric"
                 })
               : "Recent Order";
+            const isDispatched = ["DISPATCHED", "SHIPPED", "IN_TRANSIT", "DELIVERED"].includes(st);
+            const isDelivered = st === "DELIVERED";
+            const isCrafting = !isCancelled && st !== "PENDING";
 
             return (
               <View style={styles.orderCard}>
@@ -240,7 +260,7 @@ export default function BuyerOrders() {
                 {/* Product Summary */}
                 <View style={styles.productRow}>
                   <View style={styles.thumbBox}>
-                    <Ionicons name="sparkles" size={20} color={theme.accent} />
+                    <Ionicons name="sparkles" size={20} color={theme.colors.primary} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.itemTitle} numberOfLines={2}>
@@ -248,52 +268,43 @@ export default function BuyerOrders() {
                     </Text>
                     <Text style={styles.qtyText}>Qty: {item.quantity || 1} · Fair Artisan Direct</Text>
                   </View>
-                  <Text style={styles.totalPrice}>₹{total}</Text>
+                  <Text style={styles.totalPrice}>{totalLabel}</Text>
                 </View>
 
                 {/* Tracking Progress Dots */}
-                <View style={styles.trackerContainer}>
-                  <View style={styles.trackerStep}>
-                    <View style={[styles.stepDot, styles.stepDotDone]} />
-                    <Text style={styles.stepLabel}>Confirmed</Text>
+                {!isCancelled ? (
+                  <View style={styles.trackerContainer}>
+                    <View style={styles.trackerStep}>
+                      <View style={[styles.stepDot, styles.stepDotDone]} />
+                      <Text style={styles.stepLabel}>Confirmed</Text>
+                    </View>
+                    <View style={[styles.trackerLine, isCrafting && styles.trackerLineDone]} />
+                    <View style={styles.trackerStep}>
+                      <View style={[styles.stepDot, isCrafting && styles.stepDotDone]} />
+                      <Text style={styles.stepLabel}>Crafting</Text>
+                    </View>
+                    <View style={[styles.trackerLine, isDispatched && styles.trackerLineDone]} />
+                    <View style={styles.trackerStep}>
+                      <View style={[styles.stepDot, isDispatched && styles.stepDotDone]} />
+                      <Text style={styles.stepLabel}>Dispatched</Text>
+                    </View>
+                    <View style={[styles.trackerLine, isDelivered && styles.trackerLineDone]} />
+                    <View style={styles.trackerStep}>
+                      <View style={[styles.stepDot, isDelivered && styles.stepDotDone]} />
+                      <Text style={styles.stepLabel}>Delivered</Text>
+                    </View>
                   </View>
-                  <View style={styles.trackerLine} />
-                  <View style={styles.trackerStep}>
-                    <View
-                      style={[
-                        styles.stepDot,
-                        item.status !== "PENDING" && styles.stepDotDone
-                      ]}
-                    />
-                    <Text style={styles.stepLabel}>Artisan Crafting</Text>
+                ) : (
+                  <View style={styles.cancelledNotice}>
+                    <Ionicons name="close-circle-outline" size={16} color={theme.colors.danger} />
+                    <Text style={styles.cancelledNoticeText}>This order was cancelled.</Text>
                   </View>
-                  <View style={styles.trackerLine} />
-                  <View style={styles.trackerStep}>
-                    <View
-                      style={[
-                        styles.stepDot,
-                        (item.status === "DISPATCHED" || item.status === "DELIVERED") &&
-                          styles.stepDotDone
-                      ]}
-                    />
-                    <Text style={styles.stepLabel}>Dispatched</Text>
-                  </View>
-                  <View style={styles.trackerLine} />
-                  <View style={styles.trackerStep}>
-                    <View
-                      style={[
-                        styles.stepDot,
-                        item.status === "DELIVERED" && styles.stepDotDone
-                      ]}
-                    />
-                    <Text style={styles.stepLabel}>Delivered</Text>
-                  </View>
-                </View>
+                )}
 
                 {/* Shipping Location */}
                 {item.delivery_address && (
                   <View style={styles.addressRow}>
-                    <Ionicons name="location-outline" size={14} color={theme.muted} style={{ marginRight: 4 }} />
+                    <Ionicons name="location-outline" size={14} color={theme.colors.inkMuted} style={{ marginRight: 5 }} />
                     <Text style={styles.addressText} numberOfLines={1}>
                       Ship to: {item.delivery_address}
                     </Text>
@@ -302,26 +313,31 @@ export default function BuyerOrders() {
 
                 {/* Action Buttons */}
                 <View style={styles.actionRow}>
-                  {/* Cancel for Pending */}
-                  {["CONFIRMED", "PROCESSING", "PENDING"].includes((item.status || "").toUpperCase()) && (
+                  {["CONFIRMED", "PROCESSING", "PENDING"].includes(st) && (
                     <Pressable
-                      style={[styles.helpBtn, { borderColor: "#FFCDD2" }]}
+                      style={({ pressed }) => [
+                        styles.helpBtn,
+                        { borderColor: theme.colors.dangerMuted },
+                        pressed && { opacity: 0.75 }
+                      ]}
                       onPress={() => handleCancelOrder(item.id)}
                     >
-                      <Ionicons name="close-circle-outline" size={14} color="#C62828" style={{ marginRight: 4 }} />
-                      <Text style={[styles.helpBtnText, { color: "#C62828" }]}>Cancel Order</Text>
+                      <Ionicons name="close-circle-outline" size={14} color={theme.colors.danger} style={{ marginRight: 4 }} />
+                      <Text style={[styles.helpBtnText, { color: theme.colors.danger }]}>Cancel Order</Text>
                     </Pressable>
                   )}
 
-                  {/* Review Button for Delivered Orders */}
-                  {(item.status || "").toUpperCase() === "DELIVERED" && (
+                  {isDelivered && (
                     <Pressable
-                      style={[
+                      style={({ pressed }) => [
                         styles.helpBtn,
                         {
-                          borderColor: "#F59E0B",
-                          backgroundColor: reviewedOrderIds.has(item.id) ? "#F3F4F6" : "#FFFBEB"
-                        }
+                          borderColor: theme.colors.accentMuted,
+                          backgroundColor: reviewedOrderIds.has(item.id)
+                            ? theme.colors.surfaceMuted
+                            : theme.colors.accentLight
+                        },
+                        pressed && !reviewedOrderIds.has(item.id) && { opacity: 0.8 }
                       ]}
                       onPress={() => handleOpenReviewModal(item)}
                       disabled={reviewedOrderIds.has(item.id)}
@@ -329,32 +345,32 @@ export default function BuyerOrders() {
                       <Ionicons
                         name={reviewedOrderIds.has(item.id) ? "checkmark-circle" : "star"}
                         size={14}
-                        color={reviewedOrderIds.has(item.id) ? "#10B981" : "#F59E0B"}
+                        color={reviewedOrderIds.has(item.id) ? theme.colors.success : theme.colors.accentDark}
                         style={{ marginRight: 4 }}
                       />
                       <Text
                         style={[
                           styles.helpBtnText,
                           {
-                            color: reviewedOrderIds.has(item.id) ? "#10B981" : "#B45309",
+                            color: reviewedOrderIds.has(item.id) ? theme.colors.success : theme.colors.accentDark,
                             fontWeight: "800"
                           }
                         ]}
                       >
-                        {reviewedOrderIds.has(item.id) ? "Reviewed ✓" : "Write Review"}
+                        {reviewedOrderIds.has(item.id) ? "Reviewed" : "Write Review"}
                       </Text>
                     </Pressable>
                   )}
 
                   <Pressable
-                    style={styles.helpBtn}
+                    style={({ pressed }) => [styles.helpBtn, pressed && { opacity: 0.75 }]}
                     onPress={() => router.push("/buyer-assistant")}
                   >
-                    <Ionicons name="chatbubble-ellipses-outline" size={14} color={theme.accent} style={{ marginRight: 4 }} />
+                    <Ionicons name="chatbubble-ellipses-outline" size={14} color={theme.colors.primary} style={{ marginRight: 4 }} />
                     <Text style={styles.helpBtnText}>Order Assistant</Text>
                   </Pressable>
                   <Pressable
-                    style={styles.reorderBtn}
+                    style={({ pressed }) => [styles.reorderBtn, pressed && { opacity: 0.9 }]}
                     onPress={() => router.push("/buyer")}
                   >
                     <Text style={styles.reorderBtnText}>Buy Again</Text>
@@ -373,27 +389,30 @@ export default function BuyerOrders() {
         animationType="slide"
         onRequestClose={() => setReviewModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
           <View style={styles.modalSheet}>
+            <View style={styles.sheetHandle} />
             <View style={styles.modalHeader}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ fontSize: 20, marginRight: 6 }}>⭐</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Ionicons name="star" size={20} color={theme.colors.accent} />
                 <Text style={styles.modalTitle}>Rate & Review Craft</Text>
               </View>
-              <Pressable onPress={() => setReviewModalVisible(false)} hitSlop={8}>
-                <Ionicons name="close" size={24} color={theme.ink} />
+              <Pressable onPress={() => setReviewModalVisible(false)} hitSlop={10} style={styles.modalCloseBtn}>
+                <Ionicons name="close" size={20} color={theme.colors.ink} />
               </Pressable>
             </View>
 
             <Text style={styles.modalSub}>
               Share your experience as a verified collector of{" "}
-              <Text style={{ fontWeight: "800", color: theme.ink }}>
+              <Text style={{ fontWeight: "800", color: theme.colors.ink }}>
                 {targetOrderForReview?.product_title || "this handcrafted item"}
               </Text>
               :
             </Text>
 
-            {/* Interactive 5-Star Selector */}
             <View style={styles.starRow}>
               {[1, 2, 3, 4, 5].map((star) => (
                 <Pressable
@@ -405,7 +424,7 @@ export default function BuyerOrders() {
                   <Ionicons
                     name={star <= reviewRating ? "star" : "star-outline"}
                     size={36}
-                    color="#F59E0B"
+                    color={theme.colors.accent}
                   />
                 </Pressable>
               ))}
@@ -413,21 +432,20 @@ export default function BuyerOrders() {
 
             <Text style={styles.ratingText}>
               {reviewRating === 5
-                ? "⭐⭐⭐⭐⭐ Exceptional Masterpiece"
+                ? "5 / 5 · Exceptional Masterpiece"
                 : reviewRating === 4
-                ? "⭐⭐⭐⭐ Very High Quality"
+                ? "4 / 5 · Very High Quality"
                 : reviewRating === 3
-                ? "⭐⭐⭐ Good Authentic Craft"
+                ? "3 / 5 · Good Authentic Craft"
                 : reviewRating === 2
-                ? "⭐⭐ Needs Improvement"
-                : "⭐ Disappointed"}
+                ? "2 / 5 · Needs Improvement"
+                : "1 / 5 · Disappointed"}
             </Text>
 
-            {/* Review Comment Input */}
             <TextInput
               style={styles.commentInput}
               placeholder="What did you love about the craft, texture, materials, or artisan's packaging?..."
-              placeholderTextColor={theme.muted}
+              placeholderTextColor={theme.colors.inkLight}
               multiline
               numberOfLines={4}
               value={reviewComment}
@@ -435,21 +453,24 @@ export default function BuyerOrders() {
               textAlignVertical="top"
             />
 
-            {/* Submit & Cancel Buttons */}
             <View style={styles.modalActions}>
               <Pressable
-                style={[styles.submitReviewBtn, submittingReview && { opacity: 0.7 }]}
+                style={({ pressed }) => [
+                  styles.submitReviewBtn,
+                  submittingReview && { opacity: 0.7 },
+                  pressed && !submittingReview && { opacity: 0.9 }
+                ]}
                 onPress={handleSubmitReview}
                 disabled={submittingReview}
               >
                 {submittingReview ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
                   <Text style={styles.submitReviewBtnText}>Publish Verified Review</Text>
                 )}
               </Pressable>
               <Pressable
-                style={styles.cancelReviewBtn}
+                style={({ pressed }) => [styles.cancelReviewBtn, pressed && { opacity: 0.75 }]}
                 onPress={() => setReviewModalVisible(false)}
                 disabled={submittingReview}
               >
@@ -457,76 +478,82 @@ export default function BuyerOrders() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
       <BottomNavigation role="buyer" visible={navVisible} />
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.bg
+    backgroundColor: theme.colors.background
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 4 : 10,
-    paddingBottom: 14,
-    backgroundColor: "#fff",
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    backgroundColor: theme.colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: theme.border
+    borderBottomColor: theme.colors.borderLight
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FAF6F0",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.cream,
     alignItems: "center",
     justifyContent: "center"
   },
   cartIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FAF6F0",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.cream,
     alignItems: "center",
     justifyContent: "center"
   },
   headerTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: theme.ink
+    color: theme.colors.ink
   },
   filterBar: {
     flexDirection: "row",
-    backgroundColor: "#fff",
-    paddingHorizontal: 20,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
     borderBottomWidth: 1,
-    borderBottomColor: theme.border
+    borderBottomColor: theme.colors.borderLight
   },
   filterTab: {
     flex: 1,
+    minHeight: 38,
+    justifyContent: "center",
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: theme.radius.full,
     alignItems: "center",
-    backgroundColor: "#FAF6F0"
+    backgroundColor: theme.colors.cream,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight
   },
   filterTabActive: {
-    backgroundColor: theme.accent
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+    ...theme.shadows.xs
   },
   filterTabText: {
     fontSize: 12,
     fontWeight: "700",
-    color: theme.muted
+    color: theme.colors.inkMuted
   },
   filterTabTextActive: {
-    color: "#fff"
+    color: "#FFFFFF"
   },
   centerBox: {
     flex: 1,
@@ -535,13 +562,14 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 10,
-    fontSize: 13,
-    color: theme.muted
+    fontSize: 13.5,
+    color: theme.colors.inkMuted
   },
   listContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 110
+    paddingBottom: 110,
+    flexGrow: 1
   },
   emptyContainer: {
     alignItems: "center",
@@ -553,7 +581,9 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#FAF3EB",
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16
@@ -561,39 +591,37 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: theme.ink,
+    color: theme.colors.ink,
     marginBottom: 6
   },
   emptySub: {
-    fontSize: 13,
-    color: theme.muted,
+    fontSize: 13.5,
+    color: theme.colors.inkMuted,
     textAlign: "center",
-    lineHeight: 18,
+    lineHeight: 20,
     marginBottom: 22
   },
   exploreBtn: {
-    backgroundColor: theme.accent,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 22,
+    minHeight: 48,
+    justifyContent: "center",
+    borderRadius: 14,
+    ...theme.shadows.sm
   },
   exploreBtnText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontWeight: "800",
     fontSize: 14
   },
   orderCard: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: theme.colors.borderLight,
     marginBottom: 14,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1
+    ...theme.shadows.sm
   },
   cardTopRow: {
     flexDirection: "row",
@@ -602,26 +630,26 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#F4ECE2"
+    borderBottomColor: theme.colors.borderLight
   },
   orderId: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: "800",
-    color: theme.ink
+    color: theme.colors.ink
   },
   orderDate: {
-    fontSize: 11,
-    color: theme.muted,
+    fontSize: 11.5,
+    color: theme.colors.inkMuted,
     marginTop: 2
   },
   statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8
+    borderRadius: theme.radius.full
   },
   statusBadgeText: {
     fontSize: 11,
-    fontWeight: "800"
+    fontWeight: "700"
   },
   productRow: {
     flexDirection: "row",
@@ -629,37 +657,40 @@ const styles = StyleSheet.create({
     marginBottom: 14
   },
   thumbBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: "#FAF3EB",
+    width: 46,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: theme.colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12
   },
   itemTitle: {
     fontSize: 14,
-    fontWeight: "800",
-    color: theme.ink,
+    fontWeight: "700",
+    color: theme.colors.ink,
     marginBottom: 3
   },
   qtyText: {
     fontSize: 12,
-    color: theme.muted
+    color: theme.colors.inkMuted
   },
   totalPrice: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: theme.accent,
-    marginLeft: 10
+    fontSize: 16.5,
+    fontWeight: "800",
+    color: theme.colors.primary,
+    marginLeft: 10,
+    fontVariant: ["tabular-nums"]
   },
   trackerContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: theme.colors.cream,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 12
   },
   trackerStep: {
@@ -669,23 +700,40 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: theme.border,
+    backgroundColor: theme.colors.border,
     marginBottom: 4
   },
   stepDotDone: {
-    backgroundColor: theme.accent
+    backgroundColor: theme.colors.primary
   },
   stepLabel: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "700",
-    color: theme.muted
+    color: theme.colors.inkMuted
   },
   trackerLine: {
     flex: 1,
     height: 2,
-    backgroundColor: theme.border,
+    backgroundColor: theme.colors.border,
     marginHorizontal: 4,
-    marginTop: -12
+    marginTop: -14
+  },
+  trackerLineDone: {
+    backgroundColor: theme.colors.primary
+  },
+  cancelledNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: theme.colors.dangerLight,
+    padding: 10,
+    borderRadius: 12,
+    marginBottom: 12
+  },
+  cancelledNoticeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: theme.colors.danger
   },
   addressRow: {
     flexDirection: "row",
@@ -693,68 +741,90 @@ const styles = StyleSheet.create({
     marginBottom: 14
   },
   addressText: {
-    fontSize: 11,
-    color: theme.muted
+    fontSize: 12,
+    color: theme.colors.inkMuted,
+    flex: 1
   },
   actionRow: {
     flexDirection: "row",
     justifyContent: "flex-end",
+    flexWrap: "wrap",
     gap: 8
   },
   helpBtn: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
+    minHeight: 38,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.border,
-    backgroundColor: "#fff"
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface
   },
   helpBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: theme.accent
+    color: theme.colors.primary
   },
   reorderBtn: {
-    backgroundColor: theme.accent,
-    paddingHorizontal: 14,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 16,
+    minHeight: 38,
+    justifyContent: "center",
     paddingVertical: 8,
-    borderRadius: 10
+    borderRadius: 12
   },
   reorderBtnText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#fff"
+    color: "#FFFFFF"
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    backgroundColor: "rgba(28, 25, 23, 0.55)",
     justifyContent: "flex-end"
   },
   modalSheet: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    paddingBottom: Platform.OS === "ios" ? 40 : 24,
-    maxHeight: "85%"
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: theme.radius.xxl,
+    borderTopRightRadius: theme.radius.xxl,
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === "ios" ? 36 : 24,
+    maxHeight: "88%"
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.border,
+    alignSelf: "center",
+    marginBottom: 14
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12
+    marginBottom: 10
+  },
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.cream,
+    alignItems: "center",
+    justifyContent: "center"
   },
   modalTitle: {
-    fontSize: 20,
-    fontWeight: "900",
-    color: theme.ink
+    fontSize: 19,
+    fontWeight: "800",
+    color: theme.colors.ink
   },
   modalSub: {
-    fontSize: 13,
-    color: theme.muted,
-    lineHeight: 18,
+    fontSize: 13.5,
+    color: theme.colors.inkMuted,
+    lineHeight: 20,
     marginBottom: 16
   },
   starRow: {
@@ -769,45 +839,51 @@ const styles = StyleSheet.create({
   ratingText: {
     textAlign: "center",
     fontSize: 13,
-    fontWeight: "800",
-    color: theme.ink,
+    fontWeight: "700",
+    color: theme.colors.ink,
     marginBottom: 16
   },
   commentInput: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: theme.colors.cream,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E8E2D8",
+    borderColor: theme.colors.border,
     padding: 14,
-    fontSize: 13,
-    color: theme.ink,
-    minHeight: 90,
+    fontSize: 13.5,
+    color: theme.colors.ink,
+    minHeight: 96,
     marginBottom: 18
   },
   modalActions: {
     gap: 10
   },
   submitReviewBtn: {
-    backgroundColor: theme.accent,
+    backgroundColor: theme.colors.primary,
+    minHeight: 48,
+    justifyContent: "center",
     paddingVertical: 14,
     borderRadius: 14,
-    alignItems: "center"
+    alignItems: "center",
+    ...theme.shadows.sm
   },
   submitReviewBtnText: {
     color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: "800"
   },
   cancelReviewBtn: {
     paddingVertical: 12,
+    minHeight: 46,
+    justifyContent: "center",
     borderRadius: 14,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: theme.border
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.cream
   },
   cancelReviewBtnText: {
-    color: theme.muted,
-    fontSize: 13,
+    color: theme.colors.inkMuted,
+    fontSize: 13.5,
     fontWeight: "700"
   }
 });

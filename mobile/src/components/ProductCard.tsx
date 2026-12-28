@@ -54,7 +54,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <Pressable
-      style={[styles.card, style]}
+      style={({ pressed }) => [
+        styles.card,
+        pressed && { opacity: theme.press.opacity, transform: [{ scale: 0.985 }] },
+        style
+      ]}
       onPress={() =>
         router.push({
           pathname: "/product",
@@ -64,7 +68,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       accessibilityRole="button"
       accessibilityLabel={product.title}
     >
-      {/* 4:5 Portrait Image Frame */}
       <View style={styles.imageBox}>
         <Image
           source={{ uri: imageUrl }}
@@ -72,9 +75,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           resizeMode="cover"
         />
 
-        {/* Wishlist Heart */}
         <Pressable
-          style={[styles.heartBtn, wish && styles.heartBtnActive]}
+          style={({ pressed }) => [
+            styles.heartBtn,
+            wish && styles.heartBtnActive,
+            pressed && { transform: [{ scale: 0.9 }] }
+          ]}
           onPress={(e) => {
             e.stopPropagation();
             handleToggleWish();
@@ -89,7 +95,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           />
         </Pressable>
 
-        {/* Craft Category Pill on Image */}
         {product.category && (
           <View style={styles.categoryBadge}>
             <Text style={styles.categoryBadgeText} numberOfLines={1}>
@@ -99,7 +104,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         )}
       </View>
 
-      {/* Info Content */}
       <View style={styles.info}>
         <Text style={styles.artisanName} numberOfLines={1}>
           {product.artisan_name || "HERITAGE ARTISAN"}
@@ -114,7 +118,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           {stock > 0 ? (
             <View style={styles.stockBadge}>
-              <Text style={styles.stockText}>{stock} in stock</Text>
+              <Text style={styles.stockText}>{stock} left</Text>
             </View>
           ) : (
             <View style={styles.outOfStockBadge}>
@@ -123,14 +127,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </View>
 
-        <Text style={styles.shippingBadge}>
-          🚚 Direct Artisan Dispatch • ONDC
-        </Text>
+        <View style={styles.shippingRow}>
+          <Ionicons name="shield-checkmark-outline" size={12} color={theme.colors.success} />
+          <Text style={styles.shippingBadge} numberOfLines={1}>
+            Direct Artisan • ONDC
+          </Text>
+        </View>
       </View>
 
-      {/* Quick Add Button */}
       <Pressable
-        style={styles.addBtn}
+        style={({ pressed }) => [
+          styles.addBtn,
+          pressed && { opacity: theme.press.opacity, transform: [{ scale: 0.97 }] }
+        ]}
         onPress={(e) => {
           e.stopPropagation();
           handleQuickAdd();
@@ -138,7 +147,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         accessibilityRole="button"
         accessibilityLabel="Add to Bag"
       >
-        <Ionicons name="bag-handle-outline" size={14} color="#FFFFFF" style={{ marginRight: 4 }} />
+        <Ionicons name="bag-handle-outline" size={14} color={theme.colors.white} style={{ marginRight: 5 }} />
         <Text style={styles.addBtnText}>Add to Bag</Text>
       </Pressable>
     </Pressable>
@@ -147,11 +156,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.lg,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderLight,
     ...theme.shadows.sm,
     marginBottom: theme.spacing.md
   },
@@ -169,10 +178,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     right: 10,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(255, 255, 255, 0.94)",
     alignItems: "center",
     justifyContent: "center",
     ...theme.shadows.sm
@@ -184,85 +193,97 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 8,
     left: 8,
-    backgroundColor: "rgba(28, 28, 28, 0.8)",
+    maxWidth: "82%",
+    backgroundColor: "rgba(28, 25, 23, 0.78)",
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: theme.radius.xs
+    borderRadius: theme.radius.full
   },
   categoryBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "700"
+    color: theme.colors.white,
+    fontSize: 10.5,
+    fontWeight: theme.typography.weights.bold
   },
   info: {
-    padding: theme.spacing.md
+    padding: 12
   },
   artisanName: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 10.5,
+    fontWeight: theme.typography.weights.bold,
     color: theme.colors.primary,
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
     textTransform: "uppercase",
     marginBottom: 3
   },
   title: {
-    fontSize: theme.typography.sizes.base,
+    fontSize: theme.typography.sizes.md,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.ink,
-    lineHeight: 20,
-    minHeight: 40
+    lineHeight: 19,
+    minHeight: 38
   },
   priceRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: theme.spacing.sm
+    gap: 4,
+    marginTop: 8
   },
   price: {
     fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
+    fontWeight: theme.typography.weights.extrabold,
     color: theme.colors.ink
   },
   stockBadge: {
     backgroundColor: theme.colors.successLight,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: theme.radius.xs
+    borderRadius: theme.radius.full
   },
   stockText: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 10.5,
+    fontWeight: theme.typography.weights.bold,
     color: theme.colors.success
   },
   outOfStockBadge: {
     backgroundColor: theme.colors.warningLight,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: theme.radius.xs
+    borderRadius: theme.radius.full
   },
   outOfStockText: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 10.5,
+    fontWeight: theme.typography.weights.bold,
     color: theme.colors.warning
   },
-  shippingBadge: {
-    fontSize: 10,
-    color: theme.colors.inkMuted,
+  shippingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     marginTop: 6
+  },
+  shippingBadge: {
+    fontSize: 10.5,
+    color: theme.colors.inkMuted,
+    fontWeight: theme.typography.weights.medium,
+    flexShrink: 1
   },
   addBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: theme.colors.primary,
-    marginHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.md,
+    marginHorizontal: 12,
+    marginBottom: 12,
+    minHeight: 38,
     paddingVertical: 9,
-    borderRadius: theme.radius.md
+    borderRadius: 12,
+    ...theme.shadows.sm
   },
   addBtnText: {
-    color: "#FFFFFF",
+    color: theme.colors.white,
     fontSize: 12,
-    fontWeight: "700"
+    fontWeight: theme.typography.weights.bold
   }
 });

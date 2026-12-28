@@ -159,7 +159,7 @@ export default function SearchScreen() {
       >
         <View style={styles.imageWrapper}>
           <Image
-            source={{ uri: item.image_url || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400" }}
+            source={{ uri: item.enhanced_image_url || item.image_url || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400" }}
             style={styles.productImage}
             resizeMode="cover"
           />
@@ -191,7 +191,7 @@ export default function SearchScreen() {
           </View>
 
           <Pressable
-            style={[styles.viewCraftBtn, isOutOfStock && { backgroundColor: "#9CA3AF" }]}
+            style={[styles.viewCraftBtn, isOutOfStock && { backgroundColor: "#8F7E70" }]}
             onPress={(e) => {
               e.stopPropagation();
               router.push({ pathname: "/product", params: { id: String(item.id) } } as any);
@@ -225,14 +225,14 @@ export default function SearchScreen() {
           <Ionicons
             name="search"
             size={18}
-            color={isListening ? theme.accent : "#9CA3AF"}
+            color={isListening ? theme.accent : "#8F7E70"}
             style={{ marginRight: 8 }}
           />
           <TextInput
             ref={inputRef}
             style={styles.searchInput}
             placeholder={isListening ? "Listening... speak now" : t("searchCraftsPlaceholder")}
-            placeholderTextColor={isListening ? theme.accent : "#9CA3AF"}
+            placeholderTextColor={isListening ? theme.accent : "#8F7E70"}
             value={query}
             onChangeText={setQuery}
             returnKeyType="search"
@@ -244,7 +244,7 @@ export default function SearchScreen() {
           {/* Clear button — only when text typed and not listening */}
           {query.length > 0 && !isListening && (
             <Pressable onPress={handleClear} hitSlop={8} style={{ marginRight: 4 }}>
-              <Ionicons name="close-circle" size={18} color="#78716C" />
+              <Ionicons name="close-circle" size={18} color="#6E5D52" />
             </Pressable>
           )}
 
@@ -258,7 +258,7 @@ export default function SearchScreen() {
             <Ionicons
               name={isListening ? "mic" : "mic-outline"}
               size={19}
-              color={isListening ? "#FFFFFF" : "#78716C"}
+              color={isListening ? "#FFFFFF" : "#6E5D52"}
             />
           </Pressable>
         </View>
@@ -267,7 +267,7 @@ export default function SearchScreen() {
       {/* Voice error strip */}
       {voiceError ? (
         <View style={styles.voiceErrorStrip}>
-          <Ionicons name="alert-circle-outline" size={14} color="#DC2626" style={{ marginRight: 6 }} />
+          <Ionicons name="alert-circle-outline" size={14} color="#C62828" style={{ marginRight: 6 }} />
           <Text style={styles.voiceErrorText}>{voiceError}</Text>
         </View>
       ) : null}
@@ -285,7 +285,7 @@ export default function SearchScreen() {
                 <Text style={styles.voicePromptTitle}>Search by Voice</Text>
                 <Text style={styles.voicePromptSub}>Tap mic and say what you're looking for</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color="#A8A29E" />
+              <Ionicons name="chevron-forward" size={16} color="#9C8D7E" />
             </Pressable>
           )}
 
@@ -323,7 +323,7 @@ export default function SearchScreen() {
       ) : filteredProducts.length === 0 ? (
         <View style={styles.emptyBox}>
           <View style={styles.emptyIconCircle}>
-            <Ionicons name="search-outline" size={38} color="#A8A29E" />
+            <Ionicons name="search-outline" size={38} color="#9C8D7E" />
           </View>
           <Text style={styles.emptyTitle}>No Crafts Found</Text>
           <Text style={styles.emptySub}>
@@ -348,6 +348,8 @@ export default function SearchScreen() {
             contentContainerStyle={styles.listContent}
             renderItem={renderProductItem}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           />
         </View>
       )}
@@ -356,18 +358,18 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FAF9F6" },
+  safe: { flex: 1, backgroundColor: "#FCF9F8" },
 
   // ── Header ─────────────────────────────────────────────────────────
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 24) + 2 : 6,
+    paddingTop: 8,
     paddingBottom: 10,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE"
+    borderBottomColor: "#F2EAE1"
   },
   backBtn: {
     width: 36,
@@ -380,12 +382,12 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F5F5F6",
+    backgroundColor: "#F6F0E8",
     borderRadius: 12,
     paddingHorizontal: 10,
     height: 44,
     borderWidth: 1.5,
-    borderColor: "#E5E7EB"
+    borderColor: "#E8DDD2"
   },
   searchBarBoxListening: {
     borderColor: theme.accent,
@@ -403,7 +405,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EDEAE4",
+    backgroundColor: "#EFE7DD",
     marginLeft: 2
   },
   voiceMicInnerActive: {
@@ -414,15 +416,15 @@ const styles = StyleSheet.create({
   voiceErrorStrip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEF2F2",
+    backgroundColor: "#FDECEB",
     paddingHorizontal: 16,
     paddingVertical: 7,
     borderBottomWidth: 1,
-    borderBottomColor: "#FCA5A5"
+    borderBottomColor: "#F5C2C0"
   },
   voiceErrorText: {
     fontSize: 12,
-    color: "#DC2626",
+    color: "#C62828",
     fontWeight: "600"
   },
 
@@ -435,7 +437,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E8DDD5",
+    borderColor: "#E8DDD2",
     gap: 12
   },
   voicePromptIcon: {
@@ -454,7 +456,7 @@ const styles = StyleSheet.create({
   },
   voicePromptSub: {
     fontSize: 12,
-    color: "#78716C"
+    color: "#6E5D52"
   },
 
   // ── Discovery Scroll ────────────────────────────────────────────────
@@ -473,7 +475,7 @@ const styles = StyleSheet.create({
   sectionHeaderTitle: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#78716C",
+    color: "#6E5D52",
     letterSpacing: 0.8,
     textTransform: "uppercase"
   },
@@ -488,7 +490,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#DEC0B7",
     elevation: 1,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.02,
     shadowRadius: 3
   },
@@ -496,11 +498,11 @@ const styles = StyleSheet.create({
 
   // ── Heritage note ───────────────────────────────────────────────────
   heritageNoteBox: {
-    backgroundColor: "#F0FDF4",
+    backgroundColor: "#ECFDF5",
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#BBF7D0",
+    borderColor: "#A7F3D0",
     alignItems: "center",
     marginTop: 10
   },
@@ -513,7 +515,7 @@ const styles = StyleSheet.create({
   },
   heritageNoteSub: {
     fontSize: 12,
-    color: "#166534",
+    color: "#15803D",
     textAlign: "center",
     lineHeight: 17
   },
@@ -524,21 +526,21 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEEEEE"
+    borderBottomColor: "#F2EAE1"
   },
-  resultsCountText: { fontSize: 13, color: "#57534E", fontWeight: "600" },
+  resultsCountText: { fontSize: 13, color: "#5C4B40", fontWeight: "600" },
   columnWrapper: { paddingHorizontal: 12, justifyContent: "space-between" },
   listContent: { paddingTop: 10, paddingBottom: 40 },
   productCard: {
     width: "48.2%",
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#EAE6DF",
+    borderColor: "#F2EAE1",
     marginBottom: 12,
     overflow: "hidden",
     elevation: 1,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.03,
     shadowRadius: 4
   },
@@ -546,19 +548,19 @@ const styles = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: 160,
-    backgroundColor: "#F7F5F0"
+    backgroundColor: "#FAF7F2"
   },
   productImage: { width: "100%", height: "100%" },
   categoryPill: {
     position: "absolute",
-    bottom: 6,
-    left: 6,
-    backgroundColor: "rgba(28, 28, 28, 0.8)",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4
+    top: 8,
+    left: 8,
+    backgroundColor: "rgba(28, 25, 23, 0.78)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999
   },
-  categoryPillText: { fontSize: 9, fontWeight: "700", color: "#FFFFFF" },
+  categoryPillText: { fontSize: 10.5, fontWeight: "700", color: "#FFFFFF" },
   soldOutBadge: {
     position: "absolute",
     bottom: 0,
@@ -568,10 +570,10 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     alignItems: "center"
   },
-  soldOutText: { fontSize: 8, fontWeight: "900", color: "#FFFFFF", letterSpacing: 0.5 },
+  soldOutText: { fontSize: 10.5, fontWeight: "900", color: "#FFFFFF", letterSpacing: 0.5 },
   cardDetails: { padding: 10 },
   artisanCredit: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "800",
     color: theme.accent,
     letterSpacing: 0.5,
@@ -587,29 +589,30 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: "row",
     alignItems: "baseline",
+    flexWrap: "wrap",
     gap: 6,
     marginTop: 6,
     marginBottom: 8
   },
   priceText: { fontSize: 14, fontWeight: "800", color: "#1C1917" },
-  mrpText: { fontSize: 10, color: "#A8A29E", textDecorationLine: "line-through" },
+  mrpText: { fontSize: 10.5, color: "#9C8D7E", textDecorationLine: "line-through" },
   viewCraftBtn: {
     backgroundColor: theme.accent,
-    borderRadius: 8,
-    paddingVertical: 7,
+    borderRadius: 12,
+    paddingVertical: 9,
     alignItems: "center"
   },
   viewCraftBtnText: { fontSize: 11, fontWeight: "800", color: "#FFFFFF" },
 
   // ── Empty / center ──────────────────────────────────────────────────
   centerBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
-  centerText: { marginTop: 12, fontSize: 13, color: "#78716C", fontWeight: "600" },
+  centerText: { marginTop: 12, fontSize: 13, color: "#6E5D52", fontWeight: "600" },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: 36 },
   emptyIconCircle: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: "#F5F5F6",
+    backgroundColor: "#F6F0E8",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14
@@ -617,7 +620,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 16, fontWeight: "800", color: "#1C1917", marginBottom: 4 },
   emptySub: {
     fontSize: 13,
-    color: "#78716C",
+    color: "#6E5D52",
     textAlign: "center",
     lineHeight: 18,
     marginBottom: 18

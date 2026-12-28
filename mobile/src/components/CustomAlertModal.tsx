@@ -103,7 +103,7 @@ export const CustomAlertModal: React.FC = () => {
 
   // Smart Context Detection
   let iconName: keyof typeof Ionicons.glyphMap = "sparkles-outline";
-  let badgeBg = "#FBF3F0";
+  let badgeBg = "#FBF0EA";
   let iconColor = theme.colors.primary; // #9F3C16
   let accentBarColor = theme.colors.primary;
 
@@ -113,9 +113,9 @@ export const CustomAlertModal: React.FC = () => {
     combined.includes("unavailable")
   ) {
     iconName = "cube-outline";
-    badgeBg = "#FDF2E9";
-    iconColor = "#C05621";
-    accentBarColor = "#C05621";
+    badgeBg = "#FBF0EA";
+    iconColor = "#9F3C16";
+    accentBarColor = "#9F3C16";
   } else if (
     combined.includes("review") ||
     combined.includes("published") ||
@@ -127,8 +127,8 @@ export const CustomAlertModal: React.FC = () => {
   ) {
     iconName = "checkmark-circle";
     badgeBg = "#ECFDF5";
-    iconColor = "#059669";
-    accentBarColor = "#059669";
+    iconColor = "#15803D";
+    accentBarColor = "#15803D";
   } else if (
     combined.includes("privacy") ||
     combined.includes("security") ||
@@ -157,8 +157,8 @@ export const CustomAlertModal: React.FC = () => {
   ) {
     iconName = "alert-circle-outline";
     badgeBg = "#FEF2F2";
-    iconColor = "#DC2626";
-    accentBarColor = "#DC2626";
+    iconColor = "#C62828";
+    accentBarColor = "#C62828";
   }
 
   const buttons = data.buttons && data.buttons.length > 0
@@ -298,12 +298,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#E8DDD2",
     position: "relative",
     overflow: "hidden",
     ...Platform.select({
       ios: {
-        shadowColor: "#1C1C1C",
+        shadowColor: "#1C1917",
         shadowOffset: { width: 0, height: 12 },
         shadowOpacity: 0.22,
         shadowRadius: 24
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#F5F3EF",
+    backgroundColor: "#F6F0E8",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#1C1C1C",
+    color: "#1C1917",
     textAlign: "center",
     marginBottom: 8,
     paddingHorizontal: 12
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 14,
     lineHeight: 21,
-    color: "#5C554F",
+    color: "#6B5B51",
     textAlign: "center",
     marginBottom: 20,
     paddingHorizontal: 6
@@ -390,12 +390,12 @@ const styles = StyleSheet.create({
     })
   },
   destructiveButton: {
-    backgroundColor: "#DC2626"
+    backgroundColor: "#C62828"
   },
   cancelButton: {
-    backgroundColor: "#F5F3EF",
+    backgroundColor: "#F6F0E8",
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#E8DDD2"
   },
   buttonText: {
     fontSize: 15,

@@ -167,8 +167,8 @@ export default function Login() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#FAF6F0" }}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FAF6F0" />
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -181,7 +181,7 @@ export default function Login() {
           {/* Top Nav */}
           <View style={styles.topNav}>
             <Pressable
-              style={styles.backBtn}
+              style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
               onPress={() => {
                 if (router.canGoBack()) {
                   router.back();
@@ -191,9 +191,10 @@ export default function Login() {
                   router.replace("/buyer");
                 }
               }}
-              hitSlop={12}
+              hitSlop={10}
+              accessibilityLabel="Close sign in"
             >
-              <Ionicons name="close" size={22} color={theme.ink} />
+              <Ionicons name="close" size={20} color={theme.colors.ink} />
             </Pressable>
             <View style={styles.brandRow}>
               <Image
@@ -203,13 +204,17 @@ export default function Login() {
               />
               <Text style={styles.brandName}>ARTISAN AI</Text>
             </View>
-            <View style={{ width: 36 }} />
+            <View style={{ width: 40 }} />
           </View>
 
-          {/* Role Switcher Tabs (Matching Web AuthModal) */}
+          {/* Role Switcher Tabs */}
           <View style={styles.tabContainer}>
             <Pressable
-              style={[styles.tab, !isSeller && styles.tabActive]}
+              style={({ pressed }) => [
+                styles.tab,
+                !isSeller && styles.tabActive,
+                pressed && { opacity: 0.85 }
+              ]}
               onPress={() => {
                 setActiveRole("buyer");
                 setErrorMessage("");
@@ -218,7 +223,7 @@ export default function Login() {
               <Ionicons
                 name="bag-handle-outline"
                 size={16}
-                color={!isSeller ? theme.accent : theme.muted}
+                color={!isSeller ? theme.colors.primary : theme.colors.inkMuted}
                 style={{ marginRight: 6 }}
               />
               <Text style={[styles.tabText, !isSeller && styles.tabTextActive]}>
@@ -227,7 +232,11 @@ export default function Login() {
             </Pressable>
 
             <Pressable
-              style={[styles.tab, isSeller && styles.tabActive]}
+              style={({ pressed }) => [
+                styles.tab,
+                isSeller && styles.tabActive,
+                pressed && { opacity: 0.85 }
+              ]}
               onPress={() => {
                 setActiveRole("seller");
                 setErrorMessage("");
@@ -236,7 +245,7 @@ export default function Login() {
               <Ionicons
                 name="storefront-outline"
                 size={16}
-                color={isSeller ? theme.accent : theme.muted}
+                color={isSeller ? theme.colors.primary : theme.colors.inkMuted}
                 style={{ marginRight: 6 }}
               />
               <Text style={[styles.tabText, isSeller && styles.tabTextActive]}>
@@ -245,11 +254,17 @@ export default function Login() {
             </Pressable>
           </View>
 
-          {/* Header Card (Exact match to Web AuthModal Header) */}
+          {/* Header */}
           <View style={styles.headerCard}>
             <View style={styles.headerBadge}>
+              <Ionicons
+                name={isSeller ? "color-palette-outline" : "bag-check-outline"}
+                size={13}
+                color={theme.colors.primary}
+                style={{ marginRight: 5 }}
+              />
               <Text style={styles.headerBadgeText}>
-                {isSeller ? "🎨 SELLER STUDIO PORTAL" : "🛍️ CUSTOMER SIGN IN"}
+                {isSeller ? "SELLER STUDIO PORTAL" : "CUSTOMER SIGN IN"}
               </Text>
             </View>
             <Text style={styles.headerTitle}>
@@ -265,17 +280,16 @@ export default function Login() {
           {/* Error Banner */}
           {errorMessage ? (
             <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={18} color="#D32F2F" style={{ marginRight: 8 }} />
+              <Ionicons name="alert-circle" size={18} color={theme.colors.danger} style={{ marginRight: 8 }} />
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           ) : null}
 
-          {/* ─── CUSTOMER VIEW: EXACT MATCH TO WEB AUTHMODAL ─── */}
+          {/* Customer View */}
           {!isSeller ? (
             <View style={styles.card}>
-              {/* Primary 1-Click Google Sign In */}
               <Pressable
-                style={styles.googleBtn}
+                style={({ pressed }) => [styles.googleBtn, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
                 onPress={handleGoogleLogin}
                 disabled={googleBusy}
               >
@@ -297,10 +311,10 @@ export default function Login() {
                 1-Click Instant Sign In • No password required
               </Text>
 
-              {/* Mobile OTP Coming Soon Box (From Web) */}
+              {/* Mobile OTP Coming Soon */}
               <View style={styles.otpBox}>
                 <View style={styles.otpIconBox}>
-                  <Ionicons name="phone-portrait-outline" size={18} color="#B85D19" />
+                  <Ionicons name="phone-portrait-outline" size={18} color={theme.colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.otpHeaderRow}>
@@ -316,52 +330,54 @@ export default function Login() {
               </View>
 
               {/* Direct Guest Explore */}
-              <Pressable style={styles.guestBtn} onPress={handleGuestExplore}>
-                <Ionicons name="sparkles" size={18} color="#fff" style={{ marginRight: 8 }} />
+              <Pressable
+                style={({ pressed }) => [styles.guestBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }]}
+                onPress={handleGuestExplore}
+              >
+                <Ionicons name="sparkles" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
                 <Text style={styles.guestBtnText}>Explore Marketplace Directly</Text>
               </Pressable>
 
-              {/* Customer Account Perks (Exact Match to Web) */}
+              {/* Customer Account Perks */}
               <View style={styles.perksBox}>
                 <Text style={styles.perksTitle}>CUSTOMER ACCOUNT PERKS</Text>
                 <View style={styles.perkRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#2E7D32" style={{ marginRight: 8 }} />
+                  <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} style={{ marginRight: 8 }} />
                   <Text style={styles.perkText}>Real-time tracking of handloom & craft orders</Text>
                 </View>
                 <View style={styles.perkRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#2E7D32" style={{ marginRight: 8 }} />
+                  <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} style={{ marginRight: 8 }} />
                   <Text style={styles.perkText}>Direct WhatsApp & voice enquiries to verified artisans</Text>
                 </View>
                 <View style={styles.perkRow}>
-                  <Ionicons name="checkmark-circle" size={16} color="#2E7D32" style={{ marginRight: 8 }} />
+                  <Ionicons name="checkmark-circle" size={16} color={theme.colors.success} style={{ marginRight: 8 }} />
                   <Text style={styles.perkText}>Secure UPI, Card & Cash on Delivery checkout</Text>
                 </View>
               </View>
 
-              {/* Switch to Seller Link */}
               <Pressable
                 onPress={() => {
                   setActiveRole("seller");
                   setErrorMessage("");
                 }}
-                style={styles.switchLink}
+                style={({ pressed }) => [styles.switchLink, pressed && { opacity: 0.7 }]}
               >
                 <Text style={styles.switchLinkText}>
-                  Are you an artisan seller? <Text style={{ color: theme.accent, fontWeight: "800" }}>Switch to Artisan Studio</Text>
+                  Are you an artisan seller? <Text style={{ color: theme.colors.primary, fontWeight: "800" }}>Switch to Artisan Studio</Text>
                 </Text>
               </Pressable>
             </View>
           ) : (
-            /* ─── ARTISAN STUDIO VIEW ─── */
+            /* Artisan Studio View */
             <View style={styles.card}>
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Artisan Email or Phone</Text>
                 <View style={styles.inputWrapper}>
-                  <Ionicons name="mail-outline" size={18} color={theme.muted} style={{ marginRight: 10 }} />
+                  <Ionicons name="mail-outline" size={18} color={theme.colors.inkMuted} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.inputField}
                     placeholder="artisan@domain.in or phone"
-                    placeholderTextColor="#A89F95"
+                    placeholderTextColor={theme.colors.inkLight}
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
@@ -373,11 +389,11 @@ export default function Login() {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Password</Text>
                 <View style={styles.inputWrapper}>
-                  <Ionicons name="lock-closed-outline" size={18} color={theme.muted} style={{ marginRight: 10 }} />
+                  <Ionicons name="lock-closed-outline" size={18} color={theme.colors.inkMuted} style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.inputField}
                     placeholder="Enter your password"
-                    placeholderTextColor="#A89F95"
+                    placeholderTextColor={theme.colors.inkLight}
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
@@ -386,19 +402,23 @@ export default function Login() {
                     <Ionicons
                       name={showPassword ? "eye-off-outline" : "eye-outline"}
                       size={19}
-                      color={theme.muted}
+                      color={theme.colors.inkMuted}
                     />
                   </Pressable>
                 </View>
               </View>
 
               <Pressable
-                style={[styles.submitBtn, busy && { opacity: 0.7 }]}
+                style={({ pressed }) => [
+                  styles.submitBtn,
+                  busy && { opacity: 0.7 },
+                  pressed && !busy && { opacity: 0.9, transform: [{ scale: 0.99 }] }
+                ]}
                 onPress={handleSellerAuth}
                 disabled={busy}
               >
                 {busy ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color="#FFFFFF" size="small" />
                 ) : (
                   <Text style={styles.submitBtnText}>Enter Artisan Studio</Text>
                 )}
@@ -409,157 +429,157 @@ export default function Login() {
                   setActiveRole("buyer");
                   setErrorMessage("");
                 }}
-                style={styles.switchLink}
+                style={({ pressed }) => [styles.switchLink, pressed && { opacity: 0.7 }]}
               >
                 <Text style={styles.switchLinkText}>
-                  Shopping as a customer? <Text style={{ color: theme.accent, fontWeight: "800" }}>Switch to Customer Login</Text>
+                  Shopping as a customer? <Text style={{ color: theme.colors.primary, fontWeight: "800" }}>Switch to Customer Login</Text>
                 </Text>
               </Pressable>
             </View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-
-
-
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: theme.colors.background
+  },
   scroll: {
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 28) + 6 : 14,
+    paddingTop: 12,
     paddingBottom: 40
   },
   topNav: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 18
+    marginBottom: 20
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#fff",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: theme.border
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.xs
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "center"
   },
   logo: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     marginRight: 8
   },
   brandName: {
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 2,
-    color: theme.accent
+    color: theme.colors.primary
   },
   tabContainer: {
     flexDirection: "row",
-    backgroundColor: "#EDE5D8",
+    backgroundColor: theme.colors.surfaceMuted,
     padding: 4,
     borderRadius: 16,
-    marginBottom: 20
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight
   },
   tab: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    minHeight: 44,
     paddingVertical: 10,
-    borderRadius: 13
+    borderRadius: 12
   },
   tabActive: {
-    backgroundColor: "#fff",
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2
+    backgroundColor: theme.colors.surface,
+    ...theme.shadows.sm
   },
   tabText: {
     fontSize: 13,
     fontWeight: "700",
-    color: theme.muted
+    color: theme.colors.inkMuted
   },
   tabTextActive: {
-    color: theme.ink
+    color: theme.colors.ink
   },
   headerCard: {
     marginBottom: 20
   },
   headerBadge: {
+    flexDirection: "row",
+    alignItems: "center",
     alignSelf: "flex-start",
-    backgroundColor: "#FCEEE3",
+    backgroundColor: theme.colors.primaryLight,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginBottom: 8
+    paddingVertical: 5,
+    borderRadius: theme.radius.full,
+    marginBottom: 10
   },
   headerBadgeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: "800",
-    color: theme.accent,
-    letterSpacing: 1
+    color: theme.colors.primary,
+    letterSpacing: 0.9
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: "800",
-    color: theme.ink,
+    color: theme.colors.ink,
+    letterSpacing: -0.4,
     marginBottom: 6
   },
   headerSub: {
-    fontSize: 13,
-    color: theme.muted,
-    lineHeight: 19
+    fontSize: 13.5,
+    color: theme.colors.inkMuted,
+    lineHeight: 20
   },
   errorBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFEBEE",
-    padding: 12,
+    backgroundColor: theme.colors.dangerLight,
+    padding: 13,
     borderRadius: 14,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#FFCDD2"
+    borderColor: theme.colors.dangerMuted
   },
   errorText: {
     flex: 1,
     fontSize: 13,
-    color: "#D32F2F",
+    color: theme.colors.danger,
     fontWeight: "600"
   },
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 22,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.xxl,
     padding: 20,
     borderWidth: 1,
-    borderColor: theme.border,
-    shadowColor: "#000",
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md
   },
   googleBtn: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    paddingVertical: 15,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
+    minHeight: 50,
+    paddingVertical: 14,
     borderWidth: 1.5,
-    borderColor: "#E0D6C8",
+    borderColor: theme.colors.border,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1
+    ...theme.shadows.xs
   },
   rowCenter: {
     flexDirection: "row",
@@ -569,29 +589,29 @@ const styles = StyleSheet.create({
   googleBtnText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#2A1E17"
+    color: theme.colors.ink
   },
   googleHelper: {
     textAlign: "center",
-    fontSize: 11,
-    color: theme.muted,
+    fontSize: 11.5,
+    color: theme.colors.inkMuted,
     marginTop: 8,
     marginBottom: 16
   },
   otpBox: {
     flexDirection: "row",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: theme.colors.cream,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#EAE2D5",
+    borderColor: theme.colors.borderLight,
     marginBottom: 16
   },
   otpIconBox: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    backgroundColor: "#FCEEE3",
+    backgroundColor: theme.colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10
@@ -600,75 +620,82 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
     marginBottom: 4
   },
   otpTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: theme.ink
+    color: theme.colors.ink
   },
   comingSoonTag: {
-    backgroundColor: "#FCEEE3",
-    paddingHorizontal: 6,
+    backgroundColor: theme.colors.primaryLight,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6
+    borderRadius: theme.radius.full
   },
   comingSoonText: {
-    fontSize: 9,
-    fontWeight: "800",
-    color: theme.accent
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: theme.colors.primary
   },
   otpDesc: {
-    fontSize: 11,
-    color: theme.muted,
-    lineHeight: 16
+    fontSize: 12,
+    color: theme.colors.inkMuted,
+    lineHeight: 17
   },
   guestBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.accent,
-    borderRadius: 16,
-    paddingVertical: 15,
-    marginBottom: 18
+    backgroundColor: theme.colors.primary,
+    borderRadius: 14,
+    minHeight: 50,
+    paddingVertical: 14,
+    marginBottom: 18,
+    ...theme.shadows.sm
   },
   guestBtnText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "800"
   },
   perksBox: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: theme.colors.cream,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#EAE2D5",
-    marginBottom: 16
+    borderColor: theme.colors.borderLight,
+    marginBottom: 14
   },
   perksTitle: {
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 1,
-    color: theme.muted,
-    marginBottom: 8
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.9,
+    color: theme.colors.inkMuted,
+    marginBottom: 10
   },
   perkRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6
+    marginBottom: 8
   },
   perkText: {
-    fontSize: 11,
-    color: theme.ink,
-    flex: 1
+    fontSize: 12.5,
+    color: theme.colors.ink,
+    flex: 1,
+    lineHeight: 18
   },
   switchLink: {
     alignItems: "center",
-    paddingVertical: 8
+    paddingVertical: 10,
+    minHeight: 44,
+    justifyContent: "center"
   },
   switchLinkText: {
-    fontSize: 12,
-    color: theme.muted
+    fontSize: 12.5,
+    color: theme.colors.inkMuted,
+    textAlign: "center"
   },
   inputGroup: {
     marginBottom: 14
@@ -676,34 +703,38 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: theme.ink,
+    color: theme.colors.ink,
     marginBottom: 6
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: theme.colors.cream,
     borderRadius: 14,
     paddingHorizontal: 14,
+    minHeight: 50,
     borderWidth: 1,
-    borderColor: theme.border
+    borderColor: theme.colors.border
   },
   inputField: {
     flex: 1,
     paddingVertical: 12,
-    fontSize: 14,
-    color: theme.ink
+    fontSize: 14.5,
+    color: theme.colors.ink
   },
   submitBtn: {
-    backgroundColor: theme.accent,
-    borderRadius: 15,
-    paddingVertical: 15,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 14,
+    minHeight: 50,
+    paddingVertical: 14,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: 8,
-    marginBottom: 14
+    marginBottom: 12,
+    ...theme.shadows.sm
   },
   submitBtnText: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "800"
   }

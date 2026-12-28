@@ -24,26 +24,41 @@ export const ArtisanCard: React.FC<ArtisanCardProps> = ({
   onPress,
   style
 }) => {
-  const avatarUri =
-    artisan.avatar_url ||
-    `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(artisan.name || "Artisan")}`;
+  const name = artisan.name || "Master Artisan";
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("") || "A";
+  const hasRasterAvatar = !!artisan.avatar_url && !artisan.avatar_url.toLowerCase().includes(".svg");
 
   return (
     <Pressable
-      style={[styles.card, style]}
+      style={({ pressed }) => [
+        styles.card,
+        pressed && !!onPress && { opacity: theme.press.opacity, transform: [{ scale: 0.99 }] },
+        style
+      ]}
       onPress={onPress}
       disabled={!onPress}
     >
       <View style={styles.topRow}>
-        <Image
-          source={{ uri: avatarUri }}
-          style={styles.avatar}
-          resizeMode="cover"
-        />
+        {hasRasterAvatar ? (
+          <Image
+            source={{ uri: artisan.avatar_url }}
+            style={styles.avatar}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={styles.avatarFallback}>
+            <Text style={styles.avatarInitials}>{initials}</Text>
+          </View>
+        )}
         <View style={styles.info}>
           <View style={styles.nameRow}>
             <Text style={styles.name} numberOfLines={1}>
-              {artisan.name || "Master Artisan"}
+              {name}
             </Text>
             {artisan.verification_status && (
               <Ionicons
@@ -60,8 +75,8 @@ export const ArtisanCard: React.FC<ArtisanCardProps> = ({
           <View style={styles.metricsRow}>
             {typeof artisan.average_rating === "number" && (
               <View style={styles.metricPill}>
-                <Ionicons name="star" size={12} color="#FEB956" style={{ marginRight: 3 }} />
-                <Text style={styles.metricText}>{artisan.average_rating} ★</Text>
+                <Ionicons name="star" size={12} color={theme.colors.accent} style={{ marginRight: 3 }} />
+                <Text style={styles.metricText}>{artisan.average_rating}</Text>
               </View>
             )}
             {typeof artisan.experience_years === "number" && (
@@ -84,11 +99,11 @@ export const ArtisanCard: React.FC<ArtisanCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderLight,
     ...theme.shadows.sm
   },
   topRow: {
@@ -103,6 +118,21 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: theme.colors.primaryLight
   },
+  avatarFallback: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primaryMuted,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  avatarInitials: {
+    fontSize: 18,
+    fontWeight: theme.typography.weights.extrabold,
+    color: theme.colors.primary
+  },
   info: {
     flex: 1,
     marginLeft: theme.spacing.md
@@ -112,6 +142,7 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   name: {
+    flexShrink: 1,
     fontSize: theme.typography.sizes.base,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.ink
@@ -123,6 +154,7 @@ const styles = StyleSheet.create({
   },
   metricsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 6,
     marginTop: 6
@@ -131,20 +163,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.surfaceMuted,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: theme.radius.xs
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: theme.radius.full
   },
   metricText: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: theme.typography.weights.bold,
     color: theme.colors.ink
   },
   bio: {
     fontSize: theme.typography.sizes.xs,
-    color: theme.colors.inkSubtle,
+    color: theme.colors.inkMuted,
     fontStyle: "italic",
     marginTop: theme.spacing.sm,
-    lineHeight: 16
+    lineHeight: 17
   }
 });

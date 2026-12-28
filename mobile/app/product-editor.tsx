@@ -217,7 +217,7 @@ export default function ProductEditor() {
   };
 
   return (
-    <Screen scrollable withBottomNavPadding={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
         title={isEditing ? "Edit Craft Item" : "Add New Craft"}
         subtitle={isEditing ? `Product #${id}` : "Manual catalog creation"}
@@ -423,15 +423,16 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.lg
   },
   pickerBox: {
-    height: 160,
-    borderRadius: theme.radius.lg,
+    height: 172,
+    borderRadius: theme.radius.xl,
     borderWidth: 1.5,
     borderColor: theme.colors.borderDark,
     borderStyle: "dashed",
     backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    padding: theme.spacing.md
+    padding: theme.spacing.md,
+    ...theme.shadows.xs
   },
   pickerTitle: {
     fontSize: theme.typography.sizes.base,
@@ -440,10 +441,10 @@ const styles = StyleSheet.create({
     marginTop: 6
   },
   pickerSub: {
-    fontSize: theme.typography.sizes.xs,
+    fontSize: 12,
     color: theme.colors.inkMuted,
     marginTop: 2,
-    marginBottom: 10
+    marginBottom: 12
   },
   pickerActionRow: {
     flexDirection: "row",
@@ -453,21 +454,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 18,
+    minHeight: 40,
     borderRadius: theme.radius.full,
-    gap: 4
+    gap: 6
   },
   pickerBtnText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "700",
     color: theme.colors.primary
   },
   previewWrapper: {
-    height: 200,
-    borderRadius: theme.radius.lg,
+    height: 210,
+    borderRadius: theme.radius.xl,
     overflow: "hidden",
-    position: "relative"
+    position: "relative",
+    backgroundColor: theme.colors.cream,
+    ...theme.shadows.sm
   },
   previewImg: {
     width: "100%",
@@ -479,23 +482,23 @@ const styles = StyleSheet.create({
     right: 12,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(28, 28, 28, 0.75)",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: "rgba(28, 25, 23, 0.8)",
+    paddingHorizontal: 14,
+    minHeight: 38,
     borderRadius: theme.radius.full,
     gap: 6
   },
   changeImgText: {
     color: "#FFFFFF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700"
   },
   costCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.lg,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.xl,
     padding: theme.spacing.md,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderLight,
     marginBottom: theme.spacing.md,
     ...theme.shadows.sm
   },
@@ -503,7 +506,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: 2
+    marginBottom: 3
   },
   costHeaderTitle: {
     fontSize: theme.typography.sizes.sm,
@@ -511,9 +514,10 @@ const styles = StyleSheet.create({
     color: theme.colors.primary
   },
   costHeaderSub: {
-    fontSize: 11,
+    fontSize: 12,
     color: theme.colors.inkMuted,
-    marginBottom: 10
+    marginBottom: 12,
+    lineHeight: 17
   },
   costGrid: {
     flexDirection: "row",
@@ -526,37 +530,47 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: theme.colors.surfaceMuted,
+    flexWrap: "wrap",
+    gap: 8,
+    backgroundColor: theme.colors.cream,
     padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     marginTop: 4
   },
   costFloorLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
     color: theme.colors.inkMuted,
-    textTransform: "uppercase"
+    textTransform: "uppercase",
+    letterSpacing: 0.4
   },
   costFloorValue: {
     fontSize: theme.typography.sizes.xl,
-    fontWeight: "900",
-    color: theme.colors.primary
+    fontWeight: "800",
+    color: theme.colors.primary,
+    fontVariant: ["tabular-nums"]
   },
   costFloorExplain: {
-    fontSize: 11,
+    fontSize: 11.5,
+    fontWeight: "600",
     color: theme.colors.inkMuted
   },
   warningBox: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.warningLight,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radius.xs,
-    marginTop: 8,
-    gap: 6
+    padding: 12,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.accentMuted,
+    marginTop: 10,
+    gap: 8
   },
   warningText: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 17,
     color: theme.colors.warning,
     fontWeight: "600",
     flex: 1

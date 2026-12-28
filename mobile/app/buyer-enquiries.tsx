@@ -13,7 +13,6 @@ import { theme } from "../src/theme";
 import {
   Screen,
   Header,
-  BottomNavigation,
   Card,
   StatusBadge,
   EmptyState
@@ -42,7 +41,7 @@ export default function BuyerEnquiriesScreen() {
   }, [fetchEnquiries]);
 
   return (
-    <Screen scrollable={false} safeArea={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
         title="My Craft Inquiries"
         subtitle="Conversations with master artisans"
@@ -63,6 +62,7 @@ export default function BuyerEnquiriesScreen() {
         contentContainerStyle={styles.listContent}
         refreshing={loading}
         onRefresh={fetchEnquiries}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           !loading ? (
             <EmptyState
@@ -87,7 +87,14 @@ export default function BuyerEnquiriesScreen() {
               </View>
 
               <Text style={styles.queryDate}>
-                Sent on {item.created_at ? new Date(item.created_at).toLocaleDateString() : "Recently"}
+                Sent on{" "}
+                {item.created_at
+                  ? new Date(item.created_at).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric"
+                    })
+                  : "Recently"}
               </Text>
 
               <View style={styles.queryBox}>
@@ -101,13 +108,13 @@ export default function BuyerEnquiriesScreen() {
                 <View style={styles.replyBox}>
                   <View style={styles.replyHeader}>
                     <Ionicons name="sparkles" size={14} color={theme.colors.primary} />
-                    <Text style={styles.replyTitle}>Artisan Response:</Text>
+                    <Text style={styles.replyTitle}>Artisan Response</Text>
                   </View>
                   <Text style={styles.replyText}>{item.artisan_reply}</Text>
                 </View>
               ) : (
                 <View style={styles.waitingBox}>
-                  <Ionicons name="time-outline" size={14} color={theme.colors.warning} />
+                  <Ionicons name="time-outline" size={15} color={theme.colors.warning} />
                   <Text style={styles.waitingText}>
                     The artisan is reviewing your query. Response will appear here.
                   </Text>
@@ -124,7 +131,8 @@ export default function BuyerEnquiriesScreen() {
 const styles = StyleSheet.create({
   listContent: {
     padding: theme.spacing.lg,
-    paddingBottom: 40
+    paddingBottom: 32,
+    flexGrow: 1
   },
   card: {
     marginBottom: theme.spacing.md
@@ -142,32 +150,37 @@ const styles = StyleSheet.create({
     marginRight: 8
   },
   queryDate: {
-    ...theme.typography.caption,
+    fontSize: 11.5,
     color: theme.colors.inkMuted,
     marginBottom: 10
   },
   queryBox: {
-    backgroundColor: theme.colors.surfaceVariant,
+    backgroundColor: theme.colors.cream,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
+    borderRadius: 14,
     marginBottom: 10
   },
   queryLabel: {
-    ...theme.typography.caption,
+    fontSize: 11,
     color: theme.colors.inkMuted,
     fontWeight: "700",
-    marginBottom: 2
+    marginBottom: 3,
+    textTransform: "uppercase",
+    letterSpacing: 0.4
   },
   queryText: {
-    ...theme.typography.bodySmall,
+    fontSize: 13.5,
+    lineHeight: 19,
     color: theme.colors.ink
   },
   replyBox: {
-    backgroundColor: theme.colors.primaryLight + "12",
-    borderLeftWidth: 3,
-    borderLeftColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight,
+    borderWidth: 1,
+    borderColor: theme.colors.primaryMuted,
     padding: theme.spacing.md,
-    borderRadius: theme.radius.sm
+    borderRadius: 14
   },
   replyHeader: {
     flexDirection: "row",
@@ -176,24 +189,30 @@ const styles = StyleSheet.create({
     marginBottom: 4
   },
   replyTitle: {
-    ...theme.typography.caption,
+    fontSize: 11.5,
     fontWeight: "800",
     color: theme.colors.primary
   },
   replyText: {
-    ...theme.typography.body,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: theme.colors.ink
   },
   waitingBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    padding: 8,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surfaceVariant
+    gap: 8,
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: theme.colors.warningLight,
+    borderWidth: 1,
+    borderColor: theme.colors.accentMuted
   },
   waitingText: {
-    ...theme.typography.caption,
-    color: theme.colors.inkMuted
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    color: theme.colors.warning,
+    fontWeight: "600"
   }
 });

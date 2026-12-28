@@ -8,15 +8,16 @@ import {
   StatusBar,
   Pressable
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { getSession } from "../src/storage";
+import { theme } from "../src/theme";
 
 export default function Index() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.92)).current;
 
   useEffect(() => {
-    // 1. Fade-in and gentle zoom animation
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -31,7 +32,6 @@ export default function Index() {
       })
     ]).start();
 
-    // 2. Auto-transition into app after brief display (~1.4s)
     const timer = setTimeout(async () => {
       proceedToApp();
     }, 1400);
@@ -53,59 +53,68 @@ export default function Index() {
   };
 
   return (
-    <Pressable style={styles.container} onPress={proceedToApp}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+      <Pressable style={styles.container} onPress={proceedToApp}>
+        <Animated.View
+          style={[
+            styles.splashBox,
+            {
+              opacity: fadeAnim,
+              transform: [{ scale: scaleAnim }]
+            }
+          ]}
+        >
+          <View style={styles.logoContainer}>
+            <Image
+              source={require("../assets/clean-logo-mark.png")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
 
-      <Animated.View
-        style={[
-          styles.splashBox,
-          {
-            opacity: fadeAnim,
-            transform: [{ scale: scaleAnim }]
-          }
-        ]}
-      >
-        {/* Brand Logo */}
-        <View style={styles.logoContainer}>
-          <Image
-            source={require("../assets/clean-logo-mark.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-        </View>
-
-        {/* Brand Text (Exact match to web SplashScreen.jsx) */}
-        <View style={styles.textContainer}>
-          <Text style={styles.brandTitle}>
-            Artisan <Text style={styles.accentAi}>AI</Text>
-          </Text>
-          <Text style={styles.brandTagline}>
-            RURAL CRAFT COMMERCE & INTELLIGENCE
-          </Text>
-        </View>
-      </Animated.View>
-    </Pressable>
+          <View style={styles.textContainer}>
+            <Text style={styles.brandTitle}>
+              Artisan <Text style={styles.accentAi}>AI</Text>
+            </Text>
+            <Text style={styles.brandTagline}>
+              RURAL CRAFT COMMERCE & INTELLIGENCE
+            </Text>
+          </View>
+        </Animated.View>
+      </Pressable>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: theme.colors.background
+  },
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.background,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 20
+    paddingHorizontal: 24
   },
   splashBox: {
     alignItems: "center",
     justifyContent: "center"
   },
   logoContainer: {
-    width: 110,
-    height: 110,
+    width: 112,
+    height: 112,
+    borderRadius: 32,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 20
+    padding: 16,
+    marginBottom: 22,
+    ...theme.shadows.md
   },
   logo: {
     width: "100%",
@@ -117,19 +126,19 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     fontSize: 34,
-    fontWeight: "900",
-    color: "#2A1E17",
-    letterSpacing: -0.5,
-    marginBottom: 6
+    fontWeight: "800",
+    color: theme.colors.ink,
+    letterSpacing: -0.6,
+    marginBottom: 8
   },
   accentAi: {
-    color: "#933D1E"
+    color: theme.colors.primary
   },
   brandTagline: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#6B5B51",
-    letterSpacing: 2.2,
+    color: theme.colors.inkMuted,
+    letterSpacing: 2,
     textTransform: "uppercase",
     textAlign: "center"
   }

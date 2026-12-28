@@ -6,7 +6,8 @@ import {
   Image,
   StyleSheet,
   Pressable,
-  Alert
+  Alert,
+  ActivityIndicator
 } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,7 +19,6 @@ import {
   Card,
   EmptyState,
   PrimaryButton,
-  SecondaryButton,
   OutlineButton
 } from "../src/components";
 import { getWishlist, removeFromWishlist, subscribeWishlist } from "../src/wishlist";
@@ -35,7 +35,7 @@ export default function BuyerWishlistScreen() {
     try {
       const list = await getWishlist();
       setItems(list);
-    } catch (e) {
+    } catch {
       // Non-fatal
     } finally {
       setLoading(false);
@@ -60,19 +60,27 @@ export default function BuyerWishlistScreen() {
   };
 
   return (
-    <Screen scrollable={false} safeArea={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={true}>
       <Header
         title="Saved Crafts"
-        subtitle={`${items.length} handcrafted items in your collection`}
+        subtitle={`${items.length} handcrafted ${items.length === 1 ? "item" : "items"} in your collection`}
         showBack={false}
       />
 
-      <FlatList
-        data={items}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          !loading ? (
+      {loading && items.length === 0 ? (
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={styles.loadingText}>Loading your saved crafts…</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.listContent}
+          refreshing={loading}
+          onRefresh={loadSaved}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
             <EmptyState
               icon="heart-outline"
               title="Your Collection is Empty"
@@ -80,48 +88,48 @@ export default function BuyerWishlistScreen() {
               actionLabel="Explore Marketplace"
               onAction={() => router.replace("/buyer")}
             />
-          ) : null
-        }
-        renderItem={({ item }) => {
-          const img = item.enhanced_image_url || item.image_url;
-          const price = Number(item.price || 0);
+          }
+          renderItem={({ item }) => {
+            const img = item.enhanced_image_url || item.image_url;
+            const price = Number(item.price || 0);
 
-          return (
-            <Card style={styles.card}>
-              <Pressable
-                style={styles.cardContent}
-                onPress={() => router.push({ pathname: "/product", params: { id: item.id } })}
-              >
-                <Image
-                  source={{ uri: img || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400" }}
-                  style={styles.thumb}
-                  resizeMode="cover"
-                />
-                <View style={styles.info}>
-                  <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
-                  <Text style={styles.category}>{item.category || "Authentic Craft"}</Text>
-                  <Text style={styles.price}>₹{price.toLocaleString("en-IN")}</Text>
+            return (
+              <Card style={styles.card}>
+                <Pressable
+                  style={({ pressed }) => [styles.cardContent, pressed && { opacity: 0.8 }]}
+                  onPress={() => router.push({ pathname: "/product", params: { id: item.id } })}
+                >
+                  <Image
+                    source={{ uri: img || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400" }}
+                    style={styles.thumb}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.info}>
+                    <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
+                    <Text style={styles.category}>{item.category || "Authentic Craft"}</Text>
+                    <Text style={styles.price}>₹{price.toLocaleString("en-IN")}</Text>
+                  </View>
+                </Pressable>
+
+                <View style={styles.actions}>
+                  <OutlineButton
+                    title="Remove"
+                    size="small"
+                    icon="trash-outline"
+                    onPress={() => handleRemove(item.id)}
+                  />
+                  <PrimaryButton
+                    title="Move to Bag"
+                    size="small"
+                    icon="bag-handle-outline"
+                    onPress={() => handleMoveToBag(item)}
+                  />
                 </View>
-              </Pressable>
-
-              <View style={styles.actions}>
-                <OutlineButton
-                  title="Remove"
-                  size="small"
-                  icon="trash-outline"
-                  onPress={() => handleRemove(item.id)}
-                />
-                <PrimaryButton
-                  title="Move to Bag"
-                  size="small"
-                  icon="bag-handle-outline"
-                  onPress={() => handleMoveToBag(item)}
-                />
-              </View>
-            </Card>
-          );
-        }}
-      />
+              </Card>
+            );
+          }}
+        />
+      )}
 
       <BottomNavigation role="buyer" />
     </Screen>
@@ -129,9 +137,22 @@ export default function BuyerWishlistScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: theme.colors.inkMuted
+  },
   listContent: {
     padding: theme.spacing.lg,
-    paddingBottom: 100
+    paddingBottom: 24,
+    flexGrow: 1
   },
   card: {
     marginBottom: theme.spacing.md
@@ -142,10 +163,10 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   thumb: {
-    width: 80,
-    height: 80,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surfaceVariant
+    width: 82,
+    height: 82,
+    borderRadius: 14,
+    backgroundColor: theme.colors.cream
   },
   info: {
     flex: 1,
@@ -154,23 +175,26 @@ const styles = StyleSheet.create({
   title: {
     ...theme.typography.subtitle,
     color: theme.colors.ink,
-    marginBottom: 2
+    marginBottom: 3
   },
   category: {
-    ...theme.typography.caption,
+    fontSize: 12,
     color: theme.colors.inkMuted,
     marginBottom: 4
   },
   price: {
-    ...theme.typography.h3,
-    color: theme.colors.primary
+    fontSize: 17,
+    fontWeight: "800",
+    color: theme.colors.primary,
+    fontVariant: ["tabular-nums"]
   },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
+    flexWrap: "wrap",
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: theme.colors.borderLight,
     paddingTop: 10
   }
 });

@@ -38,11 +38,11 @@ export const LanguageSelectorModal: React.FC<Props> = ({ visible, onClose }) => 
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={styles.scrim} onPress={onClose} />
         <View style={styles.dialog}>
-          {/* Header */}
+          <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerTitleBox}>
               <Text style={styles.title}>{t("appLanguage")}</Text>
@@ -53,25 +53,28 @@ export const LanguageSelectorModal: React.FC<Props> = ({ visible, onClose }) => 
             </Pressable>
           </View>
 
-          {/* Options */}
           <View style={styles.list}>
             {LANGUAGES.map((item) => {
               const active = language === item.code;
               return (
                 <Pressable
                   key={item.code}
-                  style={[styles.langItem, active && styles.langItemActive]}
+                  style={({ pressed }) => [
+                    styles.langItem,
+                    active && styles.langItemActive,
+                    pressed && { opacity: theme.press.opacity }
+                  ]}
                   onPress={() => handleSelect(item.code)}
                 >
                   <View style={styles.langLeft}>
                     <View style={[styles.flagCircle, active && styles.flagCircleActive]}>
                       <Text style={{ fontSize: 18 }}>{item.flag}</Text>
                     </View>
-                    <View style={{ marginLeft: 12 }}>
+                    <View style={{ marginLeft: 12, flex: 1 }}>
                       <Text style={[styles.langName, active && styles.langNameActive]}>
                         {item.name}
                       </Text>
-                      <Text style={styles.langSub}>
+                      <Text style={styles.langSub} numberOfLines={1}>
                         {item.label} • {item.region}
                       </Text>
                     </View>
@@ -93,33 +96,40 @@ export const LanguageSelectorModal: React.FC<Props> = ({ visible, onClose }) => 
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(28, 28, 28, 0.65)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20
+    backgroundColor: "rgba(28, 25, 23, 0.45)",
+    justifyContent: "flex-end"
   },
   scrim: {
     ...StyleSheet.absoluteFillObject
   },
   dialog: {
-    backgroundColor: "#FAF7F2",
-    borderRadius: 24,
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     width: "100%",
-    maxWidth: 420,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#EADFCF",
+    paddingBottom: 24,
+    borderTopWidth: 1,
+    borderColor: theme.colors.borderLight,
     ...theme.shadows.lg
+  },
+  handle: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.borderDark,
+    marginTop: 10,
+    marginBottom: 4
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 10,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#EADFCF"
+    borderBottomColor: theme.colors.borderLight
   },
   headerTitleBox: {
     flex: 1,
@@ -127,19 +137,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "800",
-    color: "#2C1A0E"
+    fontWeight: theme.typography.weights.extrabold,
+    color: theme.colors.ink
   },
   sub: {
     fontSize: 12,
-    color: "#786C5E",
+    color: theme.colors.inkMuted,
     marginTop: 2
   },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#EFE6DB",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -154,41 +164,42 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.cream,
     borderWidth: 1.5,
-    borderColor: "#EADFCF"
+    borderColor: theme.colors.borderLight
   },
   langItemActive: {
-    borderColor: "#4A2E1B",
-    backgroundColor: "#FFFDF9"
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight
   },
   langLeft: {
     flexDirection: "row",
     alignItems: "center",
-    flex: 1
+    flex: 1,
+    marginRight: 8
   },
   flagCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#F4EBE1",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center"
   },
   flagCircleActive: {
-    backgroundColor: "#F2E2CE"
+    backgroundColor: theme.colors.surface
   },
   langName: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#2C1A0E"
+    fontSize: 15,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.ink
   },
   langNameActive: {
-    color: "#8B4513"
+    color: theme.colors.primary
   },
   langSub: {
     fontSize: 11,
-    color: "#8C7A6B",
+    color: theme.colors.inkMuted,
     marginTop: 1
   },
   radioCircle: {
@@ -196,17 +207,17 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: "#C4B29E",
+    borderColor: theme.colors.borderDark,
     alignItems: "center",
     justifyContent: "center"
   },
   radioCircleActive: {
-    borderColor: "#8B4513"
+    borderColor: theme.colors.primary
   },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#8B4513"
+    backgroundColor: theme.colors.primary
   }
 });

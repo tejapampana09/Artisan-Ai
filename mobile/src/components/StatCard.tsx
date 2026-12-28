@@ -26,13 +26,14 @@ export const StatCard: React.FC<StatCardProps> = ({
   onPress,
   style
 }) => {
+  const safeIconBg = iconColor.startsWith("#") && iconColor.length === 7 ? `${iconColor}18` : theme.colors.primaryLight;
   const content = (
     <View style={[styles.card, style]}>
       <View style={styles.topRow}>
         <Text style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <View style={[styles.iconBox, { backgroundColor: `${iconColor}15` }]}>
+        <View style={[styles.iconBox, { backgroundColor: safeIconBg }]}>
           <Ionicons name={icon} size={16} color={iconColor} />
         </View>
       </View>
@@ -66,7 +67,14 @@ export const StatCard: React.FC<StatCardProps> = ({
   );
 
   if (onPress) {
-    return <Pressable onPress={onPress}>{content}</Pressable>;
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [pressed && { opacity: theme.press.opacity, transform: [{ scale: 0.98 }] }]}
+      >
+        {content}
+      </Pressable>
+    );
   }
 
   return content;
@@ -74,38 +82,38 @@ export const StatCard: React.FC<StatCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
-    ...theme.shadows.sm,
-    minWidth: 140
+    ...theme.shadows.sm
   },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: theme.spacing.xs
+    marginBottom: 6,
+    gap: 6
   },
   label: {
     fontSize: theme.typography.sizes.xs,
     color: theme.colors.inkMuted,
-    fontWeight: theme.typography.weights.medium,
+    fontWeight: theme.typography.weights.semibold,
     flex: 1
   },
   iconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center"
   },
   value: {
     fontSize: theme.typography.sizes.xl,
-    fontWeight: theme.typography.weights.black,
+    fontWeight: theme.typography.weights.extrabold,
     color: theme.colors.ink,
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
     marginVertical: 2
   },
   trendRow: {
@@ -116,7 +124,7 @@ const styles = StyleSheet.create({
   },
   trendText: {
     fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.semibold
+    fontWeight: theme.typography.weights.bold
   },
   subtitle: {
     fontSize: theme.typography.sizes.xs,

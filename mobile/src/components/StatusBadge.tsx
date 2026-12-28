@@ -35,9 +35,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         label = "Processing";
         break;
       case "SHIPPED":
-        bg = "#EDE7F6";
-        color = "#512DA8";
-        border = "#D1C4E9";
+        bg = "#EEF2FF";
+        color = "#3730A3";
+        border = "#C7D2FE";
         label = "Shipped";
         break;
       case "DELIVERED":
@@ -58,10 +58,11 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   } else {
     switch (normalized) {
       case "PUBLISHED":
+      case "RESPONDED":
         bg = theme.colors.successLight;
         color = theme.colors.success;
         border = theme.colors.successBorder;
-        label = "Published";
+        label = normalized === "RESPONDED" ? "Responded" : "Published";
         break;
       case "APPROVED":
         bg = theme.colors.infoLight;
@@ -129,15 +130,15 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
 const styles = StyleSheet.create({
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: theme.radius.full,
     borderWidth: 1,
     alignSelf: "flex-start"
   },
   text: {
-    fontSize: 11,
+    fontSize: theme.typography.sizes.xs,
     fontWeight: theme.typography.weights.bold,
-    letterSpacing: 0.3
+    letterSpacing: 0.2
   }
 });

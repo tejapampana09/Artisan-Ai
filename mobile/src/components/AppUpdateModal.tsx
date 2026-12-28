@@ -102,7 +102,7 @@ export function AppUpdateModal({
             <View style={styles.versionBadgeOld}>
               <Text style={styles.versionBadgeOldText}>v{CURRENT_APP_VERSION}</Text>
             </View>
-            <Ionicons name="arrow-forward" size={14} color="#A8A29E" style={{ marginHorizontal: 6 }} />
+            <Ionicons name="arrow-forward" size={14} color="#8A726A" style={{ marginHorizontal: 6 }} />
             <View style={styles.versionBadgeNew}>
               <Text style={styles.versionBadgeNewText}>v{updateInfo.version}</Text>
             </View>
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#292524",
+    color: "#1C1917",
     textAlign: "center",
     marginBottom: 8
   },
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   versionBadgeOld: {
-    backgroundColor: "#F5F5F4",
+    backgroundColor: "#F6F0E8",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6
@@ -198,10 +198,10 @@ const styles = StyleSheet.create({
   versionBadgeOldText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#78716C"
+    color: "#6B5B51"
   },
   versionBadgeNew: {
-    backgroundColor: "#DCFCE7",
+    backgroundColor: "#ECFDF5",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6
@@ -213,17 +213,17 @@ const styles = StyleSheet.create({
   },
   notesBox: {
     width: "100%",
-    backgroundColor: "#FAF8F5",
+    backgroundColor: "#FCF9F8",
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E7E5E4",
+    borderColor: "#E8DDD2",
     marginBottom: 20
   },
   notesTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#57534E",
+    color: "#6B5B51",
     marginBottom: 4,
     textTransform: "uppercase",
     letterSpacing: 0.5
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: "#E7E5E4",
+    borderColor: "#E8DDD2",
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#FFFFFF"
@@ -251,13 +251,13 @@ const styles = StyleSheet.create({
   laterBtnText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#78716C"
+    color: "#6B5B51"
   },
   updateBtn: {
     flex: 2,
     height: 48,
     borderRadius: 14,
-    backgroundColor: theme.accent || "#933D1E",
+    backgroundColor: theme.accent || "#9F3C16",
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center"

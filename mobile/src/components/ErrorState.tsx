@@ -42,16 +42,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xl
   },
   iconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: theme.colors.dangerLight,
+    borderWidth: 1,
+    borderColor: theme.colors.dangerBorder,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: theme.spacing.md
   },
   title: {
-    fontSize: theme.typography.sizes.base,
+    fontSize: theme.typography.sizes.lg,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.ink,
     marginBottom: theme.spacing.xs
@@ -61,9 +63,10 @@ const styles = StyleSheet.create({
     color: theme.colors.inkMuted,
     textAlign: "center",
     marginBottom: theme.spacing.md,
-    lineHeight: 18
+    lineHeight: 20,
+    maxWidth: 280
   },
   button: {
-    minWidth: 140
+    minWidth: 148
   }
 });

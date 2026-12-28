@@ -602,7 +602,7 @@ export default function SellerAICatalogStudio() {
   const activeQuestionText = (activeQuestion as any)[selectedLang] || activeQuestion.en;
 
   return (
-    <Screen scrollable withBottomNavPadding={false}>
+    <Screen scrollable={false} safeArea={true} withBottomNavPadding={false}>
       <Header
         title="AI Catalog Studio"
         subtitle="Voice-First Multimodal AI Cataloging"
@@ -812,7 +812,7 @@ export default function SellerAICatalogStudio() {
                     </Pressable>)}
                   </View>
                   {photoBusy?<ActivityIndicator/>:extraPhotos.length<3&&<Pressable onPress={addPhotos} style={{padding:10}}>
-                    <Text style={{fontWeight:"600",color:"#7f361a"}}>+ {selectedLang==="te"?"ఫోటోలు జోడించండి":"Add photos"} ({extraPhotos.length+1}/4)</Text>
+                    <Text style={{fontWeight:"600",color:"#9F3C16"}}>+ {selectedLang==="te"?"ఫోటోలు జోడించండి":"Add photos"} ({extraPhotos.length+1}/4)</Text>
                   </Pressable>}
                 </View>}
                 {imagePreviewUri ? (
@@ -1084,15 +1084,15 @@ export default function SellerAICatalogStudio() {
 
             <View style={styles.pipelineSteps}>
               <View style={styles.pipelineRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" style={{ marginRight: 10 }} />
+                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginRight: 10 }} />
                 <Text style={styles.pipelineText}>Transcribing voice & craft heritage notes</Text>
               </View>
               <View style={styles.pipelineRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" style={{ marginRight: 10 }} />
+                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginRight: 10 }} />
                 <Text style={styles.pipelineText}>Evaluating craft cluster & material authenticity</Text>
               </View>
               <View style={styles.pipelineRow}>
-                <Ionicons name="checkmark-circle" size={18} color="#2E7D32" style={{ marginRight: 10 }} />
+                <Ionicons name="checkmark-circle" size={18} color="#15803D" style={{ marginRight: 10 }} />
                 <Text style={styles.pipelineText}>Calculating explainable fair price benchmark</Text>
               </View>
               <View style={styles.pipelineRow}>
@@ -1277,7 +1277,7 @@ export default function SellerAICatalogStudio() {
                               {listing.price != null ? `₹${Math.round(listing.price)}` : "Price N/A"}
                             </Text>
                             {listing.url && (
-                              <Text style={{ fontSize: 10, color: "#16a34a", fontWeight: "600", marginTop: 2 }}>
+                              <Text style={{ fontSize: 11, color: "#15803D", fontWeight: "600", marginTop: 2 }}>
                                 View Item ↗
                               </Text>
                             )}
@@ -1395,7 +1395,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#E4DCD3",
+    backgroundColor: "#E8DDD2",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -1413,7 +1413,7 @@ const styles = StyleSheet.create({
   stepLine: {
     flex: 1,
     height: 2,
-    backgroundColor: "#E4DCD3",
+    backgroundColor: "#E8DDD2",
     marginHorizontal: 8
   },
   stepLineActive: {
@@ -1421,7 +1421,7 @@ const styles = StyleSheet.create({
   },
   subStepTabs: {
     flexDirection: "row",
-    backgroundColor: "#EDE5D8",
+    backgroundColor: "#F6F0E8",
     padding: 3,
     borderRadius: 14,
     marginBottom: 16
@@ -1479,7 +1479,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 24,
     alignItems: "center",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     marginTop: 8
   },
   photoPickerTitle: {
@@ -1544,7 +1544,7 @@ const styles = StyleSheet.create({
   },
   sampleCard: {
     width: 140,
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 14,
     overflow: "hidden",
     marginRight: 10,
@@ -1567,7 +1567,7 @@ const styles = StyleSheet.create({
     color: theme.ink
   },
   sampleCat: {
-    fontSize: 10,
+    fontSize: 11,
     color: theme.muted,
     marginTop: 2
   },
@@ -1587,7 +1587,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.accent
   },
   qnaStepDotCompleted: {
-    backgroundColor: "#2E7D32"
+    backgroundColor: "#15803D"
   },
   qnaStepText: {
     fontSize: 12,
@@ -1610,7 +1610,7 @@ const styles = StyleSheet.create({
     borderRadius: 6
   },
   badgePillText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     color: theme.accent,
     letterSpacing: 1
@@ -1618,7 +1618,7 @@ const styles = StyleSheet.create({
   speakerBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -1644,7 +1644,7 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   answerInput: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 14,
     padding: 12,
     fontSize: 14,
@@ -1663,7 +1663,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12
   },
   voiceBtnRecording: {
-    backgroundColor: "#D32F2F"
+    backgroundColor: "#C62828"
   },
   voiceBtnText: {
     color: "#FFFFFF",
@@ -1691,7 +1691,7 @@ const styles = StyleSheet.create({
     marginBottom: 5
   },
   costInput: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -1730,7 +1730,7 @@ const styles = StyleSheet.create({
   },
   pipelineSteps: {
     width: "100%",
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
@@ -1748,7 +1748,7 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: "row",
-    backgroundColor: "#EDE5D8",
+    backgroundColor: "#F6F0E8",
     padding: 3,
     borderRadius: 14,
     marginBottom: 16
@@ -1807,7 +1807,7 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   pricingCard: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
@@ -1821,7 +1821,7 @@ const styles = StyleSheet.create({
     marginBottom: 10
   },
   pricingBadge: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "900",
     letterSpacing: 1,
     color: theme.accent
@@ -1839,9 +1839,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-end"
   },
   fairRatioLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
-    color: "#2E7D32"
+    color: "#15803D"
   },
   fairRatioValue: {
     fontSize: 12,
@@ -1882,7 +1882,7 @@ const styles = StyleSheet.create({
   },
   marketStatLabel: {
     color: theme.muted,
-    fontSize: 10,
+    fontSize: 11,
     marginBottom: 4
   },
   marketStatValue: {
@@ -1911,7 +1911,7 @@ const styles = StyleSheet.create({
   },
   marketListingSource: {
     color: theme.muted,
-    fontSize: 10,
+    fontSize: 11,
     marginTop: 3
   },
   marketListingPrice: {
@@ -1932,7 +1932,7 @@ const styles = StyleSheet.create({
     marginBottom: 4
   },
   textInput: {
-    backgroundColor: "#FAF6F0",
+    backgroundColor: "#FAF7F2",
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,

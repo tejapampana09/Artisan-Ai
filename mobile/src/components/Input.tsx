@@ -25,6 +25,9 @@ export const Input: React.FC<InputProps> = ({
   helperText,
   containerStyle,
   isPassword = false,
+  onFocus,
+  onBlur,
+  editable = true,
   ...rest
 }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -36,7 +39,9 @@ export const Input: React.FC<InputProps> = ({
       <View
         style={[
           styles.inputContainer,
+          rest.multiline && styles.multilineContainer,
           isFocused && styles.focused,
+          !editable && styles.disabledInput,
           !!error && styles.errorInput
         ]}
       >
@@ -44,8 +49,15 @@ export const Input: React.FC<InputProps> = ({
           style={[styles.input, rest.multiline && styles.multilineInput]}
           placeholderTextColor={theme.colors.inkSubtle}
           secureTextEntry={isPassword && !showPassword}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          editable={editable}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           {...rest}
         />
         {isPassword && (
@@ -80,34 +92,44 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.inkMuted,
     textTransform: "uppercase",
-    letterSpacing: 0.8,
+    letterSpacing: 0.7,
     marginBottom: 6
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.cream,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
-    minHeight: 46
+    minHeight: 48
+  },
+  multilineContainer: {
+    alignItems: "flex-start"
   },
   focused: {
+    borderWidth: 1.5,
     borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.surface,
     ...theme.shadows.sm
   },
+  disabledInput: {
+    opacity: 0.65,
+    backgroundColor: theme.colors.surfaceMuted
+  },
   errorInput: {
+    borderWidth: 1.5,
     borderColor: theme.colors.danger
   },
   input: {
     flex: 1,
     fontSize: theme.typography.sizes.base,
     color: theme.colors.ink,
-    paddingVertical: 10
+    paddingVertical: 11
   },
   multilineInput: {
-    minHeight: 80,
+    minHeight: 84,
     textAlignVertical: "top"
   },
   eyeBtn: {

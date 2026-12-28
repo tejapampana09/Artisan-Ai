@@ -257,7 +257,7 @@ export default function BuyerScreen() {
         {/* Aspect 4:5 Portrait Image */}
         <View style={styles.imageBox}>
           <Image
-            source={{ uri: item.image_url || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400" }}
+            source={{ uri: item.enhanced_image_url || item.image_url || "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=400" }}
             style={styles.productImg}
             resizeMode="cover"
           />
@@ -278,7 +278,7 @@ export default function BuyerScreen() {
             hitSlop={8}
             accessibilityLabel="Share craft"
           >
-            <Feather name="share-2" size={13} color="#4B5563" />
+            <Feather name="share-2" size={13} color="#5C4B40" />
           </Pressable>
 
           {/* Wishlist Heart */}
@@ -293,7 +293,7 @@ export default function BuyerScreen() {
             <Ionicons
               name={isSaved ? "heart" : "heart-outline"}
               size={15}
-              color={isSaved ? "#E11D48" : "#4B5563"}
+              color={isSaved ? "#C62828" : "#5C4B40"}
             />
           </Pressable>
 
@@ -356,7 +356,7 @@ export default function BuyerScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FAF9F6" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FCF9F8" />
 
       <LanguageSelectorModal
         visible={langModalVisible}
@@ -388,7 +388,7 @@ export default function BuyerScreen() {
             <Text style={styles.addressText} numberOfLines={1}>
               Deliver to <Text style={styles.addressUserBold}>{userName}</Text> - {userAddress || "Set Delivery Location"}
             </Text>
-            <Ionicons name="chevron-down" size={13} color="#57534E" style={{ marginLeft: 2 }} />
+            <Ionicons name="chevron-down" size={13} color="#5C4B40" style={{ marginLeft: 2 }} />
           </Pressable>
 
           <Pressable
@@ -419,7 +419,7 @@ export default function BuyerScreen() {
             <Text style={styles.searchPlaceholderText} numberOfLines={1}>
               Search handicrafts, sarees, toys...
             </Text>
-            <Ionicons name="mic-outline" size={17} color="#A8A29E" style={{ marginLeft: 4 }} />
+            <Ionicons name="mic-outline" size={17} color="#9C8D7E" style={{ marginLeft: 4 }} />
           </Pressable>
 
           {/* Right Action Icons: Notification, Wishlist, Profile */}
@@ -462,7 +462,7 @@ export default function BuyerScreen() {
                 <Image source={{ uri: userPhoto }} style={styles.headerProfileImg} />
               ) : (
                 <View style={styles.headerDefaultAvatar}>
-                  <Ionicons name="person" size={15} color="#8C7A6B" />
+                  <Ionicons name="person" size={15} color="#6E5D52" />
                 </View>
               )}
             </Pressable>
@@ -563,7 +563,7 @@ export default function BuyerScreen() {
               >
                 <View style={styles.craftMapBannerLeft}>
                   <View style={styles.craftMapBadge}>
-                    <Ionicons name="map" size={11} color="#92400E" />
+                    <Ionicons name="map" size={11} color="#835500" />
                     <Text style={styles.craftMapBadgeText}>GI REGISTRY MAP</Text>
                   </View>
                   <Text style={styles.craftMapTitle}>Explore Heritage Craft Map</Text>
@@ -583,7 +583,7 @@ export default function BuyerScreen() {
               <View style={styles.trendingSection}>
                 <View style={styles.trendingHeader}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Text style={{ fontSize: 16, marginRight: 6 }}>🔥</Text>
+                    <Ionicons name="flame" size={16} color={theme.colors.primary} style={{ marginRight: 6 }} />
                     <Text style={styles.trendingTitle}>{t("trendingAcrossIndia")}</Text>
                   </View>
                   <Text style={styles.trendingSub}>{t("highArtisanDemand")}</Text>
@@ -605,7 +605,7 @@ export default function BuyerScreen() {
                         } as any)
                       }
                     >
-                      <Image source={{ uri: p.image_url }} style={styles.trendImg} />
+                      <Image source={{ uri: p.enhanced_image_url || p.image_url }} style={styles.trendImg} />
                       <View style={styles.hotTag}>
                         <Text style={styles.hotTagText}>HOT</Text>
                       </View>
@@ -631,7 +631,7 @@ export default function BuyerScreen() {
           <View style={{ paddingBottom: 32 }}>
             <RecentlyViewedCarousel
               onAddedToCart={(title) => {
-                setAddedToast(`Added "${title}" to Bag! 🛒`);
+                setAddedToast(`Added "${title}" to Bag`);
                 setTimeout(() => setAddedToast(""), 2500);
               }}
             />
@@ -711,13 +711,13 @@ export default function BuyerScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: "#FAF9F6"
+    backgroundColor: "#FCF9F8"
   },
   headerContainer: {
-    backgroundColor: "#FAF9F6",
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 2 : 4,
+    backgroundColor: "#FCF9F8",
+    paddingTop: 6,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAE7E1"
+    borderBottomColor: "#F2EAE1"
   },
   addressRow: {
     flexDirection: "row",
@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
   },
   addressText: {
     fontSize: 12,
-    color: "#292524",
+    color: "#1C1917",
     marginLeft: 4,
     marginRight: 4,
     fontWeight: "500",
@@ -747,12 +747,12 @@ const styles = StyleSheet.create({
   bagWalletPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F5EFEB",
+    backgroundColor: "#FBF0EA",
     paddingHorizontal: 10,
     paddingVertical: 4.5,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E8DDD5",
+    borderColor: "#E8DDD2",
     gap: 4
   },
   bagWalletText: {
@@ -776,8 +776,8 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: "#E2DDD6",
-    shadowColor: "#000",
+    borderColor: "#E8DDD2",
+    shadowColor: "#2A1E17",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 3,
@@ -799,7 +799,7 @@ const styles = StyleSheet.create({
   searchPlaceholderText: {
     flex: 1,
     fontSize: 12.5,
-    color: "#78716C",
+    color: "#6E5D52",
     fontWeight: "400"
   },
   searchInnerActions: {
@@ -829,11 +829,11 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#F5EBE1",
+    backgroundColor: "#F6F0E8",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
-    borderColor: "#E8DED1"
+    borderColor: "#E8DDD2"
   },
   wishlistDot: {
     position: "absolute",
@@ -842,12 +842,12 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: "#E11D48"
+    backgroundColor: "#C62828"
   },
   categoryTabsContainer: {
     borderTopWidth: 0.5,
-    borderTopColor: "#EDEAE4",
-    backgroundColor: "#FAF9F6"
+    borderTopColor: "#EFE7DD",
+    backgroundColor: "#FCF9F8"
   },
   categoryTabsScroll: {
     paddingHorizontal: 14,
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   categoryTabText: {
     fontSize: 11.5,
     fontWeight: "700",
-    color: "#78716C",
+    color: "#6E5D52",
     letterSpacing: 0.8
   },
   categoryTabTextActive: {
@@ -884,7 +884,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     gap: 8,
-    backgroundColor: "#FAF9F6"
+    backgroundColor: "#FCF9F8"
   },
   modePill: {
     flexDirection: "row",
@@ -894,7 +894,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   modePillActive: {
     backgroundColor: theme.accent,
@@ -921,7 +921,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#FBF3F0",
+    backgroundColor: "#FBF0EA",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -933,7 +933,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#EAE6DF"
+    borderColor: "#F2EAE1"
   },
   sortPillActive: {
     backgroundColor: theme.accent,
@@ -942,7 +942,7 @@ const styles = StyleSheet.create({
   sortPillText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#57534E"
+    color: "#5C4B40"
   },
   sortPillTextActive: {
     color: "#FFFFFF",
@@ -956,9 +956,9 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: "#FBF5ED",
+    backgroundColor: "#FAF7F2",
     borderWidth: 1.5,
-    borderColor: "#EADFCF"
+    borderColor: "#E8DDD2"
   },
   craftMapBannerLeft: {
     flex: 1,
@@ -969,18 +969,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     alignSelf: "flex-start",
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#FFF6E5",
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#FCD34D",
+    borderColor: "#F5D89B",
     marginBottom: 4
   },
   craftMapBadgeText: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "800",
-    color: "#92400E"
+    color: "#835500"
   },
   craftMapTitle: {
     fontSize: 14,
@@ -989,14 +989,14 @@ const styles = StyleSheet.create({
   },
   craftMapSub: {
     fontSize: 11,
-    color: "#78716C",
+    color: "#6E5D52",
     marginTop: 2
   },
   craftMapBannerBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#A6533B",
+    backgroundColor: "#9F3C16",
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12
@@ -1029,10 +1029,10 @@ const styles = StyleSheet.create({
   trendCard: {
     width: 130,
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 8,
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   trendImg: {
     width: "100%",
@@ -1044,14 +1044,14 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 12,
     left: 12,
-    backgroundColor: "#E11D48",
+    backgroundColor: "#C62828",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4
   },
   hotTagText: {
     color: "#fff",
-    fontSize: 8,
+    fontSize: 10,
     fontWeight: "900"
   },
   trendTitle: {
@@ -1092,12 +1092,12 @@ const styles = StyleSheet.create({
   card: {
     width: "48.5%",
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#E8E5DF",
+    borderColor: "#F2EAE1",
     marginBottom: 12,
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.02,
     shadowRadius: 5,
     elevation: 1,
@@ -1107,7 +1107,7 @@ const styles = StyleSheet.create({
     position: "relative",
     width: "100%",
     height: 175,
-    backgroundColor: "#F2EDE4"
+    backgroundColor: "#F6F0E8"
   },
   productImg: {
     width: "100%",
@@ -1123,13 +1123,13 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2
   },
   heartBtnActive: {
-    backgroundColor: "#FFE4E6"
+    backgroundColor: "#FDECEB"
   },
   shareBtn: {
     position: "absolute",
@@ -1141,7 +1141,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 2,
@@ -1157,7 +1157,7 @@ const styles = StyleSheet.create({
     borderRadius: 4
   },
   categoryBadgeText: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "700",
     color: "#FFFFFF"
   },
@@ -1166,7 +1166,7 @@ const styles = StyleSheet.create({
     flex: 1
   },
   artisanName: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "800",
     color: theme.accent,
     letterSpacing: 0.5,
@@ -1183,6 +1183,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 4,
     marginTop: 6
   },
   priceText: {
@@ -1192,22 +1194,22 @@ const styles = StyleSheet.create({
   },
   origPriceText: {
     fontSize: 11,
-    color: "#9E9E9E",
+    color: "#8F7E70",
     textDecorationLine: "line-through",
     marginLeft: 5
   },
   stockBadge: {
-    backgroundColor: "#E8F5E9",
+    backgroundColor: "#ECFDF5",
     paddingHorizontal: 5,
     paddingVertical: 1.5,
     borderRadius: 4,
     borderWidth: 0.5,
-    borderColor: "#C8E6C9"
+    borderColor: "#A7F3D0"
   },
   stockBadgeText: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "700",
-    color: "#2E7D32"
+    color: "#15803D"
   },
   outOfStockBadge: {
     backgroundColor: "#FFF3E0",
@@ -1216,13 +1218,13 @@ const styles = StyleSheet.create({
     borderRadius: 4
   },
   outOfStockText: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "700",
     color: "#E65100"
   },
   shippingText: {
-    fontSize: 9,
-    color: "#8C7A6B",
+    fontSize: 10.5,
+    color: "#6E5D52",
     marginTop: 4,
     fontWeight: "600"
   },
@@ -1234,7 +1236,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
     marginBottom: 10,
     paddingVertical: 8,
-    borderRadius: 10
+    borderRadius: 12
   },
   addToCartText: {
     color: "#FFFFFF",
@@ -1252,9 +1254,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-around",
     borderTopWidth: 1,
-    borderTopColor: "#E8E5DF",
+    borderTopColor: "#F2EAE1",
     elevation: 8,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.06,
     shadowRadius: 6
   },
@@ -1288,7 +1290,7 @@ const styles = StyleSheet.create({
   },
   toast: {
     position: "absolute",
-    top: 100,
+    bottom: 92,
     alignSelf: "center",
     zIndex: 999,
     flexDirection: "row",
@@ -1297,7 +1299,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 20,
-    shadowColor: "#000",
+    shadowColor: "#2A1E17",
     shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 6
@@ -1347,7 +1349,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E3DACB"
+    borderColor: "#E8DDD2"
   },
   emptyCatBtnText: {
     fontSize: 11,
@@ -1391,12 +1393,12 @@ const styles = StyleSheet.create({
   },
   notifCard: {
     flexDirection: "row",
-    backgroundColor: "#FAF9F6",
+    backgroundColor: "#FCF9F8",
     borderRadius: 14,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E8E5DF"
+    borderColor: "#F2EAE1"
   },
   notifIcon: {
     width: 36,
@@ -1421,7 +1423,7 @@ const styles = StyleSheet.create({
   },
   notifCardTime: {
     fontSize: 10,
-    color: "#9E9E9E"
+    color: "#8F7E70"
   },
   notifBadge: {
     position: "absolute",
@@ -1435,11 +1437,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: "#FAF9F6"
+    borderColor: "#FCF9F8"
   },
   notifBadgeText: {
     color: "#FFFFFF",
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: "800"
   }
 });

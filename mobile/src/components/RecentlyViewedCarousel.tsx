@@ -83,7 +83,7 @@ export const RecentlyViewedCarousel: React.FC<Props> = ({
           onPress={() => clearRecentlyViewed()}
           hitSlop={8}
         >
-          <Feather name="trash-2" size={13} color="#78716C" />
+          <Feather name="trash-2" size={13} color="#6B5B51" />
           <Text style={styles.clearText}>{isTelugu ? "క్లియర్" : "Clear"}</Text>
         </Pressable>
       </View>
@@ -169,10 +169,10 @@ export const RecentlyViewedCarousel: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "#FBF8F3",
+    backgroundColor: "#FCF9F8",
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "#EADFCF",
+    borderColor: "#E8DDD2",
     paddingVertical: 14,
     marginHorizontal: 16,
     marginVertical: 12
@@ -193,11 +193,11 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: "#F5EBE1",
+    backgroundColor: "#FBF0EA",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#D8C4B0"
+    borderColor: "#E8C7B6"
   },
   title: {
     fontSize: 14,
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 11,
-    color: "#78716C",
+    color: "#6B5B51",
     marginTop: 1
   },
   countBadge: {
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   clearText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#78716C"
+    color: "#6B5B51"
   },
   scrollList: {
     paddingHorizontal: 14,
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#EADFCF",
+    borderColor: "#E8DDD2",
     overflow: "hidden",
     position: "relative"
   },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   imageBox: {
     width: "100%",
     height: 120,
-    backgroundColor: "#F5F5F4",
+    backgroundColor: "#F6F0E8",
     position: "relative"
   },
   thumbImage: {
@@ -303,9 +303,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-    backgroundColor: "#FBF8F3",
+    backgroundColor: "#FCF9F8",
     borderTopWidth: 1,
-    borderColor: "#EADFCF",
+    borderColor: "#E8DDD2",
     paddingVertical: 6
   },
   addBtnText: {

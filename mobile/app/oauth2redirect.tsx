@@ -1,10 +1,13 @@
 import React, { useEffect } from "react";
-import { View, ActivityIndicator, Text, StyleSheet } from "react-native";
+import { View, ActivityIndicator, Text, StyleSheet, StatusBar } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "../src/api";
 import { saveSession, getSession } from "../src/storage";
+import { theme } from "../src/theme";
 
 export default function OAuth2RedirectScreen() {
   const params = useLocalSearchParams<{ code?: string; error?: string }>();
@@ -99,33 +102,75 @@ export default function OAuth2RedirectScreen() {
     };
   }, [params.code]);
 
+  const hasError = Boolean(params.error);
+
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color="#9F3C16" />
-      <Text style={styles.title}>Completing Sign-In…</Text>
-      <Text style={styles.subtitle}>Connecting you to Artisan AI Marketplace</Text>
-    </View>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+      <View style={styles.card}>
+        <View style={[styles.iconBadge, hasError && styles.iconBadgeError]}>
+          {hasError ? (
+            <Ionicons name="alert-circle-outline" size={28} color={theme.colors.danger} />
+          ) : (
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+          )}
+        </View>
+        <Text style={styles.title}>
+          {hasError ? "Sign-In Cancelled" : "Completing Sign-In…"}
+        </Text>
+        <Text style={styles.subtitle}>
+          {hasError
+            ? "Returning you to the Artisan AI Marketplace."
+            : "Connecting you safely to Artisan AI Marketplace"}
+        </Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAF6F0",
+    backgroundColor: theme.colors.background,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
   },
+  card: {
+    width: "100%",
+    maxWidth: 320,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.xxl,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.md,
+  },
+  iconBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: theme.colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
+  iconBadgeError: {
+    backgroundColor: theme.colors.dangerLight,
+  },
   title: {
-    marginTop: 18,
     fontSize: 18,
     fontWeight: "800",
-    color: "#2A1E17",
+    color: theme.colors.ink,
+    textAlign: "center",
   },
   subtitle: {
     marginTop: 8,
-    fontSize: 14,
-    color: "#796A5F",
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: theme.colors.inkMuted,
     textAlign: "center",
   },
 });

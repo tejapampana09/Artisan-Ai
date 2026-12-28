@@ -13,7 +13,7 @@ import {
   Image,
   Keyboard
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import * as Speech from "expo-speech";
@@ -57,6 +57,18 @@ const SUGGESTIONS_BY_LANG: Record<string, string[]> = {
     "शुद्ध चंदेरी रेशम की पहचान कैसे करें?",
     "ऑर्डर स्टेटस और डिलीवरी"
   ],
+  ta: [
+    "கலம்காரி கலை பற்றி சொல்லுங்கள்",
+    "கைவினை உண்மைத்தன்மையை எப்படி அறிவது?",
+    "₹2,000க்குள் கைவினைப் பரிசுகள்",
+    "ஆர்டர் நிலை மற்றும் டெலிவரி"
+  ],
+  bn: [
+    "কলমকারি শিল্প সম্পর্কে বলুন",
+    "হস্তশিল্পের আসলত্ব কীভাবে চিনব?",
+    "₹2,000 এর মধ্যে হস্তশিল্প উপহার",
+    "অর্ডার স্ট্যাটাস ও ডেলিভারি"
+  ],
   en: [
     "Tell me about Kalamkari art",
     "How is craft authenticity verified?",
@@ -70,6 +82,7 @@ const SUGGESTIONS_BY_LANG: Record<string, string[]> = {
 export default function BuyerAssistant() {
   useRoleGuard("buyer");
   const { language } = useI18n();
+  const insets = useSafeAreaInsets();
 
   const getGreeting = () => {
     if (language === "te") {
@@ -434,8 +447,7 @@ export default function BuyerAssistant() {
         </View>
 
         {/* Bottom Chat Input Bar */}
-        {/* Bottom Chat Input Bar */}
-        <View style={[styles.inputContainer, !isKeyboardVisible && { paddingBottom: 76 }]}>
+        <View style={[styles.inputContainer, !isKeyboardVisible && { paddingBottom: insets.bottom + 76 }]}>
           <View style={styles.inputPill}>
             <TextInput
               style={styles.input}
@@ -633,46 +645,43 @@ const styles = StyleSheet.create({
     color: "#8A726A"
   },
   timestamp: {
-    fontSize: 10,
+    fontSize: 10.5,
     textAlign: "right"
   },
   aiTimestamp: {
-    color: "#8A726A"
+    color: theme.colors.inkMuted
   },
   userTimestamp: {
-    color: "rgba(255, 255, 255, 0.75)"
+    color: "rgba(255, 255, 255, 0.8)"
   },
   productsContainer: {
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "rgba(222, 192, 183, 0.6)"
+    borderTopColor: theme.colors.borderLight
   },
   productsHeader: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#57423B",
+    color: theme.colors.inkMuted,
     marginBottom: 8
   },
   productCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 8,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
+    padding: 9,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: "#EAE7E7",
-    shadowColor: "#000",
-    shadowOpacity: 0.03,
-    shadowRadius: 2,
-    elevation: 1
+    borderColor: theme.colors.borderLight,
+    ...theme.shadows.xs
   },
   productThumb: {
     width: 52,
     height: 52,
-    borderRadius: 8,
-    backgroundColor: "#F0EDED"
+    borderRadius: 10,
+    backgroundColor: theme.colors.cream
   },
   productInfo: {
     flex: 1,
@@ -681,24 +690,25 @@ const styles = StyleSheet.create({
   productTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1B1C1C"
+    color: theme.colors.ink
   },
   productCategory: {
     fontSize: 11,
-    color: "#8A726A",
+    color: theme.colors.inkMuted,
     marginTop: 1
   },
   productPrice: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: "800",
-    color: "#9F3C16",
-    marginTop: 2
+    color: theme.colors.primary,
+    marginTop: 2,
+    fontVariant: ["tabular-nums"]
   },
   viewBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#9F3C16",
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 8
@@ -710,69 +720,70 @@ const styles = StyleSheet.create({
   },
   thinkingText: {
     fontSize: 13,
-    color: "#8A726A",
-    fontStyle: "italic"
+    color: theme.colors.inkMuted,
+    fontStyle: "italic",
+    flexShrink: 1
   },
   chipsContainer: {
-    backgroundColor: "#FCF9F8",
+    backgroundColor: theme.colors.background,
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: "#F0EDED"
+    borderTopColor: theme.colors.borderLight
   },
   chipsScroll: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     gap: 8
   },
   chip: {
-    backgroundColor: "#F6F3F2",
-    borderRadius: 20,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.full,
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    minHeight: 36,
+    justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: theme.colors.border
   },
   chipText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#57423B"
+    color: theme.colors.ink
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "#FCF9F8",
+    backgroundColor: theme.colors.background,
     borderTopWidth: 1,
-    borderTopColor: "#EAE7E7",
+    borderTopColor: theme.colors.borderLight,
     gap: 10
   },
   inputPill: {
     flex: 1,
-    backgroundColor: "#F6F3F2",
+    backgroundColor: theme.colors.surface,
     borderRadius: 24,
     paddingHorizontal: 16,
-    paddingVertical: Platform.OS === "ios" ? 10 : 6,
+    minHeight: 46,
+    justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#DEC0B7"
+    borderColor: theme.colors.border
   },
   input: {
     fontSize: 14,
-    color: "#1B1C1C"
+    color: theme.colors.ink
   },
   sendBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#9F3C16",
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#9F3C16",
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 3
+    ...theme.shadows.sm
   },
   sendBtnDisabled: {
-    backgroundColor: "#DCD9D9",
+    backgroundColor: theme.colors.border,
+    shadowOpacity: 0,
     elevation: 0
   }
 });
