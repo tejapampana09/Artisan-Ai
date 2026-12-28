@@ -14,6 +14,8 @@ export default function StudioTalk({messages,setMessages,skipped,setSkipped,mode
   const stats=useSummary();
   const [cloud,setCloud]=useState(true);
   const [liveOpen,setLiveOpen]=useState(false);
+  const [skipPhoto,setSkipPhoto]=useState(false);
+  const [pendingLive,setPendingLive]=useState(false);
   const [text,setText]=useState('');
   const [status,setStatus]=useState('');
   const [phase,setPhase]=useState('idle');
@@ -31,6 +33,7 @@ export default function StudioTalk({messages,setMessages,skipped,setSkipped,mode
   const locale=({te:'te-IN',hi:'hi-IN',bn:'bn-IN',ta:'ta-IN',en:'en-IN'})[lang]||'en-IN';
   const hello=mode==='sell'?tr('What did you make? Add a photo or tell me the product name.','మీరు ఏం తయారు చేశారు? ఫోటో జోడించండి లేదా పేరు చెప్పండి.'):tr('What did you make? You can also ask about orders or pricing.','మీరు ఏం తయారు చేశారు? ధర, ఆర్డర్ల గురించి కూడా అడగొచ్చు.');
   const knowAI=Boolean(stats?.ai_available && cloud);
+  const needsPhotoFirst = !liveOpen && photos.length === 0 && !skipPhoto && messages.length === 0;
   const cost=['material','labour','packaging','other'].reduce((n,k)=>n+Number(draft[k]||0),0);
 
   const craft = { name: draft.title || '', materials: draft.materials || '', notes: draft.story || '' };
@@ -176,14 +179,31 @@ export default function StudioTalk({messages,setMessages,skipped,setSkipped,mode
   async function addFiles(e){
     stop();
     const files=Array.from(e.target.files||[]);e.target.value='';
-    if(files.length+photos.length>4){setStatus(tr('Choose up to four photos.','నాలుగు ఫోటోలు మాత్రమే.'));return;}
+    if(!files.length){setPendingLive(false);return;}
+    if(files.length+photos.length>4){setStatus(tr('Choose up to four photos.','నాలుగు ఫోటోలు మాత్రమే.'));setPendingLive(false);return;}
     setBusy(true);setStatus('');
     try{
       const images=await Promise.all(files.map(f=>compress(f,840,.77)));
       if(images.some(x=>!x?.startsWith('data:image/jpeg;base64,')||x.length>750000))throw Error();
-      if(alive.current)setPhotos([...photos,...images]);
+      if(alive.current){
+        setPhotos([...photos,...images]);
+        setSkipPhoto(true);
+        if(pendingLive && !offline && stats?.ai_available){
+          setLiveOpen(true);
+        }
+      }
     }catch{setStatus(tr('Try a smaller photo.','చిన్న ఫోటో ప్రయత్నించండి.'));}
-    finally{if(alive.current)setBusy(false);}
+    finally{if(alive.current){setBusy(false);setPendingLive(false);}}
+  }
+  function openLive(){
+    stop();
+    if(photos.length === 0){
+      setPendingLive(true);
+      setStatus(tr('Upload a craft photo first to start Gemini Live.','Gemini Live ప్రారంభించడానికి ముందుగా ఫోటో అప్‌లోడ్ చేయండి.'));
+      input.current?.click();
+      return;
+    }
+    setLiveOpen(true);
   }
   const source={guided:tr('Guided','గైడెడ్ మోడ్'),calculator:tr('Calculator','లెక్కలు'),records:tr('My studio','నా స్టూడియో'),gemini:'Gemini',unavailable:tr('Unavailable','అందుబాటులో లేదు')};
   const last=messages.at(-1);
@@ -197,8 +217,18 @@ export default function StudioTalk({messages,setMessages,skipped,setSkipped,mode
         </select>
         <button aria-label="Close" onClick={()=>{stop();setLiveOpen(false);onClose();}}><X size={20}/></button>
       </header>
+      <input type="file" multiple accept="image/*" hidden ref={input} onChange={addFiles}/>
       {liveOpen ? (
-        <div className="p-3 overflow-y-auto flex-1">
+        <div className="p-3 overflow-y-auto flex-1 space-y-3">
+          {photos[0] && (
+            <div className="flex items-center gap-3 rounded-2xl border border-[#EADFCF] bg-white p-2.5">
+              <img src={photos[0]} alt="Craft cover" className="h-14 w-14 rounded-xl object-cover shrink-0"/>
+              <div className="min-w-0 flex-1 text-xs">
+                <p className="font-bold text-[#2A1E17]">{tr('Photo ready','ఫోటో సిద్ధంగా ఉంది')}</p>
+                <p className="text-[#6B5B51]">{tr('Tap Start Gemini Live below to talk about this piece.','క్రింద Start Gemini Live నొక్కి మాట్లాడండి.')}</p>
+              </div>
+            </div>
+          )}
           <CatalogVoice
             language={lang}
             setLanguage={setLang}
@@ -213,6 +243,55 @@ export default function StudioTalk({messages,setMessages,skipped,setSkipped,mode
             onGenerateDraft={() => { setLiveOpen(false); generate(); }}
           />
         </div>
+      ) : needsPhotoFirst ? (
+        <div className="flex-1 overflow-y-auto p-5 flex flex-col items-center justify-center text-center gap-4">
+          <div className="w-16 h-16 rounded-2xl bg-[#F8EADC] border border-[#E5D5C5] flex items-center justify-center text-[#933D1E]">
+            <Camera size={30}/>
+          </div>
+          <div className="space-y-1.5 max-w-xs">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#933D1E]">
+              {tr('Step 1 of 2','దశ 1 / 2')}
+            </p>
+            <h3 className="text-lg font-extrabold text-[#2A1E17]">
+              {tr('Upload your craft photo first','ముందుగా మీ వస్తువు ఫోటో అప్‌లోడ్ చేయండి')}
+            </h3>
+            <p className="text-xs leading-relaxed text-[#6B5B51]">
+              {tr(
+                'Once you upload a photo, Gemini Live starts right away to ask about materials, craft details & costs.',
+                'ఫోటో అప్‌లోడ్ చేసిన వెంటనే Gemini Live మీతో మాట్లాడి మెటీరియల్, వివరాలు & ఖర్చులు నింపుతుంది.'
+              )}
+            </p>
+          </div>
+          {status && <p role="status" className="text-xs font-semibold text-red-900">{status}</p>}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => { setPendingLive(!offline && !!stats?.ai_available); input.current?.click(); }}
+            className="w-full max-w-xs inline-flex items-center justify-center gap-2 rounded-2xl bg-[#933D1E] px-5 py-3.5 text-sm font-bold text-white shadow-md disabled:opacity-60"
+          >
+            <Camera size={18}/>
+            {busy ? tr('Uploading…','అప్‌లోడ్ అవుతోంది…')
+              : stats?.ai_available && !offline
+                ? tr('Upload photo & start','ఫోటో అప్‌లోడ్ చేసి ప్రారంభించండి')
+                : tr('Upload photo','ఫోటో అప్‌లోడ్ చేయండి')}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setSkipPhoto(true)}
+            className="text-xs font-bold text-[#6B5B51] underline underline-offset-4"
+          >
+            {tr('Skip photo · Chat or check orders','ఫోటో లేకుండా చాట్ / ఆర్డర్లు చూడండి')}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => { stop(); classic(); }}
+            className="text-[11px] font-semibold text-[#8C7B6E]"
+          >
+            {tr('Or use classic form','లేదా పాత ఫారం వాడండి')}
+          </button>
+        </div>
       ) : (
         <>
           <div className="talk-mode">
@@ -225,12 +304,11 @@ export default function StudioTalk({messages,setMessages,skipped,setSkipped,mode
           </div>
           <div className="talk-tools">
             {stats?.ai_available && !offline && (
-              <button disabled={busy} onClick={()=>{stop();setLiveOpen(true);}} style={{background:'#933D1E',color:'#fff',borderColor:'#933D1E'}}>
+              <button disabled={busy} onClick={openLive} style={{background:'#933D1E',color:'#fff',borderColor:'#933D1E'}}>
                 <AudioLines size={16}/> {tr('Gemini Live','లైవ్ వాయిస్')}
               </button>
             )}
-            <button disabled={busy} onClick={()=>input.current.click()}><Camera size={17}/> {tr('Photo','ఫోటో')}</button>
-            <input type="file" multiple accept="image/*" hidden ref={input} onChange={addFiles}/>
+            <button disabled={busy} onClick={()=>{setPendingLive(false);input.current?.click();}}><Camera size={17}/> {tr('Photo','ఫోటో')}</button>
             {[['Orders','ఆర్డర్లు'],['Price','ధర'],['Skip','స్కిప్']].map(([en,t])=><button disabled={busy} key={en} onClick={()=>send(tr(en,t))}>{tr(en,t)}</button>)}
           </div>
           {!!photos.length&&<div className="talk-pics">{photos.map((src,i)=><div key={i}>
