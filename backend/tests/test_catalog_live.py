@@ -35,6 +35,7 @@ def test_live_scopes_ticket_to_artisan_interaction(monkeypatch, artisan_headers)
     (create_url, config), (grant_url, expiry) = calls
     assert create_url == catalog_live.INTERACTIONS
     assert config["model"] == "gemini-live-1" and config["store"] is False
+    assert config["generation_config"]["thinking_level"] == "minimal"
     assert config["generation_config"]["speech_config"][0]["language"] == "te-IN"
     assert [t["name"] for t in config["tools"]] == ["update_craft", "finish_interview"]
     props = config["tools"][0]["parameters"]["properties"]
@@ -97,7 +98,10 @@ def test_extract_sanitizes_response_strips_fences_and_falls_back(monkeypatch, ar
         return httpx.Response(
             200,
             request=httpx.Request("POST", url),
-            json={"candidates": [{"content": {"parts": [{"text": payload}]}}]},
+            json={"candidates": [{"content": {"parts": [
+                {"text": "thinking...", "thought": True},
+                {"text": payload},
+            ]}}]},
         )
 
     monkeypatch.setattr(httpx.AsyncClient, "post", post)

@@ -55,19 +55,23 @@ function parseAmount(value) {
     return Number.isFinite(value) && value >= 0 ? String(Math.round(value * 100) / 100) : null;
   }
   if (typeof value === 'string') {
-    const cleaned = value.replace(/[₹,\s]/g, '');
-    if (!cleaned) return null;
-    const num = Number(cleaned);
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const direct = trimmed.replace(/[₹,\s]/g, '');
+    const match = /^(?:rs\.?|inr)?(\d+(?:\.\d+)?)(?:\/-|rupees?|rs\.?|inr)?$/i.exec(direct);
+    if (!match) return null;
+    const num = Number(match[1]);
     return Number.isFinite(num) && num >= 0 ? String(Math.round(num * 100) / 100) : null;
   }
   return null;
 }
 
 // Gemini emits separate transcripts. Only the artisan's words belong in live notes,
-// while the full Q&A conversation is kept for post-call structured extraction.
-export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, send, fail }) {
+// while the full Q&A conversation is kept for live/post-call structured extraction.
+export function liveEvents({ onWords, onCaption, onFacts, onCosts, onTurn, onComplete, getState, send, fail }) {
   const turns = new Map();
   const conversation = [];
+  let pendingComplete = false;
   function finish(id) {
     const turn = turns.get(id);
     turns.delete(id);
@@ -78,6 +82,9 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
       if (conversation.length > 120) conversation.shift();
     }
     if (turn?.source === 'user') onWords(text);
+    if (turn?.source === 'user' || turn?.source === 'model') {
+      onTurn?.(conversation.slice(), turn.source, text);
+    }
   }
   function receive(event) {
     const { event_type: type, transcript_id: id } = event;
@@ -104,9 +111,12 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
       onCaption('user', '');
     } else if (type === 'function_call' || type === 'output.function_call') {
       if (event.name === 'finish_interview') {
+        if (typeof console !== 'undefined' && console.debug) {
+          console.debug('[CatalogLive] tool_call', event.name, { call_id: event.call_id });
+        }
         send({ event_type: 'function_result', name: event.name, call_id: event.call_id,
           is_error: false, result: { generating_draft: true } });
-        onComplete?.();
+        pendingComplete = true;
         return;
       }
       const patch = {};
@@ -114,6 +124,12 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
       let args = event.arguments ?? event.args;
       if (typeof args === 'string') {
         try { args = JSON.parse(args); } catch { args = null; }
+      }
+      if (typeof console !== 'undefined' && console.debug) {
+        console.debug('[CatalogLive] tool_call', event.name, {
+          call_id: event.call_id,
+          keys: args && typeof args === 'object' ? Object.keys(args) : [],
+        });
       }
       if (event.name === 'update_craft' && args && typeof args === 'object') {
         if (typeof args.product_name === 'string' && args.product_name.trim()) {
@@ -144,8 +160,23 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
       const updated = hasFacts || hasCosts;
       if (hasFacts) onFacts(patch);
       if (hasCosts) onCosts?.(costPatch);
+      const snapshot = updated ? getState?.() : null;
+      const savedFields = [...Object.keys(patch), ...Object.keys(costPatch)];
+      const resultPayload = updated
+        ? {
+            updated: true,
+            saved_fields: savedFields,
+            ...(snapshot?.craft ? { current_craft: snapshot.craft } : {}),
+            ...(snapshot?.costs ? { current_costs: snapshot.costs } : {}),
+          }
+        : {
+            updated: false,
+            error: event.name !== 'update_craft'
+              ? 'Unknown tool.'
+              : 'No valid craft details or non-negative numeric rupee costs found.',
+          };
       send({ event_type: 'function_result', name: event.name, call_id: event.call_id,
-        is_error: !updated, result: { updated } });
+        is_error: !updated, result: resultPayload });
     } else if (['error', 'interaction.completed', 'interaction.cancelled', 'interaction.requires_reconnection'].includes(type)
       || (type === 'interaction.status_update' && ['failed', 'cancelled', 'completed'].includes(event.status))) {
       fail();
@@ -153,7 +184,12 @@ export function liveEvents({ onWords, onCaption, onFacts, onCosts, onComplete, s
   }
   return {
     receive(frame) {
+      pendingComplete = false;
       for (const event of frame.events || [frame]) receive(event);
+      if (pendingComplete) {
+        pendingComplete = false;
+        onComplete?.();
+      }
     },
     flush() {
       for (const id of turns.keys()) finish(id);
@@ -196,13 +232,13 @@ function explainFailure(err) {
 
 // Return controls synchronously so a close during permission or signaling is safe.
 export function startLive({ language, craft, photo, getSession, audio, onReady, onEnd,
-  onWords, onCaption, onFacts, onCosts, onPlaybackBlocked }) {
+  onWords, onCaption, onFacts, onCosts, onTurn, getState, onPlaybackBlocked }) {
   let mic, peer, channel, timer;
   const controller = new AbortController();
   const stopped = () => controller.signal.aborted;
   const send = message => channel.send(JSON.stringify(message));
   const events = liveEvents({
-    onWords, onCaption, onFacts, onCosts,
+    onWords, onCaption, onFacts, onCosts, onTurn, getState,
     onComplete: () => end('', { autoGenerate: true }),
     send, fail: () => end(explainFailure()),
   });
@@ -252,9 +288,18 @@ export function startLive({ language, craft, photo, getSession, audio, onReady, 
     channel.onclose = channel.onerror = () => end(explainFailure());
     channel.onmessage = ({ data }) => {
       if (stopped()) return;
+      let frame;
       try {
-        events.receive(JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data)));
-      } catch { end(explainFailure()); }
+        frame = JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data));
+      } catch {
+        end(explainFailure());
+        return;
+      }
+      try {
+        events.receive(frame);
+      } catch (err) {
+        console.error('[CatalogLive] event handler failed', err);
+      }
     };
 
     const [session, offer, picture] = await Promise.all([getSession(language), peer.createOffer(), craftFrame(photo)]);

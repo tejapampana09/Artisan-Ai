@@ -10,6 +10,8 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
   photo, offline, onBack, onNext, onGenerateDraft, port }) {
   const [phase, setPhase] = useState('idle');
   const [refining, setRefining] = useState(false);
+  const [autoFilling, setAutoFilling] = useState(false);
+  const [justUpdated, setJustUpdated] = useState(false);
   const [error, setError] = useState('');
   const [muted, setMuted] = useState(false);
   const [needsPlay, setNeedsPlay] = useState(false);
@@ -19,10 +21,16 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
   const controls = useRef(null);
   const audio = useRef(null);
   const mountedRef = useRef(true);
+  const phaseRef = useRef('idle');
   const liveCraftRef = useRef(craft);
   const liveCostsRef = useRef(costs);
   const langRef = useRef(language);
   const lastTranscriptRef = useRef([]);
+  const liveRefineTimerRef = useRef(null);
+  const liveRefineInFlightRef = useRef(false);
+  const liveRefinePendingRef = useRef(false);
+  const sessionIdRef = useRef(0);
+  const updatedFlashTimerRef = useRef(null);
   const active = phase === 'live';
   const busy = phase !== 'idle' || refining;
   const needsTab = !window.isSecureContext && !!voiceOrigin(location.origin);
@@ -39,7 +47,11 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+      clearTimeout(liveRefineTimerRef.current);
+      clearTimeout(updatedFlashTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -63,25 +75,111 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
     onGenerateDraft?.();
   }, [autoDraft, phase, refining, onGenerateDraft]);
 
-  function applyRefined(result) {
+  function flashUpdated() {
+    if (!mountedRef.current) return;
+    setJustUpdated(true);
+    clearTimeout(updatedFlashTimerRef.current);
+    updatedFlashTimerRef.current = setTimeout(() => {
+      if (mountedRef.current) setJustUpdated(false);
+    }, 2000);
+  }
+
+  function applyRefined(result, { snapshotCraft = null, snapshotCosts = null, nonDestructive = false } = {}) {
     if (!result || typeof result !== 'object') return;
-    setCraft(prev => ({
-      ...prev,
-      ...(result.product_name ? { name: result.product_name } : {}),
-      ...(Array.isArray(result.materials) && result.materials.length > 0
-        ? { materials: result.materials.join(', ').slice(0, 500) }
-        : {}),
-      ...(result.craft_details ? { notes: result.craft_details } : {}),
-    }));
+    const currentCraft = liveCraftRef.current || {};
+    const craftPatch = {};
+    if (result.product_name && (!nonDestructive || !currentCraft.name || currentCraft.name === snapshotCraft?.name)) {
+      craftPatch.name = result.product_name;
+    }
+    if (Array.isArray(result.materials) && result.materials.length > 0) {
+      const nextMaterials = result.materials.join(', ').slice(0, 500);
+      if (!nonDestructive || !currentCraft.materials || currentCraft.materials === snapshotCraft?.materials) {
+        craftPatch.materials = nextMaterials;
+      }
+    }
+    // Keep accumulated raw spoken notes intact mid-call so background extraction
+    // never truncates words spoken while the request was in flight.
+    if (!nonDestructive && result.craft_details) {
+      craftPatch.notes = result.craft_details;
+    }
+    let changed = false;
+    if (Object.keys(craftPatch).length > 0) {
+      changed = true;
+      liveCraftRef.current = { ...liveCraftRef.current, ...craftPatch };
+      setCraft(prev => ({ ...prev, ...craftPatch }));
+    }
     if (setCosts && result.costs && typeof result.costs === 'object') {
+      const currentCosts = liveCostsRef.current || {};
       const patch = {};
       for (const [k, v] of Object.entries(result.costs)) {
-        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) patch[k] = String(v);
+        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+          const curVal = currentCosts[k];
+          const isEmpty = curVal === '' || curVal === null || curVal === undefined;
+          const unchanged = snapshotCosts && String(curVal ?? '') === String(snapshotCosts[k] ?? '');
+          if (!nonDestructive || isEmpty || unchanged) {
+            patch[k] = String(v);
+          }
+        }
       }
       if (Object.keys(patch).length > 0) {
+        changed = true;
+        liveCostsRef.current = { ...(liveCostsRef.current || {}), ...patch };
         setCosts(prev => ({ ...prev, ...patch }));
       }
     }
+    if (changed) flashUpdated();
+  }
+
+  function clearLiveRefine() {
+    clearTimeout(liveRefineTimerRef.current);
+    liveRefineTimerRef.current = null;
+    liveRefinePendingRef.current = false;
+    if (mountedRef.current) setAutoFilling(false);
+  }
+
+  async function runLiveRefine() {
+    if (offline || port || !mountedRef.current || phaseRef.current !== 'live') return;
+    if (liveRefineInFlightRef.current) {
+      liveRefinePendingRef.current = true;
+      return;
+    }
+    const mySession = sessionIdRef.current;
+    const transcript = lastTranscriptRef.current.slice();
+    const snapCraft = { ...(liveCraftRef.current || {}) };
+    const snapCosts = liveCostsRef.current ? { ...liveCostsRef.current } : null;
+    const notes = snapCraft.notes || '';
+    if (!transcript.length && !notes.trim()) return;
+    liveRefineInFlightRef.current = true;
+    setAutoFilling(true);
+    try {
+      const refined = await extractLiveDraft({
+        language: langRef.current,
+        transcript,
+        notes,
+        craft: snapCraft,
+        costs: snapCosts,
+      });
+      if (!mountedRef.current || phaseRef.current !== 'live' || sessionIdRef.current !== mySession) return;
+      applyRefined(refined, { snapshotCraft: snapCraft, snapshotCosts: snapCosts, nonDestructive: true });
+    } catch {
+      // Mid-call background extraction is best-effort; post-call refine still runs on end.
+    } finally {
+      liveRefineInFlightRef.current = false;
+      if (mountedRef.current && sessionIdRef.current === mySession) setAutoFilling(false);
+      if (liveRefinePendingRef.current && mountedRef.current && phaseRef.current === 'live' && sessionIdRef.current === mySession) {
+        liveRefinePendingRef.current = false;
+        scheduleLiveRefine();
+      }
+    }
+  }
+
+  function scheduleLiveRefine() {
+    if (offline || port || !mountedRef.current || phaseRef.current !== 'live') return;
+    clearTimeout(liveRefineTimerRef.current);
+    liveRefineTimerRef.current = setTimeout(() => {
+      liveRefineTimerRef.current = null;
+      void runLiveRefine();
+    }, 500);
   }
 
   async function refineDetails({ transcript = [], notes = '', afterAutoGenerate = false } = {}) {
@@ -115,6 +213,9 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
 
   function finish(reason, meta = {}) {
     controls.current = null;
+    phaseRef.current = 'idle';
+    sessionIdRef.current += 1;
+    clearLiveRefine();
     if (!mountedRef.current) return;
     setPhase('idle');
     setMuted(false);
@@ -137,26 +238,38 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
 
   function start() {
     if (controls.current || blocked || refining) return;
+    sessionIdRef.current += 1;
     setError('');
     setAutoDraft(false);
+    setJustUpdated(false);
+    clearLiveRefine();
     lastTranscriptRef.current = [];
     setHasTranscript(false);
     liveCraftRef.current = { ...craft };
     liveCostsRef.current = costs ? { ...costs } : null;
     if (needsTab) {
+      phaseRef.current = 'tab';
       controls.current = openVoiceTab({ language, craft, photo }, (updated, lang) => {
         setLanguage(lang);
         setCraft(updated);
       }, finish);
       if (controls.current) setPhase('tab');
-      else setError('Allow pop-ups to open the voice tab, or type below.');
+      else {
+        phaseRef.current = 'idle';
+        setError('Allow pop-ups to open the voice tab, or type below.');
+      }
       return;
     }
+    phaseRef.current = 'connecting';
     setPhase('connecting');
     controls.current = startLive({
       language, craft, photo, audio: audio.current,
       getSession: port ? lang => sessionFromStudio(port, lang) : requestSession,
-      onReady: () => setPhase('live'),
+      getState: () => ({ craft: liveCraftRef.current, costs: liveCostsRef.current }),
+      onReady: () => {
+        phaseRef.current = 'live';
+        setPhase('live');
+      },
       onEnd: finish,
       onPlaybackBlocked: () => setNeedsPlay(true),
       onCaption: (source, text) => setCaption({ source, text }),
@@ -165,13 +278,19 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
         liveCraftRef.current = { ...liveCraftRef.current, notes: nextNotes };
         setCraft(prev => ({ ...prev, notes: [prev.notes.trim(), words].filter(Boolean).join('\n') }));
       },
+      onTurn: (conversation, source) => {
+        lastTranscriptRef.current = conversation;
+        if (source === 'user') scheduleLiveRefine();
+      },
       onFacts: patch => {
         liveCraftRef.current = { ...liveCraftRef.current, ...patch };
         setCraft(prev => ({ ...prev, ...patch }));
+        flashUpdated();
       },
       onCosts: setCosts ? patch => {
         liveCostsRef.current = { ...(liveCostsRef.current || {}), ...patch };
         setCosts(prev => ({ ...prev, ...patch }));
+        flashUpdated();
       } : undefined,
     });
   }
@@ -260,13 +379,24 @@ export default function CatalogVoice({ language, setLanguage, craft, setCraft, c
         <div>
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="catalog-craft-details">Craft details</label>
-            {canRefine && (
-              <button type="button"
-                onClick={() => void refineDetails({ transcript: lastTranscriptRef.current, notes: craft.notes })}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#DCCDBD] bg-white px-2.5 py-1 text-[11px] font-bold text-[#933D1E] hover:bg-[#FAF7F2]">
-                <Sparkles size={12} /> Refine &amp; fill
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {autoFilling ? (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-[#F8EADC] px-2 py-0.5 text-[11px] font-semibold text-[#933D1E]">
+                  <LoaderCircle size={11} className="animate-spin" /> Updating fields…
+                </span>
+              ) : justUpdated ? (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 border border-emerald-200">
+                  Updated
+                </span>
+              ) : null}
+              {canRefine && (
+                <button type="button"
+                  onClick={() => void refineDetails({ transcript: lastTranscriptRef.current, notes: craft.notes })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCCDBD] bg-white px-2.5 py-1 text-[11px] font-bold text-[#933D1E] hover:bg-[#FAF7F2]">
+                  <Sparkles size={12} /> Refine &amp; fill
+                </button>
+              )}
+            </div>
           </div>
           <textarea id="catalog-craft-details" rows={3} className={field + ' resize-y'} value={craft.notes} readOnly={busy}
             placeholder="Speak or type naturally — e.g. plastic tho flower basket chesa, material 100, labour 200."

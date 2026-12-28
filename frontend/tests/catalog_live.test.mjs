@@ -86,9 +86,48 @@ test('update_craft fills non-negative rupee costs and finish_interview triggers 
   receive({ event_type: 'function_call', name: 'update_craft', call_id: 'c1',
     arguments: { material_cost: 450, labour_cost: '₹400', packaging_cost: '60', other_cost: -5, selling_price: '1,200' } });
   assert.deepEqual(state.costs, { material: '450', labour: '400', packaging: '60', selling_price: '1200' });
+  assert.deepEqual(state.sent[0].result.saved_fields, ['material', 'labour', 'packaging', 'selling_price']);
   receive({ event_type: 'function_call', name: 'finish_interview', call_id: 'done1', arguments: {} });
   assert.equal(state.completed, 1);
   assert.deepEqual(state.sent.map(x => [x.call_id, x.is_error]), [['c1', false], ['done1', false]]);
+});
+
+test('parseAmount handles rupee labels, emits enriched function_result, fires onTurn, and defers finish_interview in same frame', () => {
+  const turns = [];
+  const sent = [];
+  let completed = 0;
+  let craft = { name: '', materials: '', notes: '' };
+  let costs = {};
+  const events = liveEvents({
+    onWords: w => { craft = { ...craft, notes: [craft.notes, w].filter(Boolean).join('\n') }; },
+    onCaption: () => {},
+    onFacts: patch => { craft = { ...craft, ...patch }; },
+    onCosts: patch => { costs = { ...costs, ...patch }; },
+    onTurn: (convo, source, text) => turns.push({ len: convo.length, source, text }),
+    onComplete: () => { completed++; },
+    getState: () => ({ craft, costs }),
+    send: msg => sent.push(msg),
+    fail: () => { throw new Error('unexpected fail'); },
+  });
+  events.receive({ events: [
+    { event_type: 'input.transcript.delta', text: 'material 200 rupees', transcription_type: 'final' },
+    { event_type: 'input.transcript.stop' },
+    { event_type: 'function_call', name: 'update_craft', call_id: 'b1', arguments: { material_cost: 'Rs. 200', labour_cost: '150/-', packaging_cost: '80 rupees', other_cost: '200 to 300' } },
+    { event_type: 'function_call', name: 'finish_interview', call_id: 'f1', arguments: {} },
+    { event_type: 'function_call', name: 'update_craft', call_id: 'b2', arguments: { product_name: 'Pot' } },
+  ] });
+  assert.deepEqual(costs, { material: '200', labour: '150', packaging: '80' });
+  assert.equal(craft.name, 'Pot');
+  assert.equal(completed, 1);
+  assert.deepEqual(turns, [{ len: 1, source: 'user', text: 'material 200 rupees' }]);
+  assert.equal(sent[0].result.updated, true);
+  assert.deepEqual(sent[0].result.saved_fields, ['material', 'labour', 'packaging']);
+  assert.deepEqual(sent[0].result.current_costs, { material: '200', labour: '150', packaging: '80' });
+  assert.deepEqual(sent[2].result.current_craft.name, 'Pot');
+
+  events.receive({ event_type: 'function_call', name: 'update_craft', call_id: 'bad1', arguments: { other_cost: 'abc' } });
+  assert.equal(sent[3].is_error, true);
+  assert.equal(typeof sent[3].result.error, 'string');
 });
 
 test('Photo-only drafts stay empty and reviewed facts reach the existing catalog schema', () => {

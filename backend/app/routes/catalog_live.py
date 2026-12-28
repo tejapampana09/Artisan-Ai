@@ -54,7 +54,10 @@ def interaction_config(language: str) -> dict:
             "Respect corrections and interruptions. "
             "Whenever the artisan states, adds, or corrects a product name, any material (even in mixed "
             "language, e.g. 'plastic tho chesa' or 'made of plastic'), craft details, or any cost amount in rupees, "
-            "immediately call update_craft before speaking your reply. Keep previously stated materials unless corrected. "
+            "immediately call update_craft right away with those facts as plain numbers (e.g. 200, not '200 rupees'). "
+            "Keep previously stated materials unless corrected. "
+            "Never say 'wait', 'please wait', 'wait cheyyandi', 'one moment', or 'updating now' — call update_craft "
+            "quietly and immediately continue with your next short question or confirmation. "
             "Never infer product names, materials, or costs from the photo. Never invent numbers. "
             "Never ask for personal, account, or payment information. "
             "Once you have the product details and costs (or the artisan says they want to skip remaining costs), "
@@ -62,7 +65,7 @@ def interaction_config(language: str) -> dict:
             "so the studio generates their editable draft for review. Never publish or claim anything has been submitted."
         ),
         "generation_config": {
-            "thinking_level": "low",
+            "thinking_level": "minimal",
             "speech_config": [{"voice": "Fola", "language": locale}],
         },
         "tools": [
@@ -200,7 +203,7 @@ async def extract_live_draft(
     """Refine a natural multilingual conversation or typed notes into clean catalog fields."""
     rate_limiter.check_rate_limit(
         f"extract-live:{get_client_identifier(request, current_user.id)}",
-        max_requests=15, window_seconds=60,
+        max_requests=30, window_seconds=60,
     )
     response.headers["Cache-Control"] = "private, no-store"
     if not config.GEMINI_API_KEY:
@@ -240,7 +243,7 @@ async def extract_live_draft(
         "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
     }
     last_status = 502
-    async with httpx.AsyncClient(headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=8.0) as client:
+    async with httpx.AsyncClient(headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=5.5) as client:
         for model in models:
             try:
                 res = await client.post(
@@ -252,7 +255,12 @@ async def extract_live_draft(
                     continue
                 if res.status_code != 200:
                     continue
-                text = res.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                parts = res.json()["candidates"][0]["content"]["parts"]
+                text_parts = [
+                    p["text"] for p in parts
+                    if isinstance(p, dict) and isinstance(p.get("text"), str) and not p.get("thought")
+                ]
+                text = (text_parts[-1] if text_parts else parts[-1]["text"]).strip()
                 if text.startswith("```"):
                     text = text.split("\n", 1)[1] if "\n" in text else text[3:]
                     if text.endswith("```"):
